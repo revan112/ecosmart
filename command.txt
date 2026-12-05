@@ -1,0 +1,3 @@
+python -m streamlit run app_terpadu.py
+
+python -c "from pycloudflared import try_cloudflare; url = try_cloudflare(port=8501); print('\nLINK HP ANDA:', url.tunnel); input('\nJangan tutup jendela ini selama demo berlangsung...')"

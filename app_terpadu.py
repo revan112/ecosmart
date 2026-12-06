@@ -279,8 +279,8 @@ assets_json = json.dumps(active_assets)
 is_landing_js = "true" if st.session_state.app_mode == "landing" else "false"
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
-# Pada layar utama (landing), z-index: 18 agar di atas background (10) & bisa diklik, namun tetap di bawah video/banner (20) & pop-up tombol (1010)
-float_layer_z_js = "'18'" if st.session_state.app_mode == "landing" else "'985'"
+# z-index: 5 di landing agar berada DI BELAKANG video & banner (z-index: 10), tapi tetap bisa diklik di area kosong!
+float_layer_z_js = "'5'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- BACKGROUND UTAMA DARI FILE "BG 1.jpg" + STYLING KARTU SKETSA ---
 if bg_image_uri:
@@ -361,6 +361,8 @@ st.markdown(f"""
 [data-testid="stDataFrame"],
 [data-testid="stVegaLiteChart"],
 div.stButton,
+.hero-banner,
+.gif-perch-row,
 .scan-cloud-wrapper,
 .linneaus-loading-wrapper {{
     position: relative;
@@ -1077,6 +1079,28 @@ if st.session_state.app_mode == "landing":
 [data-testid="collapsedControl"] {display: none;}
 [data-testid="stHeader"] {display: none;}
 
+/* Ruang kosong di landing tembus klik ke aset melayang (z-index: 5) */
+[data-testid="stMain"],
+[data-testid="stAppViewBlockContainer"],
+[data-testid="stMainBlockContainer"],
+.block-container,
+[data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"],
+[data-testid="column"],
+[data-testid="stElementContainer"],
+[data-testid="stMarkdownContainer"] {
+    pointer-events: none !important;
+}
+
+/* Hanya komponen interaktif & kartu utama yang menangkap klik & menutupi aset di belakangnya */
+.hero-banner,
+.gif-perch-row img,
+.landing-video-frame,
+.landing-video-frame iframe,
+div.stButton > button {
+    pointer-events: auto !important;
+}
+
 .block-container {
     padding-top: 0.9rem !important;
     padding-bottom: 1.5rem !important;
@@ -1090,15 +1114,13 @@ if st.session_state.app_mode == "landing":
     padding: 0 34px;
     margin-bottom: -14px;
     position: relative;
-    z-index: 22 !important;
-    pointer-events: none;
+    z-index: 25 !important;
 }
 
 .gif-perch-row img {
     width: 112px;
     height: auto;
     object-fit: contain;
-    pointer-events: auto;
     filter: drop-shadow(0px 4px 4px rgba(0, 0, 0, 0.22));
 }
 
@@ -1113,6 +1135,20 @@ if st.session_state.app_mode == "landing":
     box-shadow: 5px 5px 0px #163A32;
     position: relative;
     z-index: 20 !important;
+}
+
+.landing-video-frame {
+    position: relative;
+    z-index: 20 !important;
+    width: 100%;
+    height: calc(100vh - 235px);
+    min-height: 300px;
+    max-height: 470px;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 2px solid #163A32;
+    box-shadow: 5px 5px 0px #163A32;
+    background: #000000;
 }
 
 @keyframes flyUpToMiddle {
@@ -1162,7 +1198,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) {
     padding: 28px 24px !important;
     opacity: 0;
     visibility: hidden;
-    pointer-events: none;
+    pointer-events: none !important;
 }
 
 div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn).is-visible {
@@ -1204,7 +1240,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
 
         banner_html = f"""
 {gifs_html}
-<div class="hero-banner" style="position: relative; z-index: 20 !important;">
+<div class="hero-banner">
 {logo_html}
 <h3 style="margin: 0; color: white; font-size: 21px;">Sistem Terpadu Pengelolaan Sampah Digital</h3>
 <p style="margin: 4px 0 0 0; opacity: 0.92; font-size: 13.5px;">Computer Smart Vision & Smart Monitoring Sampah Warga • Universitas Bandung</p>
@@ -1213,7 +1249,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
         st.markdown(banner_html, unsafe_allow_html=True)
 
         st.markdown("""
-<div style="position: relative; z-index: 20 !important; width: 100%; height: calc(100vh - 235px); min-height: 300px; max-height: 470px; overflow: hidden; border-radius: 14px; border: 2px solid #163A32; box-shadow: 5px 5px 0px #163A32; background: #000;">
+<div class="landing-video-frame">
 <iframe src="https://www.youtube.com/embed/eMxRoxwtg5M?autoplay=1&mute=1&rel=0" 
 style="width: 100%; height: 100%; border: 0;" 
 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
@@ -1298,6 +1334,7 @@ allowfullscreen></iframe>
             e.target.closest('#ecosmart-asset-popup') ||
             e.target.closest('.hero-banner') ||
             e.target.closest('.gif-perch-row') ||
+            e.target.closest('.landing-video-frame') ||
             e.target.closest('button')
         ) {
             return;

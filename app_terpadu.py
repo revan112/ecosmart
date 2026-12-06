@@ -1045,7 +1045,7 @@ if st.session_state.app_mode == "landing":
 #ecosmart-reveal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(16, 36, 30, 0.38);
+    background: rgba(16, 36, 30, 0.42);
     z-index: 990 !important;
     display: none;
     animation: fadeInBackdrop 0.3s ease-out forwards;
@@ -1055,12 +1055,17 @@ if st.session_state.app_mode == "landing":
     display: block !important;
 }
 
+/* Naikkan stacking context stMain saat backdrop aktif agar tombol tidak tertutup layer hitam */
+body:has(#ecosmart-reveal-backdrop.is-visible) [data-testid="stMain"] {
+    z-index: 1005 !important;
+}
+
 div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) {
     position: fixed !important;
     top: 50% !important;
     left: 50% !important;
     transform: translate(-50%, -50%) !important;
-    z-index: 1002 !important;
+    z-index: 1010 !important;
     width: min(560px, 92vw) !important;
     background: #FAF9F5 !important;
     border: 3px solid #163A32 !important;
@@ -1083,10 +1088,11 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
     font-size: 15px !important;
     white-space: normal !important;
     line-height: 1.3 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
 }
 </style>
 """, unsafe_allow_html=True)
-
     col_l, col_c, col_r = st.columns([1, 3.2, 1])
     with col_c:
         gifs_html = ""

@@ -154,7 +154,7 @@ if scanned_id:
             st.session_state.role = None
             st.session_state.warga_id = None
 
-# --- GABUNGAN 5 ASET GAMBAR ILUSTRASI (1-5) + 8 ASET EMOJI (TOTAL 13 ASET) ---
+# --- GABUNGAN 5 ASET GAMBAR ILUSTRASI (1-5) + 8 ASET EMOJI ---
 RAW_FLOATING_ASSETS = [
     {
         "file": "1",
@@ -260,7 +260,13 @@ for item in RAW_FLOATING_ASSETS:
         "desc": item["desc"]
     })
 
-assets_json = json.dumps(prepared_assets)
+# Saat di Smart Vision atau Smart Monitoring, batasi hanya 4 ikon saja (2 kiri & 2 kanan) agar rapi dan tidak menumpuk
+if st.session_state.app_mode in ["vision", "monitoring"]:
+    active_assets = prepared_assets[:4]
+else:
+    active_assets = prepared_assets
+
+assets_json = json.dumps(active_assets)
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
 
@@ -306,7 +312,7 @@ st.markdown("""
     z-index: 12 !important;
 }
 
-/* 4. Seluruh elemen konten di z-index: 10 (di depan layer melayang z-index: 1) */
+/* 4. Seluruh elemen konten di z-index: 10 */
 [data-testid="stAppViewBlockContainer"],
 [data-testid="stMainBlockContainer"],
 .block-container,
@@ -501,7 +507,7 @@ div.stButton > button:active {
 </style>
 """, unsafe_allow_html=True)
 
-# --- ENGINE JAVASCRIPT: ASET MELAYANG DI z-index: 1 (BELAKANG) & HANYA DI SAMPING LUAR KONTEN ---
+# --- ENGINE JAVASCRIPT: ASET MELAYANG INTERAKTIF (BISA DIKLIK & TIDAK MENUMPUK) ---
 components.html(f"""
 <script>
 (function() {{
@@ -519,6 +525,7 @@ components.html(f"""
     parentDoc.querySelectorAll('#ecosmart-free-float-layer').forEach(el => el.remove());
     parentDoc.querySelectorAll('#ecosmart-asset-popup').forEach(el => el.remove());
 
+    // Layer z-index 985 agar lingkaran ikon selalu bisa diklik di pinggir layar tanpa terhalang stMain (z-index 10)
     const layer = parentDoc.createElement('div');
     layer.id = 'ecosmart-free-float-layer';
     Object.assign(layer.style, {{
@@ -528,7 +535,7 @@ components.html(f"""
         width: 'calc(100vw - 14px)',
         height: '100vh',
         pointerEvents: 'none',
-        zIndex: '1',
+        zIndex: '985',
         overflow: 'hidden'
     }});
     parentDoc.body.appendChild(layer);
@@ -539,14 +546,14 @@ components.html(f"""
         position: 'fixed',
         bottom: '24px',
         right: '28px',
-        maxWidth: '330px',
+        maxWidth: '340px',
         width: 'calc(100vw - 56px)',
         background: '#FFFFFF',
         border: '2.5px solid #163A32',
         borderRadius: '16px',
         boxShadow: '6px 6px 0px #163A32',
         padding: '16px 18px',
-        zIndex: '1005',
+        zIndex: '1025',
         display: 'none',
         fontFamily: 'sans-serif',
         color: '#163A32',
@@ -586,7 +593,7 @@ components.html(f"""
 
         popupTimer = setTimeout(() => {{
             popup.style.display = 'none';
-        }}, 8000);
+        }}, 8500);
     }}
 
     function getStrictSideZones(sizePx) {{
@@ -596,58 +603,61 @@ components.html(f"""
             ? sidebarEl.offsetWidth
             : 0;
 
-        // Pada dashboard petugas (layout wide dengan sidebar), sediakan jalur margin tetap di sisi paling kanan layar
+        // Jika dashboard petugas dengan sidebar kiri terbuka:
+        // Kiri ditempatkan di margin luar sidebar/atas-bawah kiri, kanan di tepi kanan ekstrem
         if (parentWin.__ecosmartIsPetugasDashboard) {{
+            const leftZoneMin = 10;
+            const leftZoneMax = Math.max(14, sidebarW - sizePx - 12);
             const rightZoneMax = winW - sizePx - 14;
-            const rightZoneMin = Math.max(sidebarW + 40, rightZoneMax - 55);
-            const hasRightSpace = (winW - sidebarW) >= 480;
+            const rightZoneMin = Math.max(sidebarW + 40, rightZoneMax - 36);
             return {{
-                left: {{ min: 0, max: 0, active: false }},
-                right: {{ min: rightZoneMin, max: rightZoneMax, active: hasRightSpace }}
+                left: {{ min: leftZoneMin, max: leftZoneMax, active: sidebarW > 120 }},
+                right: {{ min: rightZoneMin, max: rightZoneMax, active: (winW - sidebarW) >= 420 }}
             }};
         }}
 
-        // Untuk mode Vision & Login Monitoring (kolom tengah terpusat)
+        // Untuk mode Vision & Login Monitoring: 2 ikon di kiri, 2 ikon di kanan luar area konten tengah
         const availW = winW - sidebarW;
-        const centerSafeWidth = Math.min(720, availW * 0.64);
+        const centerSafeWidth = Math.min(720, availW * 0.65);
 
-        const leftMin = sidebarW + 6;
-        const leftMax = sidebarW + (availW - centerSafeWidth) / 2 - sizePx - 8;
+        const leftMin = sidebarW + 10;
+        const leftMax = sidebarW + (availW - centerSafeWidth) / 2 - sizePx - 10;
 
-        const rightMin = sidebarW + (availW + centerSafeWidth) / 2 + 8;
-        const rightMax = winW - sizePx - 16;
+        const rightMin = sidebarW + (availW + centerSafeWidth) / 2 + 10;
+        const rightMax = winW - sizePx - 18;
 
         return {{
-            left: {{ min: leftMin, max: leftMax, active: (leftMax - leftMin) >= 8 }},
-            right: {{ min: rightMin, max: rightMax, active: (rightMax - rightMin) >= 8 }}
+            left: {{ min: leftMin, max: leftMax, active: (leftMax - leftMin) >= 6 }},
+            right: {{ min: rightMin, max: rightMax, active: (rightMax - rightMin) >= 6 }}
         }};
     }}
 
     const items = [];
+    const totalCount = assetsInfo.length;
 
     assetsInfo.forEach((asset, idx) => {{
         const el = parentDoc.createElement('div');
-        el.title = 'Klik untuk info singkat';
+        el.title = 'Klik untuk informasi singkat';
         const isImageAsset = Boolean(asset.img);
-        const sizePx = isImageAsset ? 52 : 42;
+        const sizePx = isImageAsset ? 50 : 42;
         const side = idx % 2 === 0 ? 'left' : 'right';
 
         Object.assign(el.style, {{
             position: 'absolute',
             background: '#FFFFFF',
-            border: '2px solid #163A32',
+            border: '2.2px solid #163A32',
             borderRadius: '50%',
             width: sizePx + 'px',
             height: sizePx + 'px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '3px 3px 0px rgba(22, 58, 50, 0.7)',
+            boxShadow: '3px 3px 0px rgba(22, 58, 50, 0.8)',
             cursor: 'pointer',
             userSelect: 'none',
             pointerEvents: 'auto',
-            opacity: '0.84',
-            padding: isImageAsset ? '7px' : '0px',
+            opacity: '0.92',
+            padding: isImageAsset ? '6px' : '0px',
             boxSizing: 'border-box',
             transition: 'box-shadow 0.12s ease, opacity 0.15s ease'
         }});
@@ -669,7 +679,11 @@ components.html(f"""
         }}
 
         let x = Math.random() * (parentWin.innerWidth - 95) + 10;
-        let y = Math.random() * (parentWin.innerHeight - 85) + 10;
+        // Sebar posisi vertikal (y) secara merata sejak awal agar ikon tidak bertumpuk satu sama lain
+        const slotIndex = Math.floor(idx / 2);
+        const totalSlots = Math.ceil(totalCount / 2);
+        const bandHeight = (parentWin.innerHeight - 120) / Math.max(1, totalSlots);
+        let y = 45 + slotIndex * bandHeight + Math.random() * Math.max(15, bandHeight * 0.45);
 
         if (parentWin.__ecosmartSideMarginOnly) {{
             const zones = getStrictSideZones(sizePx);
@@ -682,28 +696,28 @@ components.html(f"""
             }}
         }}
 
-        let vx = (Math.random() - 0.5) * 1.1;
-        let vy = (Math.random() - 0.5) * 1.25;
-        if (Math.abs(vx) < 0.3) vx = vx >= 0 ? 0.42 : -0.42;
-        if (Math.abs(vy) < 0.35) vy = vy >= 0 ? 0.48 : -0.48;
+        let vx = (Math.random() - 0.5) * 0.9;
+        let vy = (idx % 4 < 2 ? 0.45 : -0.45) + (Math.random() - 0.5) * 0.3;
+        if (Math.abs(vx) < 0.25) vx = vx >= 0 ? 0.35 : -0.35;
 
-        let rot = (Math.random() - 0.5) * 35;
-        let vRot = (Math.random() - 0.5) * 0.7;
+        let rot = (Math.random() - 0.5) * 28;
+        let vRot = (Math.random() - 0.5) * 0.55;
 
         function handleAssetClick(e) {{
+            e.preventDefault();
             e.stopPropagation();
             const angle = Math.random() * Math.PI * 2;
-            const boost = 8.0 + Math.random() * 4.0;
+            const boost = 6.5 + Math.random() * 3.0;
             vx = Math.cos(angle) * boost;
             vy = Math.sin(angle) * boost;
-            vRot = (Math.random() - 0.5) * 14;
+            vRot = (Math.random() - 0.5) * 12;
 
             el.style.opacity = '1';
-            el.style.boxShadow = '6px 6px 0px #137333';
+            el.style.boxShadow = '6px 6px 0px #C5221F';
             setTimeout(() => {{
-                el.style.opacity = '0.84';
-                el.style.boxShadow = '3px 3px 0px rgba(22, 58, 50, 0.7)';
-            }}, 250);
+                el.style.opacity = '0.92';
+                el.style.boxShadow = '3px 3px 0px rgba(22, 58, 50, 0.8)';
+            }}, 300);
 
             showAssetPopup(asset);
         }}
@@ -726,7 +740,30 @@ components.html(f"""
         if (parentWin.__ecosmartActiveToken !== instanceToken) return;
         if (!parentDoc.getElementById('ecosmart-free-float-layer')) return;
 
-        const maxH = parentWin.innerHeight - 8;
+        const maxH = parentWin.innerHeight - 10;
+
+        // Gaya tolak-menolak halus antarikon agar tidak saling menumpuk
+        for (let i = 0; i < items.length; i++) {{
+            for (let j = i + 1; j < items.length; j++) {{
+                const a = items[i];
+                const b = items[j];
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = (a.sizePx + b.sizePx) * 0.65;
+                if (dist > 0 && dist < minDist) {{
+                    const push = (minDist - dist) * 0.03;
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    a.x -= nx * push;
+                    a.y -= ny * push;
+                    b.x += nx * push;
+                    b.y += ny * push;
+                    a.vy = -a.vy;
+                    b.vy = -b.vy;
+                }}
+            }}
+        }}
 
         items.forEach(item => {{
             item.x += item.vx;
@@ -734,10 +771,10 @@ components.html(f"""
             item.rot += item.vRot;
 
             const speed = Math.hypot(item.vx, item.vy);
-            if (speed > 1.15) {{
-                item.vx *= 0.96;
-                item.vy *= 0.96;
-                item.vRot *= 0.95;
+            if (speed > 1.05) {{
+                item.vx *= 0.95;
+                item.vy *= 0.95;
+                item.vRot *= 0.94;
             }}
 
             if (parentWin.__ecosmartSideMarginOnly) {{
@@ -770,7 +807,7 @@ components.html(f"""
             }}
 
             const bottomLimit = maxH - item.sizePx;
-            if (item.y <= 6) {{ item.y = 6; item.vy = Math.abs(item.vy); }}
+            if (item.y <= 12) {{ item.y = 12; item.vy = Math.abs(item.vy); }}
             if (item.y >= bottomLimit) {{ item.y = bottomLimit; item.vy = -Math.abs(item.vy); }}
 
             item.el.style.transform = `translate(${{item.x}}px, ${{item.y}}px) rotate(${{item.rot}}deg)`;
@@ -1047,7 +1084,6 @@ if st.session_state.app_mode == "landing":
     display: block !important;
 }
 
-/* Naikkan stacking context stMain saat backdrop aktif agar tombol berada di depan layer gelap */
 body:has(#ecosmart-reveal-backdrop.is-visible) [data-testid="stMain"] {
     z-index: 1005 !important;
 }
@@ -1075,13 +1111,22 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn).is-visible {
     animation: flyUpToMiddle 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
+/* Kedua tombol dijadikan 1 warna merah yang seragam */
 div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton > button {
     height: 68px !important;
     font-size: 15px !important;
     white-space: normal !important;
     line-height: 1.3 !important;
+    background-color: #C5221F !important;
+    color: #FFFFFF !important;
+    border: 2px solid #163A32 !important;
     pointer-events: auto !important;
     cursor: pointer !important;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton > button:hover {
+    background-color: #A51B18 !important;
+    color: #FFFFFF !important;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -1119,7 +1164,7 @@ allowfullscreen></iframe>
 
     btn_col1, btn_col2 = st.columns(2)
     with btn_col1:
-        if st.button("📷 Computer Smart Vision Sampah", type="primary", use_container_width=True, key="open_vision_btn"):
+        if st.button("📷 Computer Smart Vision Sampah", use_container_width=True, key="open_vision_btn"):
             st.session_state.app_mode = "vision"
             st.rerun()
     with btn_col2:

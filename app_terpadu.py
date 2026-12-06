@@ -279,7 +279,6 @@ assets_json = json.dumps(active_assets)
 is_landing_js = "true" if st.session_state.app_mode == "landing" else "false"
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
-# z-index: 5 di landing agar berada DI BELAKANG video & banner (z-index: 10), tapi tetap bisa diklik di area kosong!
 float_layer_z_js = "'5'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- BACKGROUND UTAMA DARI FILE "BG 1.jpg" + STYLING KARTU SKETSA ---
@@ -309,27 +308,35 @@ st.markdown(f"""
     {app_bg_css}
 }}
 
-/* 2. Scrollbar Kanan Tetap Aktif */
+/* 2. Scrollbar Kanan Permanen Selalu Ada */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+    overflow-y: scroll !important;
+}}
+
 [data-testid="stMain"] {{
-    overflow-y: auto !important;
     position: relative;
     z-index: 10 !important;
 }}
 
-[data-testid="stMain"]::-webkit-scrollbar {{
-    width: 11px;
-    height: 11px;
+[data-testid="stMain"]::-webkit-scrollbar,
+::-webkit-scrollbar {{
+    width: 12px !important;
+    height: 12px !important;
+    display: block !important;
 }}
-[data-testid="stMain"]::-webkit-scrollbar-track {{
-    background: rgba(240, 239, 234, 0.85);
+[data-testid="stMain"]::-webkit-scrollbar-track,
+::-webkit-scrollbar-track {{
+    background: rgba(240, 239, 234, 0.90) !important;
 }}
-[data-testid="stMain"]::-webkit-scrollbar-thumb {{
-    background: #5E8B7E;
-    border-radius: 6px;
-    border: 2px solid rgba(240, 239, 234, 0.85);
+[data-testid="stMain"]::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb {{
+    background: #5E8B7E !important;
+    border-radius: 6px !important;
+    border: 2px solid rgba(240, 239, 234, 0.90) !important;
 }}
-[data-testid="stMain"]::-webkit-scrollbar-thumb:hover {{
-    background: #163A32;
+[data-testid="stMain"]::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:hover {{
+    background: #163A32 !important;
 }}
 
 /* 3. Header Atas Transparan Lembut */
@@ -1079,8 +1086,12 @@ if st.session_state.app_mode == "landing":
 [data-testid="collapsedControl"] {display: none;}
 [data-testid="stHeader"] {display: none;}
 
-/* Ruang kosong di landing tembus klik ke aset melayang (z-index: 5) */
-[data-testid="stMain"],
+/* Scrollbar kanan tetap aktif di stMain; wadah di dalamnya tembus klik ke aset melayang (z-index: 5) */
+[data-testid="stMain"] {
+    pointer-events: auto !important;
+    overflow-y: scroll !important;
+}
+
 [data-testid="stAppViewBlockContainer"],
 [data-testid="stMainBlockContainer"],
 .block-container,
@@ -1311,6 +1322,9 @@ allowfullscreen></iframe>
 
     parentWin.__ecosmartLandingClickHandler = function(e) {
         if (!parentWin.__ecosmartIsLanding) return;
+
+        // Jangan buka pop-up jika user mengklik area scrollbar kanan (16px paling kanan)
+        if (e.clientX >= parentWin.innerWidth - 16) return;
 
         const row = getFloatingButtonsRow();
         const bg = parentDoc.getElementById('ecosmart-reveal-backdrop');

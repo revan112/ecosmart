@@ -279,6 +279,7 @@ assets_json = json.dumps(active_assets)
 is_landing_js = "true" if st.session_state.app_mode == "landing" else "false"
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
+# Pada layar utama (landing), z-index: 18 agar di atas background (10) & bisa diklik, namun tetap di bawah video/banner (20) & pop-up tombol (1010)
 float_layer_z_js = "'18'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- BACKGROUND UTAMA DARI FILE "BG 1.jpg" + STYLING KARTU SKETSA ---
@@ -360,8 +361,6 @@ st.markdown(f"""
 [data-testid="stDataFrame"],
 [data-testid="stVegaLiteChart"],
 div.stButton,
-.hero-banner,
-.gif-perch-row,
 .scan-cloud-wrapper,
 .linneaus-loading-wrapper {{
     position: relative;
@@ -719,7 +718,7 @@ components.html(f"""
             cursor: 'pointer',
             userSelect: 'none',
             pointerEvents: 'auto',
-            opacity: '0.92',
+            opacity: '0.94',
             padding: isImageAsset ? '6px' : '0px',
             boxSizing: 'border-box',
             transition: 'box-shadow 0.12s ease, opacity 0.15s ease'
@@ -777,7 +776,7 @@ components.html(f"""
             el.style.opacity = '1';
             el.style.boxShadow = '6px 6px 0px #C5221F';
             setTimeout(() => {{
-                el.style.opacity = '0.92';
+                el.style.opacity = '0.94';
                 el.style.boxShadow = '3px 3px 0px rgba(22, 58, 50, 0.8)';
             }}, 300);
 
@@ -1091,7 +1090,7 @@ if st.session_state.app_mode == "landing":
     padding: 0 34px;
     margin-bottom: -14px;
     position: relative;
-    z-index: 12 !important;
+    z-index: 22 !important;
     pointer-events: none;
 }
 
@@ -1113,7 +1112,7 @@ if st.session_state.app_mode == "landing":
     margin-bottom: 14px;
     box-shadow: 5px 5px 0px #163A32;
     position: relative;
-    z-index: 10 !important;
+    z-index: 20 !important;
 }
 
 @keyframes flyUpToMiddle {
@@ -1203,7 +1202,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
         if logo_data_uri:
             logo_html = f'<img src="{logo_data_uri}" style="width: 58px; background: white; padding: 4px; border-radius: 9px; border: 2px solid #163A32; margin-bottom: 6px;">'
 
-banner_html = f"""
+        banner_html = f"""
 {gifs_html}
 <div class="hero-banner" style="position: relative; z-index: 20 !important;">
 {logo_html}
@@ -1297,6 +1296,8 @@ allowfullscreen></iframe>
         if (
             e.target.closest('#ecosmart-free-float-layer') ||
             e.target.closest('#ecosmart-asset-popup') ||
+            e.target.closest('.hero-banner') ||
+            e.target.closest('.gif-perch-row') ||
             e.target.closest('button')
         ) {
             return;
@@ -1335,7 +1336,6 @@ if st.session_state.app_mode == "vision":
                 st.session_state.app_mode = "monitoring"
                 st.rerun()
 
-        logo_path = resolve_asset_path("logo_ub.png") or resolve_asset_path("logo_ub.jpg")
         header_logo_html = f'<img src="{logo_data_uri}" style="width: 68px; background: white; padding: 5px; border-radius: 10px; border: 2px solid #163A32; flex-shrink: 0;">' if logo_data_uri else ""
         st.markdown(f"""
 <div style="background: rgba(255, 255, 255, 0.92); border: 2px solid #163A32; border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 4px 4px 0px #163A32; display: flex; align-items: center; gap: 14px;">

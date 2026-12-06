@@ -1045,11 +1045,10 @@ if st.session_state.app_mode == "landing":
 #ecosmart-reveal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(16, 36, 30, 0.45);
-    backdrop-filter: blur(3px);
-    z-index: 990;
+    background: rgba(16, 36, 30, 0.38);
+    z-index: 990 !important;
     display: none;
-    animation: fadeInBackdrop 0.35s ease-out forwards;
+    animation: fadeInBackdrop 0.3s ease-out forwards;
 }
 
 #ecosmart-reveal-backdrop.is-visible {
@@ -1061,7 +1060,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) {
     top: 50% !important;
     left: 50% !important;
     transform: translate(-50%, -50%) !important;
-    z-index: 1000 !important;
+    z-index: 1002 !important;
     width: min(560px, 92vw) !important;
     background: #FAF9F5 !important;
     border: 3px solid #163A32 !important;

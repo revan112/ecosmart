@@ -261,7 +261,6 @@ for item in RAW_FLOATING_ASSETS:
     })
 
 assets_json = json.dumps(prepared_assets)
-current_mode_js = json.dumps(f"{st.session_state.app_mode}_{st.session_state.role}")
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
 
@@ -307,7 +306,7 @@ st.markdown("""
     z-index: 12 !important;
 }
 
-/* 4. Seluruh elemen konten di z-index: 10 (jauh di depan layer melayang z-index: 1) */
+/* 4. Seluruh elemen konten di z-index: 10 (di depan layer melayang z-index: 1) */
 [data-testid="stAppViewBlockContainer"],
 [data-testid="stMainBlockContainer"],
 .block-container,
@@ -517,7 +516,6 @@ components.html(f"""
     parentWin.__ecosmartSideMarginOnly = sideMarginOnly;
     parentWin.__ecosmartIsPetugasDashboard = isPetugasDashboard;
 
-    // Bersihkan seluruh layer/popup lama
     parentDoc.querySelectorAll('#ecosmart-free-float-layer').forEach(el => el.remove());
     parentDoc.querySelectorAll('#ecosmart-asset-popup').forEach(el => el.remove());
 
@@ -598,18 +596,11 @@ components.html(f"""
             ? sidebarEl.offsetWidth
             : 0;
 
-        // Pada dashboard petugas (layout wide dengan sidebar), area konten utama mengisi hampir seluruh kanan layar
-        // sehingga ruang pinggir yang benar-benar bebas dari konten/QR hanya ada di tepi kanan ekstrem (jika layar sangat lebar)
+        // Pada dashboard petugas (layout wide dengan sidebar), sediakan jalur margin tetap di sisi paling kanan layar
         if (parentWin.__ecosmartIsPetugasDashboard) {{
-            const blockEl = parentDoc.querySelector('[data-testid="stMainBlockContainer"]') || parentDoc.querySelector('.block-container');
-            let contentRight = winW - 48;
-            if (blockEl) {{
-                const rect = blockEl.getBoundingClientRect();
-                contentRight = rect.right - 24;
-            }}
-            const rightZoneMin = Math.max(sidebarW + 40, contentRight);
-            const rightZoneMax = winW - sizePx - 16;
-            const hasRightSpace = (rightZoneMax - rightZoneMin) >= (sizePx + 8);
+            const rightZoneMax = winW - sizePx - 14;
+            const rightZoneMin = Math.max(sidebarW + 40, rightZoneMax - 55);
+            const hasRightSpace = (winW - sidebarW) >= 480;
             return {{
                 left: {{ min: 0, max: 0, active: false }},
                 right: {{ min: rightZoneMin, max: rightZoneMax, active: hasRightSpace }}
@@ -618,17 +609,17 @@ components.html(f"""
 
         // Untuk mode Vision & Login Monitoring (kolom tengah terpusat)
         const availW = winW - sidebarW;
-        const centerSafeWidth = Math.min(760, availW * 0.66);
+        const centerSafeWidth = Math.min(720, availW * 0.64);
 
         const leftMin = sidebarW + 6;
-        const leftMax = sidebarW + (availW - centerSafeWidth) / 2 - sizePx - 10;
+        const leftMax = sidebarW + (availW - centerSafeWidth) / 2 - sizePx - 8;
 
-        const rightMin = sidebarW + (availW + centerSafeWidth) / 2 + 10;
-        const rightMax = winW - sizePx - 18;
+        const rightMin = sidebarW + (availW + centerSafeWidth) / 2 + 8;
+        const rightMax = winW - sizePx - 16;
 
         return {{
-            left: {{ min: leftMin, max: leftMax, active: (leftMax - leftMin) >= 12 }},
-            right: {{ min: rightMin, max: rightMax, active: (rightMax - rightMin) >= 12 }}
+            left: {{ min: leftMin, max: leftMax, active: (leftMax - leftMin) >= 8 }},
+            right: {{ min: rightMin, max: rightMax, active: (rightMax - rightMin) >= 8 }}
         }};
     }}
 
@@ -682,7 +673,8 @@ components.html(f"""
 
         if (parentWin.__ecosmartSideMarginOnly) {{
             const zones = getStrictSideZones(sizePx);
-            const targetZone = (side === 'left' && zones.left.active) ? zones.left : zones.right;
+            let targetZone = (side === 'left' && zones.left.active) ? zones.left : zones.right;
+            if (!targetZone.active && zones.left.active) targetZone = zones.left;
             if (targetZone.active) {{
                 x = targetZone.min + Math.random() * Math.max(2, targetZone.max - targetZone.min);
             }} else {{
@@ -1055,7 +1047,7 @@ if st.session_state.app_mode == "landing":
     display: block !important;
 }
 
-/* Naikkan stacking context stMain saat backdrop aktif agar tombol tidak tertutup layer hitam */
+/* Naikkan stacking context stMain saat backdrop aktif agar tombol berada di depan layer gelap */
 body:has(#ecosmart-reveal-backdrop.is-visible) [data-testid="stMain"] {
     z-index: 1005 !important;
 }
@@ -1093,6 +1085,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
 }
 </style>
 """, unsafe_allow_html=True)
+
     col_l, col_c, col_r = st.columns([1, 3.2, 1])
     with col_c:
         gifs_html = ""

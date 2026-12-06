@@ -44,6 +44,14 @@ def get_file_base64(filename, mime="image/png"):
     return None
 
 @st.cache_data
+def load_background_uri(base_name="BG 1"):
+    for ext, mime in [(".jpg", "image/jpeg"), (".jpeg", "image/jpeg"), (".png", "image/png"), (".webp", "image/webp")]:
+        uri = get_file_base64(f"{base_name}{ext}", mime)
+        if uri:
+            return uri
+    return None
+
+@st.cache_data
 def load_cropped_mascot_uri(base_filename, max_size=170):
     path = None
     found_ext = None
@@ -128,6 +136,7 @@ def load_floating_sticker_base64(base_name):
     clean_img.save(buf, format="PNG")
     return f"data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}"
 
+bg_image_uri = load_background_uri("BG 1")
 logo_data_uri = get_file_base64("logo_ub.png", "image/png") or get_file_base64("logo_ub.jpg", "image/jpeg")
 gif_think_uri = get_file_base64("miku 3_Think (Serious)_2026-12-03-13-41-18.gif", "image/gif")
 gif_tea_uri = get_file_base64("miku 2_Tea 1_2026-12-03-14-25-19.gif", "image/gif")
@@ -272,47 +281,62 @@ is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
 float_layer_z_js = "'1'" if st.session_state.app_mode == "landing" else "'985'"
 
-# --- TEMA BACKGROUND SKETCHBOOK, SCROLLBAR, LOADING MASKOT & URUTAN Z-INDEX ---
-st.markdown("""
-<style>
-/* 1. Background Utama Tekstur Kertas Buku Sketsa */
-[data-testid="stAppViewContainer"] {
+# --- BACKGROUND UTAMA DARI FILE "BG 1.jpg" + STYLING KARTU SKETSA ---
+if bg_image_uri:
+    app_bg_css = f"""
+    background-color: #E8F4F8;
+    background-image: url("{bg_image_uri}");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    """
+else:
+    app_bg_css = """
     background-color: #FAF9F5;
     background-image: 
         radial-gradient(#C8D6CF 1.2px, transparent 1.2px),
         linear-gradient(to right, rgba(30, 107, 123, 0.04) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(30, 107, 123, 0.04) 1px, transparent 1px);
     background-size: 24px 24px, 48px 48px, 48px 48px;
-}
+    """
+
+st.markdown(f"""
+<style>
+/* 1. Background Utama Menggunakan BG 1.jpg */
+[data-testid="stAppViewContainer"] {{
+    {app_bg_css}
+}}
 
 /* 2. Scrollbar Kanan Tetap Aktif */
-[data-testid="stMain"] {
+[data-testid="stMain"] {{
     overflow-y: auto !important;
     position: relative;
     z-index: 10 !important;
-}
+}}
 
-[data-testid="stMain"]::-webkit-scrollbar {
+[data-testid="stMain"]::-webkit-scrollbar {{
     width: 11px;
     height: 11px;
-}
-[data-testid="stMain"]::-webkit-scrollbar-track {
-    background: #F0EFEA;
-}
-[data-testid="stMain"]::-webkit-scrollbar-thumb {
-    background: #8AA39B;
+}}
+[data-testid="stMain"]::-webkit-scrollbar-track {{
+    background: rgba(240, 239, 234, 0.85);
+}}
+[data-testid="stMain"]::-webkit-scrollbar-thumb {{
+    background: #5E8B7E;
     border-radius: 6px;
-    border: 2px solid #F0EFEA;
-}
-[data-testid="stMain"]::-webkit-scrollbar-thumb:hover {
+    border: 2px solid rgba(240, 239, 234, 0.85);
+}}
+[data-testid="stMain"]::-webkit-scrollbar-thumb:hover {{
     background: #163A32;
-}
+}}
 
-/* 3. Header Atas */
-[data-testid="stHeader"] {
-    background-color: rgba(250, 249, 245, 0.85);
+/* 3. Header Atas Transparan Lembut */
+[data-testid="stHeader"] {{
+    background-color: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(4px);
     z-index: 12 !important;
-}
+}}
 
 /* 4. Seluruh elemen konten di z-index: 10 */
 [data-testid="stAppViewBlockContainer"],
@@ -339,72 +363,90 @@ div.stButton,
 .hero-banner,
 .gif-perch-row,
 .scan-cloud-wrapper,
-.linneaus-loading-wrapper {
+.linneaus-loading-wrapper {{
     position: relative;
     z-index: 10 !important;
-}
+}}
+
+/* Kartu Konten pada Sub-Halaman agar tetap terbaca jelas di atas BG 1 */
+[data-testid="stTabs"] [data-baseweb="tab-panel"] {{
+    background-color: rgba(255, 255, 255, 0.90);
+    border: 2px solid #163A32;
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 4px 4px 0px rgba(22, 58, 50, 0.22);
+}}
+
+[data-testid="stTabs"] [data-baseweb="tab-list"] {{
+    background-color: rgba(255, 255, 255, 0.88);
+    border-radius: 12px;
+    padding: 4px 10px;
+    border: 1.5px solid #163A32;
+}}
 
 /* 5. Kotak Gambar / QR Code Berlatar Putih Solid */
-[data-testid="stImage"] {
+[data-testid="stImage"] {{
     background-color: #FFFFFF !important;
     border: 2px solid #163A32 !important;
     border-radius: 14px !important;
     padding: 10px !important;
     box-shadow: 4px 4px 0px rgba(22, 58, 50, 0.18) !important;
-}
+}}
 
 /* 6. Tombol Bergaya Sketch Card */
-div.stButton > button {
+div.stButton > button {{
     border: 2px solid #163A32 !important;
     border-radius: 12px !important;
     box-shadow: 4px 4px 0px #163A32 !important;
     font-weight: 700 !important;
+    background-color: #FFFFFF !important;
+    color: #163A32 !important;
     transition: all 0.15s ease-in-out !important;
-}
+}}
 
-div.stButton > button:hover {
+div.stButton > button:hover {{
     transform: translate(-2px, -2px) !important;
     box-shadow: 6px 6px 0px #163A32 !important;
-}
+}}
 
-div.stButton > button:active {
+div.stButton > button:active {{
     transform: translate(2px, 2px) !important;
     box-shadow: 1px 1px 0px #163A32 !important;
-}
+}}
 
 /* 7. Kotak Form & Metric Bergaya Kartu Sketsa */
-[data-testid="stForm"], [data-testid="stMetric"] {
-    background-color: #FFFFFF !important;
+[data-testid="stForm"], [data-testid="stMetric"] {{
+    background-color: rgba(255, 255, 255, 0.95) !important;
     border: 2px solid #163A32 !important;
     border-radius: 14px !important;
     box-shadow: 4px 4px 0px rgba(22, 58, 50, 0.18) !important;
     padding: 14px !important;
-}
+}}
 
 /* 8. Style Loading Maskot Linneaus */
-.linneaus-loading-wrapper {
+.linneaus-loading-wrapper {{
     margin-top: 14px;
     margin-bottom: 18px;
     text-align: center;
-}
+}}
 
-.linneaus-loading-mascot {
+.linneaus-loading-mascot {{
     display: flex;
     justify-content: center;
     align-items: flex-end;
     margin-bottom: -12px;
     position: relative;
     z-index: 12 !important;
-}
+}}
 
-.linneaus-loading-mascot img {
+.linneaus-loading-mascot img {{
     width: 175px;
     height: auto;
     object-fit: contain;
     filter: drop-shadow(0px 4px 4px rgba(0, 0, 0, 0.2));
-}
+}}
 
-.linneaus-loading-box {
+.linneaus-loading-box {{
     background: #FFFFFF;
     border: 2.5px solid #163A32;
     border-radius: 22px;
@@ -413,9 +455,9 @@ div.stButton > button:active {
     color: #163A32;
     position: relative;
     z-index: 11 !important;
-}
+}}
 
-.scan-progress-track {
+.scan-progress-track {{
     width: 100%;
     max-width: 420px;
     height: 14px;
@@ -424,32 +466,32 @@ div.stButton > button:active {
     border-radius: 999px;
     margin: 12px auto 4px auto;
     overflow: hidden;
-}
+}}
 
-.scan-progress-fill {
+.scan-progress-fill {{
     height: 100%;
     background: linear-gradient(90deg, #0f4c81 0%, #137333 100%);
     border-radius: 999px;
     transition: width 0.35s ease;
-}
+}}
 
-@keyframes pulseDots {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 1; }
-}
+@keyframes pulseDots {{
+    0%, 100% {{ opacity: 0.35; }}
+    50% {{ opacity: 1; }}
+}}
 
-.loading-dots {
+.loading-dots {{
     display: inline-block;
     animation: pulseDots 1.2s infinite ease-in-out;
-}
+}}
 
 /* 9. Style GIF Maskot & Chat Box Awan Hasil Pemindaian */
-.scan-cloud-wrapper {
+.scan-cloud-wrapper {{
     margin-top: 12px;
     margin-bottom: 22px;
-}
+}}
 
-.scan-mascot-top {
+.scan-mascot-top {{
     display: flex;
     justify-content: flex-end;
     align-items: flex-end;
@@ -457,16 +499,16 @@ div.stButton > button:active {
     margin-bottom: -18px;
     position: relative;
     z-index: 12 !important;
-}
+}}
 
-.scan-mascot-top img {
+.scan-mascot-top img {{
     width: 128px;
     height: auto;
     object-fit: contain;
     filter: drop-shadow(0px 4px 4px rgba(0, 0, 0, 0.2));
-}
+}}
 
-.cloud-speech-box {
+.cloud-speech-box {{
     position: relative;
     background: #FFFFFF;
     border: 3px solid #163A32;
@@ -482,9 +524,9 @@ div.stButton > button:active {
         6px 10px 0px #163A32;
     color: #163A32;
     z-index: 11 !important;
-}
+}}
 
-.cloud-speech-box::before {
+.cloud-speech-box::before {{
     content: "";
     position: absolute;
     top: -16px;
@@ -495,9 +537,9 @@ div.stButton > button:active {
     border: 3px solid #163A32;
     border-radius: 50%;
     z-index: 11 !important;
-}
+}}
 
-.cloud-speech-box::after {
+.cloud-speech-box::after {{
     content: "";
     position: absolute;
     top: -28px;
@@ -508,22 +550,23 @@ div.stButton > button:active {
     border: 2.5px solid #163A32;
     border-radius: 50%;
     z-index: 11 !important;
-}
+}}
 
-.cloud-section-card {
+.cloud-section-card {{
     background: #FAF9F5;
     border: 1.8px solid #163A32;
     border-radius: 18px;
     padding: 14px 16px;
     margin-top: 14px;
-}
+}}
 
 /* 10. Sidebar Petugas */
-[data-testid="stSidebar"] {
-    background-color: #F2F6F4 !important;
+[data-testid="stSidebar"] {{
+    background-color: rgba(242, 246, 244, 0.94) !important;
+    backdrop-filter: blur(6px);
     border-right: 2px solid #163A32 !important;
     z-index: 15 !important;
-}
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -545,7 +588,6 @@ components.html(f"""
     parentWin.__ecosmartSideMarginOnly = sideMarginOnly;
     parentWin.__ecosmartIsPetugasDashboard = isPetugasDashboard;
 
-    // Selalu bersihkan seluruh sisa layer/popup/backdrop dari halaman sebelumnya agar tidak memblokir klik
     parentDoc.querySelectorAll('#ecosmart-free-float-layer').forEach(el => el.remove());
     parentDoc.querySelectorAll('#ecosmart-asset-popup').forEach(el => el.remove());
     parentDoc.querySelectorAll('#ecosmart-reveal-backdrop').forEach(el => el.remove());
@@ -1294,16 +1336,16 @@ if st.session_state.app_mode == "vision":
                 st.rerun()
 
         logo_path = resolve_asset_path("logo_ub.png") or resolve_asset_path("logo_ub.jpg")
-        if logo_path:
-            c_img, c_txt = st.columns([1, 6])
-            with c_img:
-                st.image(logo_path, width=80)
-            with c_txt:
-                st.title("♻️ Smart Vision Pemilahan Sampah")
-                st.caption("Sistem Verifikasi Visual, Edukasi Daur Ulang & Poin Pemilahan Berbasis AI • Universitas Bandung")
-        else:
-            st.title("♻️ Smart Vision Pemilahan Sampah")
-            st.caption("Sistem Verifikasi Visual, Edukasi Daur Ulang & Poin Pemilahan Berbasis AI")
+        header_logo_html = f'<img src="{logo_data_uri}" style="width: 68px; background: white; padding: 5px; border-radius: 10px; border: 2px solid #163A32; flex-shrink: 0;">' if logo_data_uri else ""
+        st.markdown(f"""
+<div style="background: rgba(255, 255, 255, 0.92); border: 2px solid #163A32; border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 4px 4px 0px #163A32; display: flex; align-items: center; gap: 14px;">
+{header_logo_html}
+<div>
+<h2 style="margin: 0; color: #163A32; font-size: 22px;">♻️ Smart Vision Pemilahan Sampah</h2>
+<div style="font-size: 13px; color: #3A524B; margin-top: 2px;">Sistem Verifikasi Visual, Edukasi Daur Ulang & Poin Pemilahan Berbasis AI • Universitas Bandung</div>
+</div>
+</div>
+""", unsafe_allow_html=True)
 
         model = load_cv_model()
 
@@ -1357,17 +1399,14 @@ Tunggu sebentar ya, sistem AI sedang memeriksa jenis dan manfaat daur ulangnya!
 </div>
 """
 
-                # Tahap awal pemindaian (0-25%)
                 waktu_mulai = time.time()
                 loading_placeholder.markdown(
                     render_scan_loading(20, "📸 Membaca gambar & mengenali bentuk objek sampah..."),
                     unsafe_allow_html=True
                 )
 
-                # Proses inferensi AI
                 hasil = klasifikasi_sampah(img, model)
 
-                # Pastikan durasi proses scanning minimal 7 detik (rentang 5-10 detik) agar anak-anak bisa melihat animasinya
                 MIN_SCAN_SECONDS = 7.0
                 tahapan_edukatif = [
                     (35, "🔎 Memeriksa tekstur & warna permukaan sampah..."),
@@ -1519,13 +1558,14 @@ if st.session_state.app_mode == "monitoring":
                     st.session_state.app_mode = "vision"
                     st.rerun()
 
-            if logo_data_uri:
-                st.markdown(
-                    f'<div style="text-align: center; margin: 12px 0 8px 0;"><img src="{logo_data_uri}" style="width: 95px;"></div>',
-                    unsafe_allow_html=True
-                )
-            st.markdown("<h3 style='text-align: center; margin-bottom: 2px;'>Smart Monitoring Sampah Warga</h3>", unsafe_allow_html=True)
-            st.markdown("<p style='text-align: center; color: gray; font-size: 14px;'>Digital Green Ledger • Universitas Bandung</p>", unsafe_allow_html=True)
+            login_logo_html = f'<img src="{logo_data_uri}" style="width: 82px; margin-bottom: 8px;">' if logo_data_uri else ""
+            st.markdown(f"""
+<div style="background: rgba(255, 255, 255, 0.92); border: 2px solid #163A32; border-radius: 16px; padding: 16px; margin: 10px 0 12px 0; text-align: center; box-shadow: 4px 4px 0px #163A32;">
+{login_logo_html}
+<h3 style="margin: 0 0 4px 0; color: #163A32;">Smart Monitoring Sampah Warga</h3>
+<p style="margin: 0; color: #3A524B; font-size: 13.5px;">Digital Green Ledger • Universitas Bandung</p>
+</div>
+""", unsafe_allow_html=True)
 
             if scanned_id:
                 st.info(f"📷 Kode Stiker QR Terdeteksi: **{scanned_id}**")
@@ -1660,17 +1700,16 @@ if st.session_state.app_mode == "monitoring":
     ]
     menu = st.sidebar.radio("Pilih Menu:", menu_options, index=0)
 
-    logo_path = resolve_asset_path("logo_ub.png") or resolve_asset_path("logo_ub.jpg")
-    if logo_path:
-        col_logo, col_title = st.columns([1, 7])
-        with col_logo:
-            st.image(logo_path, width=95)
-        with col_title:
-            st.title("Smart Monitoring Sampah Warga (Digital Green Ledger)")
-            st.caption("Sistem Pemantauan Pemilahan Sampah Berbasis QR Code & Web Terintegrasi • Universitas Bandung")
-    else:
-        st.title("♻️ Smart Monitoring Sampah Warga (Digital Green Ledger)")
-        st.caption("Sistem Pemantauan Pemilahan Sampah Berbasis QR Code & Web Terintegrasi")
+    mon_logo_html = f'<img src="{logo_data_uri}" style="width: 72px; background: white; padding: 5px; border-radius: 10px; border: 2px solid #163A32; flex-shrink: 0;">' if logo_data_uri else ""
+    st.markdown(f"""
+<div style="background: rgba(255, 255, 255, 0.92); border: 2px solid #163A32; border-radius: 16px; padding: 14px 18px; margin-bottom: 14px; box-shadow: 4px 4px 0px #163A32; display: flex; align-items: center; gap: 14px;">
+{mon_logo_html}
+<div>
+<h2 style="margin: 0; color: #163A32; font-size: 23px;">♻️ Smart Monitoring Sampah Warga (Digital Green Ledger)</h2>
+<div style="font-size: 13.5px; color: #3A524B; margin-top: 2px;">Sistem Pemantauan Pemilahan Sampah Berbasis QR Code & Web Terintegrasi • Universitas Bandung</div>
+</div>
+</div>
+""", unsafe_allow_html=True)
 
     if "Mode Petugas" in menu:
         st.subheader("📝 Input Penimbangan & Manajemen Data Warga (HP Petugas)")
@@ -1826,7 +1865,7 @@ if st.session_state.app_mode == "monitoring":
         col_a, col_b = st.columns(2)
         
         with col_a:
-            st.write("**Kepatuhan Pemilahan per Wilayah (RW)**")
+            st.markdown("""<div style="background: rgba(255,255,255,0.92); border: 2px solid #163A32; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;"><strong>Kepatuhan Pemilahan per Wilayah (RW)</strong></div>""", unsafe_allow_html=True)
             if not df_warga.empty:
                 rekap_rw = df_warga.groupby("wilayah")[["teredukasi", "memilah"]].sum()
                 st.bar_chart(rekap_rw)
@@ -1834,7 +1873,7 @@ if st.session_state.app_mode == "monitoring":
                 st.write("Belum ada data untuk ditampilkan.")
             
         with col_b:
-            st.write("**Data Master Warga & Saldo Poin**")
+            st.markdown("""<div style="background: rgba(255,255,255,0.92); border: 2px solid #163A32; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;"><strong>Data Master Warga & Saldo Poin</strong></div>""", unsafe_allow_html=True)
             st.dataframe(df_warga, use_container_width=True)
 
     elif "Generator QR" in menu:
@@ -1859,7 +1898,11 @@ if st.session_state.app_mode == "monitoring":
                 st.image(generate_qr(qr_link), caption=f"Scan QR: {id_terpilih}")
                 st.caption(f"Link tertanam: `{qr_link}`")
             with col2:
-                st.markdown(f"### Profil Stiker: **{data_rumah['nama_kk']}** ({data_rumah['wilayah']})")
+                st.markdown(f"""
+<div style="background: rgba(255, 255, 255, 0.94); border: 2px solid #163A32; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 4px 4px 0px #163A32;">
+<h3 style="margin: 0; color: #163A32;">Profil Stiker: {data_rumah['nama_kk']} ({data_rumah['wilayah']})</h3>
+</div>
+""", unsafe_allow_html=True)
                 c1, c2 = st.columns(2)
                 c1.metric("Saldo Poin", f"{data_rumah['poin']:,} Poin")
                 c2.metric("Status Edukasi", "✅ Sudah Ter-edukasi" if data_rumah['teredukasi'] else "❌ Belum Ter-edukasi")

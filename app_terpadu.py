@@ -8,6 +8,7 @@ import socket
 import base64
 import json
 import os
+import time
 from io import BytesIO
 from datetime import datetime
 from PIL import Image, ImageSequence
@@ -397,7 +398,7 @@ div.stButton > button:active {
 }
 
 .linneaus-loading-mascot img {
-    width: 155px;
+    width: 175px;
     height: auto;
     object-fit: contain;
     filter: drop-shadow(0px 4px 4px rgba(0, 0, 0, 0.2));
@@ -412,6 +413,24 @@ div.stButton > button:active {
     color: #163A32;
     position: relative;
     z-index: 11 !important;
+}
+
+.scan-progress-track {
+    width: 100%;
+    max-width: 420px;
+    height: 14px;
+    background: #E8F0EE;
+    border: 2px solid #163A32;
+    border-radius: 999px;
+    margin: 12px auto 4px auto;
+    overflow: hidden;
+}
+
+.scan-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0f4c81 0%, #137333 100%);
+    border-radius: 999px;
+    transition: width 0.35s ease;
 }
 
 @keyframes pulseDots {
@@ -1177,7 +1196,6 @@ allowfullscreen></iframe>
     const parentWin = window.parent;
     const parentDoc = parentWin.document;
 
-    // Reset dan buat ulang backdrop bersih setiap kali beranda landing dimuat
     parentDoc.querySelectorAll('#ecosmart-reveal-backdrop').forEach(el => el.remove());
     const backdrop = parentDoc.createElement('div');
     backdrop.id = 'ecosmart-reveal-backdrop';
@@ -1203,7 +1221,6 @@ allowfullscreen></iframe>
         if (row) row.classList.remove('is-visible');
     }
 
-    // Pastikan tombol dalam kondisi tersembunyi bersih saat awal render beranda
     hidePopup();
 
     backdrop.onclick = function(e) {
@@ -1211,7 +1228,6 @@ allowfullscreen></iframe>
         hidePopup();
     };
 
-    // Hapus handler lama jika ada lalu pasang ulang agar selalu terikat ke DOM terbaru
     if (parentWin.__ecosmartLandingClickHandler) {
         parentDoc.removeEventListener('click', parentWin.__ecosmartLandingClickHandler, true);
     }
@@ -1255,7 +1271,7 @@ allowfullscreen></iframe>
     st.stop()
 
 # ==============================================================================
-# 1. SISTEM COMPUTER SMART VISION SAMPAH (LOADING MASKOT + CHAT BOX AWAN)
+# 1. SISTEM COMPUTER SMART VISION SAMPAH (LOADING MASKOT MINIMAL 7 DETIK + CHAT BOX AWAN)
 # ==============================================================================
 if st.session_state.app_mode == "vision":
     st.markdown("""
@@ -1320,22 +1336,59 @@ if st.session_state.app_mode == "vision":
                 if gif_loading_uri:
                     loading_gif_html = f'<div class="linneaus-loading-mascot"><img src="{gif_loading_uri}" alt="Linneaus Loading"></div>'
 
-                loading_html = f"""
+                def render_scan_loading(persen, pesan_tahap):
+                    return f"""
 <div class="linneaus-loading-wrapper">
 {loading_gif_html}
 <div class="linneaus-loading-box">
-<div style="font-size: 16.5px; font-weight: 800; color: #0f4c81;">
-☕ Linneaus sedang berpikir dulu<span class="loading-dots">...</span>
+<div style="font-size: 17px; font-weight: 800; color: #0f4c81;">
+🔍 Linneaus sedang memindai foto sampah<span class="loading-dots">...</span>
 </div>
-<div style="font-size: 13px; color: #526660; margin-top: 4px;">
-Menganalisis jenis sampah & menyusun catatan panduan daur ulang
+<div style="font-size: 13.5px; color: #243B35; margin-top: 6px; font-weight: 600;">
+{pesan_tahap} ({persen}%)
+</div>
+<div class="scan-progress-track">
+<div class="scan-progress-fill" style="width: {persen}%;"></div>
+</div>
+<div style="font-size: 12px; color: #526660; margin-top: 4px;">
+Tunggu sebentar ya, sistem AI sedang memeriksa jenis dan manfaat daur ulangnya!
 </div>
 </div>
 </div>
 """
-                loading_placeholder.markdown(loading_html, unsafe_allow_html=True)
 
+                # Tahap awal pemindaian (0-25%)
+                waktu_mulai = time.time()
+                loading_placeholder.markdown(
+                    render_scan_loading(20, "📸 Membaca gambar & mengenali bentuk objek sampah..."),
+                    unsafe_allow_html=True
+                )
+
+                # Proses inferensi AI
                 hasil = klasifikasi_sampah(img, model)
+
+                # Pastikan durasi proses scanning minimal 7 detik (rentang 5-10 detik) agar anak-anak bisa melihat animasinya
+                MIN_SCAN_SECONDS = 7.0
+                tahapan_edukatif = [
+                    (35, "🔎 Memeriksa tekstur & warna permukaan sampah..."),
+                    (52, "🧠 Mencocokkan dengan bank pengetahuan jenis sampah..."),
+                    (70, "♻️ Mengecek apakah sampah termasuk Organik, Anorganik, atau B3..."),
+                    (86, "💡 Menyusun ide pemanfaatan & potensi poin untuk kamu..."),
+                    (100, "✨ Selesai memindai! Menyiapkan catatan hasil...")
+                ]
+
+                for pct, teks_tahap in tahapan_edukatif:
+                    loading_placeholder.markdown(
+                        render_scan_loading(pct, teks_tahap),
+                        unsafe_allow_html=True
+                    )
+                    sisa_waktu = MIN_SCAN_SECONDS - (time.time() - waktu_mulai)
+                    if sisa_waktu > 0:
+                        time.sleep(max(0.45, sisa_waktu / len(tahapan_edukatif)))
+
+                sisa_akhir = MIN_SCAN_SECONDS - (time.time() - waktu_mulai)
+                if sisa_akhir > 0:
+                    time.sleep(sisa_akhir)
 
                 loading_placeholder.empty()
 

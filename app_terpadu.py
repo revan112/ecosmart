@@ -279,7 +279,7 @@ assets_json = json.dumps(active_assets)
 is_landing_js = "true" if st.session_state.app_mode == "landing" else "false"
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
-float_layer_z_js = "'1'" if st.session_state.app_mode == "landing" else "'985'"
+float_layer_z_js = "'18'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- BACKGROUND UTAMA DARI FILE "BG 1.jpg" + STYLING KARTU SKETSA ---
 if bg_image_uri:
@@ -1203,9 +1203,9 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
         if logo_data_uri:
             logo_html = f'<img src="{logo_data_uri}" style="width: 58px; background: white; padding: 4px; border-radius: 9px; border: 2px solid #163A32; margin-bottom: 6px;">'
 
-        banner_html = f"""
+banner_html = f"""
 {gifs_html}
-<div class="hero-banner">
+<div class="hero-banner" style="position: relative; z-index: 20 !important;">
 {logo_html}
 <h3 style="margin: 0; color: white; font-size: 21px;">Sistem Terpadu Pengelolaan Sampah Digital</h3>
 <p style="margin: 4px 0 0 0; opacity: 0.92; font-size: 13.5px;">Computer Smart Vision & Smart Monitoring Sampah Warga • Universitas Bandung</p>
@@ -1214,7 +1214,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
         st.markdown(banner_html, unsafe_allow_html=True)
 
         st.markdown("""
-<div style="position: relative; z-index: 10; width: 100%; height: calc(100vh - 235px); min-height: 300px; max-height: 470px; overflow: hidden; border-radius: 14px; border: 2px solid #163A32; box-shadow: 5px 5px 0px #163A32; background: #000;">
+<div style="position: relative; z-index: 20 !important; width: 100%; height: calc(100vh - 235px); min-height: 300px; max-height: 470px; overflow: hidden; border-radius: 14px; border: 2px solid #163A32; box-shadow: 5px 5px 0px #163A32; background: #000;">
 <iframe src="https://www.youtube.com/embed/eMxRoxwtg5M?autoplay=1&mute=1&rel=0" 
 style="width: 100%; height: 100%; border: 0;" 
 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 

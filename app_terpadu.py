@@ -260,7 +260,6 @@ for item in RAW_FLOATING_ASSETS:
         "desc": item["desc"]
     })
 
-# Saat di Smart Vision atau Smart Monitoring, batasi hanya 4 ikon saja (2 kiri & 2 kanan) agar rapi dan tidak menumpuk
 if st.session_state.app_mode in ["vision", "monitoring"]:
     active_assets = prepared_assets[:4]
 else:
@@ -269,6 +268,8 @@ else:
 assets_json = json.dumps(active_assets)
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
+# Di layar depan (landing), ikon berada di layer belakang (z-index: 1) agar tidak menutupi banner, video, maupun pop-up
+float_layer_z_js = "'1'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- TEMA BACKGROUND SKETCHBOOK, SCROLLBAR, LOADING MASKOT & URUTAN Z-INDEX ---
 st.markdown("""
@@ -507,7 +508,7 @@ div.stButton > button:active {
 </style>
 """, unsafe_allow_html=True)
 
-# --- ENGINE JAVASCRIPT: ASET MELAYANG INTERAKTIF (BISA DIKLIK & TIDAK MENUMPUK) ---
+# --- ENGINE JAVASCRIPT: ASET MELAYANG INTERAKTIF ---
 components.html(f"""
 <script>
 (function() {{
@@ -516,6 +517,7 @@ components.html(f"""
     const assetsInfo = {assets_json};
     const sideMarginOnly = {is_side_only_js};
     const isPetugasDashboard = {is_petugas_dashboard_js};
+    const floatLayerZ = {float_layer_z_js};
     const instanceToken = Date.now() + "_" + Math.random();
 
     parentWin.__ecosmartActiveToken = instanceToken;
@@ -525,7 +527,6 @@ components.html(f"""
     parentDoc.querySelectorAll('#ecosmart-free-float-layer').forEach(el => el.remove());
     parentDoc.querySelectorAll('#ecosmart-asset-popup').forEach(el => el.remove());
 
-    // Layer z-index 985 agar lingkaran ikon selalu bisa diklik di pinggir layar tanpa terhalang stMain (z-index 10)
     const layer = parentDoc.createElement('div');
     layer.id = 'ecosmart-free-float-layer';
     Object.assign(layer.style, {{
@@ -535,7 +536,7 @@ components.html(f"""
         width: 'calc(100vw - 14px)',
         height: '100vh',
         pointerEvents: 'none',
-        zIndex: '985',
+        zIndex: floatLayerZ,
         overflow: 'hidden'
     }});
     parentDoc.body.appendChild(layer);
@@ -603,8 +604,6 @@ components.html(f"""
             ? sidebarEl.offsetWidth
             : 0;
 
-        // Jika dashboard petugas dengan sidebar kiri terbuka:
-        // Kiri ditempatkan di margin luar sidebar/atas-bawah kiri, kanan di tepi kanan ekstrem
         if (parentWin.__ecosmartIsPetugasDashboard) {{
             const leftZoneMin = 10;
             const leftZoneMax = Math.max(14, sidebarW - sizePx - 12);
@@ -616,7 +615,6 @@ components.html(f"""
             }};
         }}
 
-        // Untuk mode Vision & Login Monitoring: 2 ikon di kiri, 2 ikon di kanan luar area konten tengah
         const availW = winW - sidebarW;
         const centerSafeWidth = Math.min(720, availW * 0.65);
 
@@ -679,7 +677,6 @@ components.html(f"""
         }}
 
         let x = Math.random() * (parentWin.innerWidth - 95) + 10;
-        // Sebar posisi vertikal (y) secara merata sejak awal agar ikon tidak bertumpuk satu sama lain
         const slotIndex = Math.floor(idx / 2);
         const totalSlots = Math.ceil(totalCount / 2);
         const bandHeight = (parentWin.innerHeight - 120) / Math.max(1, totalSlots);
@@ -742,7 +739,6 @@ components.html(f"""
 
         const maxH = parentWin.innerHeight - 10;
 
-        // Gaya tolak-menolak halus antarikon agar tidak saling menumpuk
         for (let i = 0; i < items.length; i++) {{
             for (let j = i + 1; j < items.length; j++) {{
                 const a = items[i];
@@ -1111,7 +1107,6 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn).is-visible {
     animation: flyUpToMiddle 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
-/* Kedua tombol dijadikan 1 warna merah yang seragam */
 div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton > button {
     height: 68px !important;
     font-size: 15px !important;
@@ -1191,11 +1186,16 @@ allowfullscreen></iframe>
         return visionWrap.closest('[data-testid="stHorizontalBlock"]');
     }
 
+    function hidePopup() {
+        const bg = parentDoc.getElementById('ecosmart-reveal-backdrop');
+        const row = getFloatingButtonsRow();
+        if (bg) bg.classList.remove('is-visible');
+        if (row) row.classList.remove('is-visible');
+    }
+
     backdrop.onclick = function(e) {
         e.stopPropagation();
-        backdrop.classList.remove('is-visible');
-        const row = getFloatingButtonsRow();
-        if (row) row.classList.remove('is-visible');
+        hidePopup();
     };
 
     if (!parentWin.__ecosmartLandingClickHandler) {
@@ -1204,11 +1204,24 @@ allowfullscreen></iframe>
             const bg = parentDoc.getElementById('ecosmart-reveal-backdrop');
             if (!row || !bg) return;
 
+            const isPopupOpen = row.classList.contains('is-visible');
+
+            // Jika pop-up sedang terbuka: klik di luar kotak tombol & di luar kartu info aset akan menutup pop-up kembali ke dashboard video
+            if (isPopupOpen) {
+                if (
+                    e.target.closest('[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn)') ||
+                    e.target.closest('#ecosmart-asset-popup')
+                ) {
+                    return;
+                }
+                hidePopup();
+                return;
+            }
+
+            // Jika pop-up belum terbuka: klik area luar ikon/video akan memunculkan kotak tombol
             if (
                 e.target.closest('#ecosmart-free-float-layer') ||
                 e.target.closest('#ecosmart-asset-popup') ||
-                e.target.closest('[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn)') ||
-                e.target.closest('#ecosmart-reveal-backdrop') ||
                 e.target.closest('button')
             ) {
                 return;
@@ -1217,7 +1230,7 @@ allowfullscreen></iframe>
             bg.classList.add('is-visible');
             row.classList.add('is-visible');
         };
-        parentDoc.addEventListener('click', parentWin.__ecosmartLandingClickHandler, false);
+        parentDoc.addEventListener('click', parentWin.__ecosmartLandingClickHandler, true);
     }
 })();
 </script>
@@ -1563,7 +1576,7 @@ if st.session_state.app_mode == "monitoring":
         st.rerun()
 
     st.sidebar.divider()
-    default_url = f"https://ecosmart-ub.streamlit.app"
+    default_url = f"http://{get_local_ip()}:8501"
     st.sidebar.markdown("### ⚙️ Pengaturan Link QR")
     base_url = st.sidebar.text_input(
         "Alamat Server (Otomatis Terdeteksi):",

@@ -279,6 +279,7 @@ assets_json = json.dumps(active_assets)
 is_landing_js = "true" if st.session_state.app_mode == "landing" else "false"
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
+# Layer paling belakang (di atas BG 1, di bawah konten utama & video)
 float_layer_z_js = "'5'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- BACKGROUND UTAMA DARI FILE "BG 1.jpg" + STYLING KARTU SKETSA ---
@@ -706,6 +707,27 @@ components.html(f"""
     const items = [];
     const totalCount = assetsInfo.length;
 
+    function triggerAssetHit(item, asset, e) {{
+        if (e) {{
+            e.preventDefault();
+            e.stopPropagation();
+        }}
+        const angle = Math.random() * Math.PI * 2;
+        const boost = 6.5 + Math.random() * 3.0;
+        item.vx = Math.cos(angle) * boost;
+        item.vy = Math.sin(angle) * boost;
+        item.vRot = (Math.random() - 0.5) * 12;
+
+        item.el.style.opacity = '1';
+        item.el.style.boxShadow = '6px 6px 0px #C5221F';
+        setTimeout(() => {{
+            item.el.style.opacity = '0.94';
+            item.el.style.boxShadow = '3px 3px 0px rgba(22, 58, 50, 0.8)';
+        }}, 300);
+
+        showAssetPopup(asset);
+    }}
+
     assetsInfo.forEach((asset, idx) => {{
         const el = parentDoc.createElement('div');
         el.title = 'Klik untuk informasi singkat';
@@ -773,31 +795,41 @@ components.html(f"""
         let rot = (Math.random() - 0.5) * 28;
         let vRot = (Math.random() - 0.5) * 0.55;
 
+        const itemObj = {{ el, asset, sizePx, side, x, y, vx, vy, rot, vRot }};
+
         function handleAssetClick(e) {{
-            e.preventDefault();
-            e.stopPropagation();
-            const angle = Math.random() * Math.PI * 2;
-            const boost = 6.5 + Math.random() * 3.0;
-            vx = Math.cos(angle) * boost;
-            vy = Math.sin(angle) * boost;
-            vRot = (Math.random() - 0.5) * 12;
-
-            el.style.opacity = '1';
-            el.style.boxShadow = '6px 6px 0px #C5221F';
-            setTimeout(() => {{
-                el.style.opacity = '0.94';
-                el.style.boxShadow = '3px 3px 0px rgba(22, 58, 50, 0.8)';
-            }}, 300);
-
-            showAssetPopup(asset);
+            triggerAssetHit(itemObj, asset, e);
         }}
 
         el.addEventListener('pointerdown', handleAssetClick);
         el.addEventListener('click', handleAssetClick);
 
         layer.appendChild(el);
-        items.push({{ el, sizePx, side, x, y, vx, vy, rot, vRot }});
+        items.push(itemObj);
     }});
+
+    // Deteksi klik pada ikon melayang di layer paling belakang (z-index: 5) ketika area di atasnya tembus klik
+    if (parentWin.__ecosmartFloatHitHandler) {{
+        parentDoc.removeEventListener('click', parentWin.__ecosmartFloatHitHandler, false);
+    }}
+    parentWin.__ecosmartFloatHitHandler = function(e) {{
+        if (!parentWin.__ecosmartIsLanding) return;
+        if (e.target.closest('.hero-banner, .gif-perch-row, .landing-video-frame, #ecosmart-asset-popup, button')) return;
+        for (let i = items.length - 1; i >= 0; i--) {{
+            const it = items[i];
+            if (it.el.style.display === 'none') continue;
+            if (
+                e.clientX >= it.x &&
+                e.clientX <= it.x + it.sizePx &&
+                e.clientY >= it.y &&
+                e.clientY <= it.y + it.sizePx
+            ) {{
+                triggerAssetHit(it, it.asset, e);
+                return;
+            }}
+        }}
+    }};
+    parentDoc.addEventListener('click', parentWin.__ecosmartFloatHitHandler, false);
 
     layer.addEventListener('wheel', (e) => {{
         const mainScroll = parentDoc.querySelector('[data-testid="stMain"]');
@@ -1086,7 +1118,7 @@ if st.session_state.app_mode == "landing":
 [data-testid="collapsedControl"] {display: none;}
 [data-testid="stHeader"] {display: none;}
 
-/* Scrollbar kanan tetap aktif di stMain; wadah di dalamnya tembus klik ke aset melayang (z-index: 5) */
+/* Scrollbar kanan tetap aktif di stMain; wadah di dalamnya tembus klik ke aset melayang di layer paling belakang (z-index: 5) */
 [data-testid="stMain"] {
     pointer-events: auto !important;
     overflow-y: scroll !important;
@@ -1103,7 +1135,7 @@ if st.session_state.app_mode == "landing":
     pointer-events: none !important;
 }
 
-/* Hanya komponen interaktif & kartu utama yang menangkap klik & menutupi aset di belakangnya */
+/* Hanya komponen interaktif & kartu utama yang menangkap klik */
 .hero-banner,
 .gif-perch-row img,
 .landing-video-frame,
@@ -1343,8 +1375,12 @@ allowfullscreen></iframe>
             return;
         }
 
+        // Jika klik mengenai ikon melayang di layer paling belakang, biarkan handler ikon memprosesnya
+        if (e.target.closest('#ecosmart-free-float-layer')) {
+            return;
+        }
+
         if (
-            e.target.closest('#ecosmart-free-float-layer') ||
             e.target.closest('#ecosmart-asset-popup') ||
             e.target.closest('.hero-banner') ||
             e.target.closest('.gif-perch-row') ||
@@ -1352,6 +1388,26 @@ allowfullscreen></iframe>
             e.target.closest('button')
         ) {
             return;
+        }
+
+        // Cek apakah ada ikon melayang di koordinat klik (untuk kasus lapisan atas tembus klik)
+        const layerEl = parentDoc.getElementById('ecosmart-free-float-layer');
+        if (layerEl) {
+            const floatNodes = Array.from(layerEl.children);
+            for (let i = floatNodes.length - 1; i >= 0; i--) {
+                const node = floatNodes[i];
+                if (node.style.display === 'none') continue;
+                const rect = node.getBoundingClientRect();
+                if (
+                    e.clientX >= rect.left &&
+                    e.clientX <= rect.right &&
+                    e.clientY >= rect.top &&
+                    e.clientY <= rect.bottom
+                ) {
+                    node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+                    return;
+                }
+            }
         }
 
         showPopup();

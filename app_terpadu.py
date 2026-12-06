@@ -1563,7 +1563,7 @@ if st.session_state.app_mode == "monitoring":
         st.rerun()
 
     st.sidebar.divider()
-    default_url = f"http://{get_local_ip()}:8501"
+    default_url = f"https://ecosmart-ub.streamlit.app"
     st.sidebar.markdown("### ⚙️ Pengaturan Link QR")
     base_url = st.sidebar.text_input(
         "Alamat Server (Otomatis Terdeteksi):",

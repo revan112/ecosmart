@@ -133,6 +133,27 @@ gif_tea_uri = get_file_base64("miku 2_Tea 1_2026-12-03-14-25-19.gif", "image/gif
 gif_noted_uri = load_cropped_mascot_uri("miku 3_Noted 1_2026-12-03-13-45-04", max_size=170)
 gif_loading_uri = load_cropped_mascot_uri("miku 2_Loading (Mug)_2026-12-03-14-22-31", max_size=190)
 
+# --- INISIALISASI STATE NAVIGASI & LOGIN LEBIH AWAL ---
+if "app_mode" not in st.session_state:
+    st.session_state.app_mode = "landing"
+if "role" not in st.session_state:
+    st.session_state.role = None
+if "warga_id" not in st.session_state:
+    st.session_state.warga_id = None
+if "petugas_name" not in st.session_state:
+    st.session_state.petugas_name = None
+
+query_params = st.query_params
+scanned_id = query_params.get("id", None)
+
+if scanned_id:
+    st.session_state.app_mode = "monitoring"
+    if st.session_state.get("last_scanned") != scanned_id:
+        st.session_state.last_scanned = scanned_id
+        if st.session_state.role == "warga":
+            st.session_state.role = None
+            st.session_state.warga_id = None
+
 # --- GABUNGAN 5 ASET GAMBAR ILUSTRASI (1-5) + 8 ASET EMOJI (TOTAL 13 ASET) ---
 RAW_FLOATING_ASSETS = [
     {
@@ -240,11 +261,14 @@ for item in RAW_FLOATING_ASSETS:
     })
 
 assets_json = json.dumps(prepared_assets)
+current_mode_js = json.dumps(f"{st.session_state.app_mode}_{st.session_state.role}")
+is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
+is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
 
-# --- TEMA BACKGROUND SKETCHBOOK, SCROLLBAR, LOADING MASKOT & CLOUD CHAT BOX ---
+# --- TEMA BACKGROUND SKETCHBOOK, SCROLLBAR, LOADING MASKOT & URUTAN Z-INDEX ---
 st.markdown("""
 <style>
-/* 1. Background Utama Tekstur Kertas Buku Sketsa (Titik & Garis Halus) */
+/* 1. Background Utama Tekstur Kertas Buku Sketsa */
 [data-testid="stAppViewContainer"] {
     background-color: #FAF9F5;
     background-image: 
@@ -254,9 +278,11 @@ st.markdown("""
     background-size: 24px 24px, 48px 48px, 48px 48px;
 }
 
-/* 2. Scrollbar Kanan Tetap Aktif di Semua Halaman */
+/* 2. Scrollbar Kanan Tetap Aktif */
 [data-testid="stMain"] {
     overflow-y: auto !important;
+    position: relative;
+    z-index: 10 !important;
 }
 
 [data-testid="stMain"]::-webkit-scrollbar {
@@ -275,19 +301,25 @@ st.markdown("""
     background: #163A32;
 }
 
-/* 3. Header Atas Transparan */
+/* 3. Header Atas */
 [data-testid="stHeader"] {
     background-color: rgba(250, 249, 245, 0.85);
-    z-index: 4;
+    z-index: 12 !important;
 }
 
-/* 4. Semua elemen konten di z-index: 3 (di depan ikon melayang z-index: 2) */
+/* 4. Seluruh elemen konten di z-index: 10 (jauh di depan layer melayang z-index: 1) */
+[data-testid="stAppViewBlockContainer"],
+[data-testid="stMainBlockContainer"],
+.block-container,
+[data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"],
 [data-testid="stMarkdownContainer"],
 [data-testid="stForm"],
 [data-testid="stMetric"],
 [data-testid="stTabs"],
 [data-testid="stCameraInput"],
 [data-testid="stFileUploader"],
+[data-testid="stImage"],
 [data-testid="stRadio"],
 [data-testid="stSelectbox"],
 [data-testid="stTextInput"],
@@ -302,10 +334,19 @@ div.stButton,
 .scan-cloud-wrapper,
 .linneaus-loading-wrapper {
     position: relative;
-    z-index: 3;
+    z-index: 10 !important;
 }
 
-/* 5. Tombol Bergaya Sketch Card */
+/* 5. Kotak Gambar / QR Code Berlatar Putih Solid */
+[data-testid="stImage"] {
+    background-color: #FFFFFF !important;
+    border: 2px solid #163A32 !important;
+    border-radius: 14px !important;
+    padding: 10px !important;
+    box-shadow: 4px 4px 0px rgba(22, 58, 50, 0.18) !important;
+}
+
+/* 6. Tombol Bergaya Sketch Card */
 div.stButton > button {
     border: 2px solid #163A32 !important;
     border-radius: 12px !important;
@@ -324,7 +365,7 @@ div.stButton > button:active {
     box-shadow: 1px 1px 0px #163A32 !important;
 }
 
-/* 6. Kotak Form & Metric Bergaya Kartu Sketsa */
+/* 7. Kotak Form & Metric Bergaya Kartu Sketsa */
 [data-testid="stForm"], [data-testid="stMetric"] {
     background-color: #FFFFFF !important;
     border: 2px solid #163A32 !important;
@@ -333,7 +374,7 @@ div.stButton > button:active {
     padding: 14px !important;
 }
 
-/* 7. Style Loading Maskot Linneaus */
+/* 8. Style Loading Maskot Linneaus */
 .linneaus-loading-wrapper {
     margin-top: 14px;
     margin-bottom: 18px;
@@ -346,7 +387,7 @@ div.stButton > button:active {
     align-items: flex-end;
     margin-bottom: -12px;
     position: relative;
-    z-index: 5;
+    z-index: 12 !important;
 }
 
 .linneaus-loading-mascot img {
@@ -364,7 +405,7 @@ div.stButton > button:active {
     padding: 18px 20px;
     color: #163A32;
     position: relative;
-    z-index: 4;
+    z-index: 11 !important;
 }
 
 @keyframes pulseDots {
@@ -377,7 +418,7 @@ div.stButton > button:active {
     animation: pulseDots 1.2s infinite ease-in-out;
 }
 
-/* 8. Style GIF Maskot & Chat Box Awan Hasil Pemindaian */
+/* 9. Style GIF Maskot & Chat Box Awan Hasil Pemindaian */
 .scan-cloud-wrapper {
     margin-top: 12px;
     margin-bottom: 22px;
@@ -390,7 +431,7 @@ div.stButton > button:active {
     padding-right: 36px;
     margin-bottom: -18px;
     position: relative;
-    z-index: 5;
+    z-index: 12 !important;
 }
 
 .scan-mascot-top img {
@@ -415,7 +456,7 @@ div.stButton > button:active {
         10px 4px 0 0px #163A32,
         6px 10px 0px #163A32;
     color: #163A32;
-    z-index: 4;
+    z-index: 11 !important;
 }
 
 .cloud-speech-box::before {
@@ -428,7 +469,7 @@ div.stButton > button:active {
     background: #FFFFFF;
     border: 3px solid #163A32;
     border-radius: 50%;
-    z-index: 4;
+    z-index: 11 !important;
 }
 
 .cloud-speech-box::after {
@@ -441,7 +482,7 @@ div.stButton > button:active {
     background: #FFFFFF;
     border: 2.5px solid #163A32;
     border-radius: 50%;
-    z-index: 4;
+    z-index: 11 !important;
 }
 
 .cloud-section-card {
@@ -452,26 +493,33 @@ div.stButton > button:active {
     margin-top: 14px;
 }
 
-/* 9. Sidebar Petugas */
+/* 10. Sidebar Petugas */
 [data-testid="stSidebar"] {
     background-color: #F2F6F4 !important;
     border-right: 2px solid #163A32 !important;
-    z-index: 5;
+    z-index: 15 !important;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# --- ENGINE JAVASCRIPT: 13 ASET MELAYANG DI z-index: 2 (DI BELAKANG KONTEN & BISA DIKLIK) ---
+# --- ENGINE JAVASCRIPT: ASET MELAYANG DI z-index: 1 (BELAKANG) & HANYA DI SAMPING LUAR KONTEN ---
 components.html(f"""
 <script>
 (function() {{
-    const parentDoc = window.parent.document;
+    const parentWin = window.parent;
+    const parentDoc = parentWin.document;
     const assetsInfo = {assets_json};
-    
-    const oldLayer = parentDoc.getElementById('ecosmart-free-float-layer');
-    if (oldLayer) oldLayer.remove();
-    const oldPopup = parentDoc.getElementById('ecosmart-asset-popup');
-    if (oldPopup) oldPopup.remove();
+    const sideMarginOnly = {is_side_only_js};
+    const isPetugasDashboard = {is_petugas_dashboard_js};
+    const instanceToken = Date.now() + "_" + Math.random();
+
+    parentWin.__ecosmartActiveToken = instanceToken;
+    parentWin.__ecosmartSideMarginOnly = sideMarginOnly;
+    parentWin.__ecosmartIsPetugasDashboard = isPetugasDashboard;
+
+    // Bersihkan seluruh layer/popup lama
+    parentDoc.querySelectorAll('#ecosmart-free-float-layer').forEach(el => el.remove());
+    parentDoc.querySelectorAll('#ecosmart-asset-popup').forEach(el => el.remove());
 
     const layer = parentDoc.createElement('div');
     layer.id = 'ecosmart-free-float-layer';
@@ -482,7 +530,7 @@ components.html(f"""
         width: 'calc(100vw - 14px)',
         height: '100vh',
         pointerEvents: 'none',
-        zIndex: '2',
+        zIndex: '1',
         overflow: 'hidden'
     }});
     parentDoc.body.appendChild(layer);
@@ -543,13 +591,55 @@ components.html(f"""
         }}, 8000);
     }}
 
+    function getStrictSideZones(sizePx) {{
+        const winW = parentWin.innerWidth;
+        const sidebarEl = parentDoc.querySelector('[data-testid="stSidebar"]');
+        const sidebarW = (sidebarEl && sidebarEl.offsetWidth > 0 && parentWin.__ecosmartIsPetugasDashboard)
+            ? sidebarEl.offsetWidth
+            : 0;
+
+        // Pada dashboard petugas (layout wide dengan sidebar), area konten utama mengisi hampir seluruh kanan layar
+        // sehingga ruang pinggir yang benar-benar bebas dari konten/QR hanya ada di tepi kanan ekstrem (jika layar sangat lebar)
+        if (parentWin.__ecosmartIsPetugasDashboard) {{
+            const blockEl = parentDoc.querySelector('[data-testid="stMainBlockContainer"]') || parentDoc.querySelector('.block-container');
+            let contentRight = winW - 48;
+            if (blockEl) {{
+                const rect = blockEl.getBoundingClientRect();
+                contentRight = rect.right - 24;
+            }}
+            const rightZoneMin = Math.max(sidebarW + 40, contentRight);
+            const rightZoneMax = winW - sizePx - 16;
+            const hasRightSpace = (rightZoneMax - rightZoneMin) >= (sizePx + 8);
+            return {{
+                left: {{ min: 0, max: 0, active: false }},
+                right: {{ min: rightZoneMin, max: rightZoneMax, active: hasRightSpace }}
+            }};
+        }}
+
+        // Untuk mode Vision & Login Monitoring (kolom tengah terpusat)
+        const availW = winW - sidebarW;
+        const centerSafeWidth = Math.min(760, availW * 0.66);
+
+        const leftMin = sidebarW + 6;
+        const leftMax = sidebarW + (availW - centerSafeWidth) / 2 - sizePx - 10;
+
+        const rightMin = sidebarW + (availW + centerSafeWidth) / 2 + 10;
+        const rightMax = winW - sizePx - 18;
+
+        return {{
+            left: {{ min: leftMin, max: leftMax, active: (leftMax - leftMin) >= 12 }},
+            right: {{ min: rightMin, max: rightMax, active: (rightMax - rightMin) >= 12 }}
+        }};
+    }}
+
     const items = [];
 
-    assetsInfo.forEach((asset) => {{
+    assetsInfo.forEach((asset, idx) => {{
         const el = parentDoc.createElement('div');
         el.title = 'Klik untuk info singkat';
         const isImageAsset = Boolean(asset.img);
-        const sizePx = isImageAsset ? 58 : 46;
+        const sizePx = isImageAsset ? 52 : 42;
+        const side = idx % 2 === 0 ? 'left' : 'right';
 
         Object.assign(el.style, {{
             position: 'absolute',
@@ -565,8 +655,8 @@ components.html(f"""
             cursor: 'pointer',
             userSelect: 'none',
             pointerEvents: 'auto',
-            opacity: '0.86',
-            padding: isImageAsset ? '8px' : '0px',
+            opacity: '0.84',
+            padding: isImageAsset ? '7px' : '0px',
             boxSizing: 'border-box',
             transition: 'box-shadow 0.12s ease, opacity 0.15s ease'
         }});
@@ -584,15 +674,26 @@ components.html(f"""
             el.appendChild(imgTag);
         }} else {{
             el.innerText = asset.fallback;
-            el.style.fontSize = '21px';
+            el.style.fontSize = '20px';
         }}
 
-        let x = Math.random() * (window.parent.innerWidth - 95) + 10;
-        let y = Math.random() * (window.parent.innerHeight - 85) + 10;
-        let vx = (Math.random() - 0.5) * 1.4;
-        let vy = (Math.random() - 0.5) * 1.4;
-        if (Math.abs(vx) < 0.35) vx = vx >= 0 ? 0.5 : -0.5;
-        if (Math.abs(vy) < 0.35) vy = vy >= 0 ? 0.5 : -0.5;
+        let x = Math.random() * (parentWin.innerWidth - 95) + 10;
+        let y = Math.random() * (parentWin.innerHeight - 85) + 10;
+
+        if (parentWin.__ecosmartSideMarginOnly) {{
+            const zones = getStrictSideZones(sizePx);
+            const targetZone = (side === 'left' && zones.left.active) ? zones.left : zones.right;
+            if (targetZone.active) {{
+                x = targetZone.min + Math.random() * Math.max(2, targetZone.max - targetZone.min);
+            }} else {{
+                el.style.display = 'none';
+            }}
+        }}
+
+        let vx = (Math.random() - 0.5) * 1.1;
+        let vy = (Math.random() - 0.5) * 1.25;
+        if (Math.abs(vx) < 0.3) vx = vx >= 0 ? 0.42 : -0.42;
+        if (Math.abs(vy) < 0.35) vy = vy >= 0 ? 0.48 : -0.48;
 
         let rot = (Math.random() - 0.5) * 35;
         let vRot = (Math.random() - 0.5) * 0.7;
@@ -600,7 +701,7 @@ components.html(f"""
         function handleAssetClick(e) {{
             e.stopPropagation();
             const angle = Math.random() * Math.PI * 2;
-            const boost = 9.5 + Math.random() * 5;
+            const boost = 8.0 + Math.random() * 4.0;
             vx = Math.cos(angle) * boost;
             vy = Math.sin(angle) * boost;
             vRot = (Math.random() - 0.5) * 14;
@@ -608,7 +709,7 @@ components.html(f"""
             el.style.opacity = '1';
             el.style.boxShadow = '6px 6px 0px #137333';
             setTimeout(() => {{
-                el.style.opacity = '0.86';
+                el.style.opacity = '0.84';
                 el.style.boxShadow = '3px 3px 0px rgba(22, 58, 50, 0.7)';
             }}, 250);
 
@@ -619,7 +720,7 @@ components.html(f"""
         el.addEventListener('click', handleAssetClick);
 
         layer.appendChild(el);
-        items.push({{ el, sizePx, x, y, vx, vy, rot, vRot }});
+        items.push({{ el, sizePx, side, x, y, vx, vy, rot, vRot }});
     }});
 
     layer.addEventListener('wheel', (e) => {{
@@ -630,35 +731,63 @@ components.html(f"""
     }}, {{ passive: true }});
 
     function animate() {{
+        if (parentWin.__ecosmartActiveToken !== instanceToken) return;
         if (!parentDoc.getElementById('ecosmart-free-float-layer')) return;
 
-        items.forEach(item => {{
-            const maxW = window.parent.innerWidth - item.sizePx - 20;
-            const maxH = window.parent.innerHeight - item.sizePx - 8;
+        const maxH = parentWin.innerHeight - 8;
 
+        items.forEach(item => {{
             item.x += item.vx;
             item.y += item.vy;
             item.rot += item.vRot;
 
             const speed = Math.hypot(item.vx, item.vy);
-            if (speed > 1.25) {{
+            if (speed > 1.15) {{
                 item.vx *= 0.96;
                 item.vy *= 0.96;
                 item.vRot *= 0.95;
             }}
 
-            if (item.x <= 6) {{ item.x = 6; item.vx = Math.abs(item.vx); }}
-            if (item.x >= maxW) {{ item.x = maxW; item.vx = -Math.abs(item.vx); }}
+            if (parentWin.__ecosmartSideMarginOnly) {{
+                const zones = getStrictSideZones(item.sizePx);
+                let z = item.side === 'left' ? zones.left : zones.right;
+                if (!z.active) {{
+                    z = zones.right.active ? zones.right : zones.left;
+                }}
+
+                if (!z.active) {{
+                    item.el.style.display = 'none';
+                    return;
+                }} else {{
+                    item.el.style.display = 'flex';
+                }}
+
+                if (item.x <= z.min) {{
+                    item.x = z.min;
+                    item.vx = Math.abs(item.vx);
+                }}
+                if (item.x >= z.max) {{
+                    item.x = z.max;
+                    item.vx = -Math.abs(item.vx);
+                }}
+            }} else {{
+                item.el.style.display = 'flex';
+                const maxW = parentWin.innerWidth - item.sizePx - 20;
+                if (item.x <= 6) {{ item.x = 6; item.vx = Math.abs(item.vx); }}
+                if (item.x >= maxW) {{ item.x = maxW; item.vx = -Math.abs(item.vx); }}
+            }}
+
+            const bottomLimit = maxH - item.sizePx;
             if (item.y <= 6) {{ item.y = 6; item.vy = Math.abs(item.vy); }}
-            if (item.y >= maxH) {{ item.y = maxH; item.vy = -Math.abs(item.vy); }}
+            if (item.y >= bottomLimit) {{ item.y = bottomLimit; item.vy = -Math.abs(item.vy); }}
 
             item.el.style.transform = `translate(${{item.x}}px, ${{item.y}}px) rotate(${{item.rot}}deg)`;
         }});
 
-        window.parent.requestAnimationFrame(animate);
+        parentWin.requestAnimationFrame(animate);
     }}
 
-    window.parent.requestAnimationFrame(animate);
+    parentWin.requestAnimationFrame(animate);
 }})();
 </script>
 """, height=0, width=0)
@@ -849,27 +978,6 @@ def generate_qr(data_text):
     img.save(buf, format="PNG")
     return buf.getvalue()
 
-# --- INISIALISASI STATE NAVIGASI & LOGIN ---
-if "app_mode" not in st.session_state:
-    st.session_state.app_mode = "landing"
-if "role" not in st.session_state:
-    st.session_state.role = None
-if "warga_id" not in st.session_state:
-    st.session_state.warga_id = None
-if "petugas_name" not in st.session_state:
-    st.session_state.petugas_name = None
-
-query_params = st.query_params
-scanned_id = query_params.get("id", None)
-
-if scanned_id:
-    st.session_state.app_mode = "monitoring"
-    if st.session_state.get("last_scanned") != scanned_id:
-        st.session_state.last_scanned = scanned_id
-        if st.session_state.role == "warga":
-            st.session_state.role = None
-            st.session_state.warga_id = None
-
 # ==============================================================================
 # 0. HALAMAN PEMBUKA: FULL 1 LAYAR + TOMBOL FLYING UP TO MIDDLE SAAT DIKLIK
 # ==============================================================================
@@ -893,7 +1001,7 @@ if st.session_state.app_mode == "landing":
     padding: 0 34px;
     margin-bottom: -14px;
     position: relative;
-    z-index: 4;
+    z-index: 12 !important;
     pointer-events: none;
 }
 
@@ -915,7 +1023,7 @@ if st.session_state.app_mode == "landing":
     margin-bottom: 14px;
     box-shadow: 5px 5px 0px #163A32;
     position: relative;
-    z-index: 3;
+    z-index: 10 !important;
 }
 
 @keyframes flyUpToMiddle {
@@ -1003,7 +1111,7 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn) div.stButton >
         st.markdown(banner_html, unsafe_allow_html=True)
 
         st.markdown("""
-<div style="position: relative; z-index: 3; width: 100%; height: calc(100vh - 235px); min-height: 300px; max-height: 470px; overflow: hidden; border-radius: 14px; border: 2px solid #163A32; box-shadow: 5px 5px 0px #163A32; background: #000;">
+<div style="position: relative; z-index: 10; width: 100%; height: calc(100vh - 235px); min-height: 300px; max-height: 470px; overflow: hidden; border-radius: 14px; border: 2px solid #163A32; box-shadow: 5px 5px 0px #163A32; background: #000;">
 <iframe src="https://www.youtube.com/embed/eMxRoxwtg5M?autoplay=1&mute=1&rel=0" 
 style="width: 100%; height: 100%; border: 0;" 
 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
@@ -1135,7 +1243,6 @@ if st.session_state.app_mode == "vision":
                 img = Image.open(gambar_input)
                 st.image(img, caption="Gambar yang dipindai", use_container_width=True)
 
-                # Placeholder loading dengan GIF Linneaus di atas kotak pesan
                 loading_placeholder = st.empty()
                 loading_gif_html = ""
                 if gif_loading_uri:
@@ -1158,7 +1265,6 @@ Menganalisis jenis sampah & menyusun catatan panduan daur ulang
 
                 hasil = klasifikasi_sampah(img, model)
 
-                # Hapus kotak loading setelah analisis selesai
                 loading_placeholder.empty()
 
                 st.subheader("🔍 Hasil Analisis & Catatan Pemilahan")
@@ -1363,7 +1469,7 @@ if st.session_state.app_mode == "monitoring":
                 logo_card_html = f'<div style="background-color: white; padding: 6px 8px; border-radius: 10px; border: 2px solid #163A32; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><img src="{logo_data_uri}" style="width: 54px; height: auto;"></div>'
 
             kartu_html = f"""
-<div style="position: relative; z-index: 3; max-width: 480px; margin: 10px auto; padding: 24px; border-radius: 16px; border: 2px solid #163A32; background-color: #0f4c81; color: white; font-family: sans-serif; box-shadow: 6px 6px 0px #163A32;">
+<div style="position: relative; z-index: 10; max-width: 480px; margin: 10px auto; padding: 24px; border-radius: 16px; border: 2px solid #163A32; background-color: #0f4c81; color: white; font-family: sans-serif; box-shadow: 6px 6px 0px #163A32;">
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px;">
 <div>
 <div style="font-size: 12px; opacity: 0.85; letter-spacing: 1px;">KARTU DIGITAL SAMPAH TUNTAS</div>

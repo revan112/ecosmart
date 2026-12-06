@@ -266,9 +266,9 @@ else:
     active_assets = prepared_assets
 
 assets_json = json.dumps(active_assets)
+is_landing_js = "true" if st.session_state.app_mode == "landing" else "false"
 is_side_only_js = "true" if st.session_state.app_mode in ["vision", "monitoring"] else "false"
 is_petugas_dashboard_js = "true" if (st.session_state.app_mode == "monitoring" and st.session_state.role == "petugas") else "false"
-# Di layar depan (landing), ikon berada di layer belakang (z-index: 1) agar tidak menutupi banner, video, maupun pop-up
 float_layer_z_js = "'1'" if st.session_state.app_mode == "landing" else "'985'"
 
 # --- TEMA BACKGROUND SKETCHBOOK, SCROLLBAR, LOADING MASKOT & URUTAN Z-INDEX ---
@@ -508,24 +508,28 @@ div.stButton > button:active {
 </style>
 """, unsafe_allow_html=True)
 
-# --- ENGINE JAVASCRIPT: ASET MELAYANG INTERAKTIF ---
+# --- ENGINE JAVASCRIPT: ASET MELAYANG & PEMBERSIHAN BACKDROP SAAT PINDAH HALAMAN ---
 components.html(f"""
 <script>
 (function() {{
     const parentWin = window.parent;
     const parentDoc = parentWin.document;
     const assetsInfo = {assets_json};
+    const isLandingPage = {is_landing_js};
     const sideMarginOnly = {is_side_only_js};
     const isPetugasDashboard = {is_petugas_dashboard_js};
     const floatLayerZ = {float_layer_z_js};
     const instanceToken = Date.now() + "_" + Math.random();
 
     parentWin.__ecosmartActiveToken = instanceToken;
+    parentWin.__ecosmartIsLanding = isLandingPage;
     parentWin.__ecosmartSideMarginOnly = sideMarginOnly;
     parentWin.__ecosmartIsPetugasDashboard = isPetugasDashboard;
 
+    // Selalu bersihkan seluruh sisa layer/popup/backdrop dari halaman sebelumnya agar tidak memblokir klik
     parentDoc.querySelectorAll('#ecosmart-free-float-layer').forEach(el => el.remove());
     parentDoc.querySelectorAll('#ecosmart-asset-popup').forEach(el => el.remove());
+    parentDoc.querySelectorAll('#ecosmart-reveal-backdrop').forEach(el => el.remove());
 
     const layer = parentDoc.createElement('div');
     layer.id = 'ecosmart-free-float-layer';
@@ -1173,17 +1177,23 @@ allowfullscreen></iframe>
     const parentWin = window.parent;
     const parentDoc = parentWin.document;
 
-    let backdrop = parentDoc.getElementById('ecosmart-reveal-backdrop');
-    if (!backdrop) {
-        backdrop = parentDoc.createElement('div');
-        backdrop.id = 'ecosmart-reveal-backdrop';
-        parentDoc.body.appendChild(backdrop);
-    }
+    // Reset dan buat ulang backdrop bersih setiap kali beranda landing dimuat
+    parentDoc.querySelectorAll('#ecosmart-reveal-backdrop').forEach(el => el.remove());
+    const backdrop = parentDoc.createElement('div');
+    backdrop.id = 'ecosmart-reveal-backdrop';
+    parentDoc.body.appendChild(backdrop);
 
     function getFloatingButtonsRow() {
         const visionWrap = parentDoc.querySelector('.st-key-open_vision_btn');
         if (!visionWrap) return null;
         return visionWrap.closest('[data-testid="stHorizontalBlock"]');
+    }
+
+    function showPopup() {
+        const bg = parentDoc.getElementById('ecosmart-reveal-backdrop');
+        const row = getFloatingButtonsRow();
+        if (bg) bg.classList.add('is-visible');
+        if (row) row.classList.add('is-visible');
     }
 
     function hidePopup() {
@@ -1193,45 +1203,51 @@ allowfullscreen></iframe>
         if (row) row.classList.remove('is-visible');
     }
 
+    // Pastikan tombol dalam kondisi tersembunyi bersih saat awal render beranda
+    hidePopup();
+
     backdrop.onclick = function(e) {
         e.stopPropagation();
         hidePopup();
     };
 
-    if (!parentWin.__ecosmartLandingClickHandler) {
-        parentWin.__ecosmartLandingClickHandler = function(e) {
-            const row = getFloatingButtonsRow();
-            const bg = parentDoc.getElementById('ecosmart-reveal-backdrop');
-            if (!row || !bg) return;
+    // Hapus handler lama jika ada lalu pasang ulang agar selalu terikat ke DOM terbaru
+    if (parentWin.__ecosmartLandingClickHandler) {
+        parentDoc.removeEventListener('click', parentWin.__ecosmartLandingClickHandler, true);
+    }
 
-            const isPopupOpen = row.classList.contains('is-visible');
+    parentWin.__ecosmartLandingClickHandler = function(e) {
+        if (!parentWin.__ecosmartIsLanding) return;
 
-            // Jika pop-up sedang terbuka: klik di luar kotak tombol & di luar kartu info aset akan menutup pop-up kembali ke dashboard video
-            if (isPopupOpen) {
-                if (
-                    e.target.closest('[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn)') ||
-                    e.target.closest('#ecosmart-asset-popup')
-                ) {
-                    return;
-                }
-                hidePopup();
-                return;
-            }
+        const row = getFloatingButtonsRow();
+        const bg = parentDoc.getElementById('ecosmart-reveal-backdrop');
+        if (!row || !bg) return;
 
-            // Jika pop-up belum terbuka: klik area luar ikon/video akan memunculkan kotak tombol
+        const isPopupOpen = row.classList.contains('is-visible');
+
+        if (isPopupOpen) {
             if (
-                e.target.closest('#ecosmart-free-float-layer') ||
-                e.target.closest('#ecosmart-asset-popup') ||
-                e.target.closest('button')
+                e.target.closest('[data-testid="stHorizontalBlock"]:has(.st-key-open_vision_btn)') ||
+                e.target.closest('#ecosmart-asset-popup')
             ) {
                 return;
             }
+            hidePopup();
+            return;
+        }
 
-            bg.classList.add('is-visible');
-            row.classList.add('is-visible');
-        };
-        parentDoc.addEventListener('click', parentWin.__ecosmartLandingClickHandler, true);
-    }
+        if (
+            e.target.closest('#ecosmart-free-float-layer') ||
+            e.target.closest('#ecosmart-asset-popup') ||
+            e.target.closest('button')
+        ) {
+            return;
+        }
+
+        showPopup();
+    };
+
+    parentDoc.addEventListener('click', parentWin.__ecosmartLandingClickHandler, true);
 })();
 </script>
 """, height=0, width=0)

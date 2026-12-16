@@ -22,60 +22,82 @@ st.set_page_config(
 DB_WARGA = "sampah_warga.db"
 DB_VISION = "smart_vision_sampah.db"
 
-def get_base64_asset(candidates):
-    """Mencari file aset di root repo maupun subfolder assets/images/gif."""
+def get_base64_asset(base_names):
+    """
+    Mencari file aset di root repo maupun subfolder (assets/images/gif)
+    dengan prioritas ekstensi .gif terlebih dahulu, lalu .png, .jpg, .jpeg.
+    """
     search_dirs = ["", "assets/", "images/", "gif/", "media/"]
+    extensions = ["", ".gif", ".png", ".jpg", ".jpeg", ".webp"]
+
     for folder in search_dirs:
-        for fname in candidates:
-            path = os.path.join(folder, fname)
-            if os.path.exists(path):
-                with open(path, "rb") as f:
-                    data = base64.b64encode(f.read()).decode()
-                ext = fname.split(".")[-1].lower()
-                if ext == "jpg":
-                    ext = "jpeg"
-                return f"data:image/{ext};base64,{data}"
+        for base in base_names:
+            for ext in extensions:
+                fname = base if (ext == "" or base.lower().endswith(ext)) else f"{base}{ext}"
+                path = os.path.join(folder, fname)
+                if os.path.exists(path):
+                    with open(path, "rb") as f:
+                        data = base64.b64encode(f.read()).decode()
+                    file_ext = path.split(".")[-1].lower()
+                    if file_ext == "jpg":
+                        file_ext = "jpeg"
+                    return f"data:image/{file_ext};base64,{data}"
     return None
 
-def render_linneaus_gif(stage="thinking"):
+def render_chibi_gif(role="ready", size=145):
     """
-    Merender GIF karakter Linneaus sesuai tahap:
-    - stage='thinking': saat analisis berjalan
-    - stage='organik' / 'anorganik' / 'b3': saat hasil keluar
+    Aturan urutan tampilan karakter sesuai permintaan:
+    - 'ready'   -> Gambar 1 (miku 3_Think (Serious)) : sebelum menekan tombol analisis
+    - 'noted'   -> Gambar 2 (miku 3_Noted 1)         : saat hasil sudah ada (mencatat hasil)
+    - 'tea'     -> Gambar 3 (miku 2_Tea 1)           : saat hasil sudah ada (santai/rekomendasi)
+    - 'loading' -> Gambar 4 (miku 2_Loading (Mug))   : saat proses loading 7-8 detik
     """
-    if stage == "thinking":
-        gif_src = get_base64_asset([
-            "linneaus_thinking.gif", "thinking.gif", "loading.gif",
-            "linneaus.gif", "Linneaus.gif", "linneaus.png"
-        ])
-        anim_class = "linneaus-pulse"
-        fallback_emoji = "🤖💭"
-    elif stage == "organik":
-        gif_src = get_base64_asset([
-            "linneaus_organik.gif", "linneaus_happy.gif", "happy.gif",
-            "organik.gif", "linneaus.gif", "Linneaus.gif", "linneaus.png"
-        ])
-        anim_class = "linneaus-bounce"
-        fallback_emoji = "🤖🌿✨"
-    elif stage == "anorganik":
-        gif_src = get_base64_asset([
-            "linneaus_anorganik.gif", "linneaus_cool.gif", "anorganik.gif",
-            "happy.gif", "linneaus.gif", "Linneaus.gif", "linneaus.png"
-        ])
-        anim_class = "linneaus-bounce"
-        fallback_emoji = "🤖♻️✨"
-    else:  # b3
-        gif_src = get_base64_asset([
-            "linneaus_b3.gif", "linneaus_alert.gif", "b3.gif",
-            "alert.gif", "linneaus.gif", "Linneaus.gif", "linneaus.png"
-        ])
-        anim_class = "linneaus-shake"
-        fallback_emoji = "🤖⚠️☣️"
+    mapping = {
+        "ready": (
+            [
+                "miku 3_Think (Serious)_2026-12-03-13-41-18",
+                "miku_think", "think"
+            ],
+            "chibi-float",
+            "🤔"
+        ),
+        "noted": (
+            [
+                "miku 3_Noted 1_2026-12-03-13-45-04",
+                "miku_noted", "noted"
+            ],
+            "chibi-bounce",
+            "📝"
+        ),
+        "tea": (
+            [
+                "miku 2_Tea 1_2026-12-03-14-25-19",
+                "miku_tea", "tea"
+            ],
+            "chibi-float",
+            "🍵"
+        ),
+        "loading": (
+            [
+                "miku 2_Loading (Mug)_2026-12-03-14-22-31",
+                "miku_loading", "loading", "linneaus"
+            ],
+            "chibi-pulse",
+            "☕⏳"
+        )
+    }
 
-    if gif_src:
-        return f'<img src="{gif_src}" class="{anim_class}" style="width:130px;height:130px;border-radius:50%;border:3px solid #10b981;object-fit:cover;background:white;box-shadow:0 6px 16px rgba(16,185,129,0.25);">'
-    else:
-        return f'<div class="{anim_class}" style="font-size:68px;line-height:1.1;">{fallback_emoji}</div>'
+    candidates, anim_cls, fallback = mapping[role]
+    src = get_base64_asset(candidates)
+
+    if src:
+        # object-position: 68% 72% memfokuskan kamera tepat pada karakter chibi di area kanan-bawah gambar
+        return (
+            f'<div class="chibi-frame {anim_cls}" style="width:{size}px;height:{size}px;">'
+            f'<img src="{src}" style="width:100%;height:100%;object-fit:cover;object-position:68% 72%;display:block;">'
+            f'</div>'
+        )
+    return f'<div class="{anim_cls}" style="font-size:64px;line-height:1.1;">{fallback}</div>'
 
 def apply_global_css(is_intro=False):
     if is_intro:
@@ -162,7 +184,7 @@ def apply_global_css(is_intro=False):
                     font-weight: 700;
                     border-radius: 12px;
                     border: none;
-                    padding: 0.6rem 1.2rem;
+                    padding: 0.65rem 1.2rem;
                     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
                 }
                 .eco-banner {
@@ -187,40 +209,74 @@ def apply_global_css(is_intro=False):
                     font-size: 13.5px;
                     font-weight: 600;
                 }
-                .linneaus-loading-box {
-                    background: linear-gradient(180deg, #f0f9ff 0%, #ecfdf5 100%);
-                    border: 2.5px solid #10b981;
-                    border-radius: 18px;
-                    padding: 24px;
-                    text-align: center;
-                    margin: 16px 0;
-                    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.15);
+                .chibi-frame {
+                    display: inline-block;
+                    border-radius: 22px;
+                    overflow: hidden;
+                    border: 3px solid #38bdf8;
+                    background: #0b1120;
+                    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22);
+                    margin: 4px auto;
                 }
-                .linneaus-result-card {
-                    background: #ffffff;
-                    border: 2px solid #38bdf8;
-                    border-radius: 18px;
-                    padding: 18px;
+                .pre-scan-card {
+                    background: linear-gradient(180deg, #f0f9ff 0%, #ecfdf5 100%);
+                    border: 1.5px solid #7dd3fc;
+                    border-radius: 16px;
+                    padding: 14px;
+                    text-align: center;
+                    margin-bottom: 10px;
+                }
+                .loading-stage-card {
+                    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+                    border: 3px solid #10b981;
+                    border-radius: 20px;
+                    padding: 24px 18px;
                     text-align: center;
                     margin: 14px 0;
-                    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.12);
+                    color: #f8fafc;
+                    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.25);
                 }
-                @keyframes pulseAnim {
+                .result-duo-box {
+                    background: linear-gradient(135deg, #f0f9ff 0%, #dcfce7 100%);
+                    border: 2px solid #10b981;
+                    border-radius: 18px;
+                    padding: 16px;
+                    margin: 12px 0;
+                    text-align: center;
+                }
+                .result-duo-row {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    gap: 18px;
+                    flex-wrap: wrap;
+                }
+                .result-duo-item {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                }
+                .result-duo-caption {
+                    font-size: 12px;
+                    font-weight: 800;
+                    color: #0369a1;
+                    margin-top: 6px;
+                }
+                @keyframes chibiFloat {
+                    0%, 100% { transform: translateY(0px); }
+                    50% { transform: translateY(-6px); }
+                }
+                @keyframes chibiBounce {
                     0%, 100% { transform: scale(1); }
-                    50% { transform: scale(1.07); }
+                    50% { transform: scale(1.05); }
                 }
-                @keyframes bounceAnim {
-                    0%, 100% { transform: translateY(0); }
-                    50% { transform: translateY(-10px); }
+                @keyframes chibiPulse {
+                    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
+                    50% { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(16,185,129,0); }
                 }
-                @keyframes shakeAnim {
-                    0%, 100% { transform: rotate(0deg); }
-                    25% { transform: rotate(-6deg); }
-                    75% { transform: rotate(6deg); }
-                }
-                .linneaus-pulse { display: inline-block; animation: pulseAnim 1.4s infinite ease-in-out; }
-                .linneaus-bounce { display: inline-block; animation: bounceAnim 1.6s infinite ease-in-out; }
-                .linneaus-shake { display: inline-block; animation: shakeAnim 0.8s infinite ease-in-out; }
+                .chibi-float { animation: chibiFloat 2.2s infinite ease-in-out; }
+                .chibi-bounce { animation: chibiBounce 1.8s infinite ease-in-out; }
+                .chibi-pulse { animation: chibiPulse 1.5s infinite ease-in-out; }
             </style>
         """, unsafe_allow_html=True)
 
@@ -328,8 +384,11 @@ def init_databases():
 # 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF
 # ==========================================
 def tampilkan_intro_fullscreen():
-    bg_b64 = get_base64_asset(["BG 1.png", "BG 1.jpg", "bg1.png", "bg.png"])
-    linneaus_b64 = get_base64_asset(["linneaus.gif", "linneaus.png", "Linneaus.gif"])
+    bg_b64 = get_base64_asset(["BG 1", "bg1", "bg"])
+    linneaus_b64 = get_base64_asset([
+        "miku 3_Think (Serious)_2026-12-03-13-41-18",
+        "linneaus", "Linneaus"
+    ])
 
     bg_css = f"url('{bg_b64}') center/cover no-repeat" if bg_b64 else "linear-gradient(135deg, #bae6fd 0%, #e0f2fe 45%, #bbf7d0 100%)"
     mascot_img = f'<img src="{linneaus_b64}" class="hud-mascot">' if linneaus_b64 else '<span class="hud-emoji">🤖🌱</span>'
@@ -383,6 +442,8 @@ def tampilkan_intro_fullscreen():
         border-radius: 50%;
         border: 2px solid #10b981;
         object-fit: cover;
+        object-position: 68% 72%;
+        background: #0b1120;
       }}
       .hud-emoji {{ font-size: 30px; }}
       .hud-title {{
@@ -951,7 +1012,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH (DENGAN GIF SAAT ANALISIS & GIF SAAT HASIL)
+# 4. COMPUTER SMART VISION SAMPAH (ATURAN URUTAN 4 GIF SESUAI PERMINTAAN)
 # ==========================================
 @st.cache_resource
 def load_vision_model():
@@ -965,7 +1026,7 @@ def load_vision_model():
     return None
 
 def fitur_smart_vision():
-    logo_ub = get_base64_asset(["logo_ub.png", "Logo UB.png", "logo_universitas_bandung.png"])
+    logo_ub = get_base64_asset(["logo_ub", "Logo UB", "logo_universitas_bandung"])
     logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">🌱</span>'
 
     st.markdown(f"""
@@ -983,36 +1044,25 @@ def fitur_smart_vision():
 
     if gambar_input is not None:
         img = Image.open(gambar_input).convert("RGB")
-        col_img, col_act = st.columns([1, 1.3])
+        col_img, col_act = st.columns([1, 1.25])
         with col_img:
             st.image(img, caption="Sampah yang Dipindai", use_container_width=True)
+
         with col_act:
-            st.write("Siap dianalisis oleh kecerdasan buatan **SmartEcoSight**.")
+            # --- GAMBAR 1: MUNCUL KETIKA MAU MENEKAN ANALISIS ---
+            gif_gambar_1 = render_chibi_gif(role="ready", size=140)
+            st.markdown(f"""
+                <div class="pre-scan-card">
+                    {gif_gambar_1}
+                    <div style="font-size:13.5px;font-weight:800;color:#0369a1;margin-top:6px;">
+                        Hmm... sampah apa ya ini? Klik tombol di bawah untuk mulai analisis!
+                    </div>
+                </div>
+            """, unsafe_allow_html=True)
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
         if mulai_scan:
-            # 1. TAMPILKAN GIF SAAT PROSES ANALISIS BERLANGSUNG
-            placeholder_load = st.empty()
-            gif_analisis_html = render_linneaus_gif(stage="thinking")
-
-            with placeholder_load.container():
-                st.markdown(f"""
-                    <div class="linneaus-loading-box">
-                        {gif_analisis_html}
-                        <h4 style="color:#0369a1;margin:10px 0 4px 0;">Linneaus sedang berpikir dulu...</h4>
-                        <p style="color:#15803d;font-size:13.5px;margin:0;">
-                            Memindai bentuk, warna, dan potensi pemanfaatan ulang sampahmu ✨
-                        </p>
-                    </div>
-                """, unsafe_allow_html=True)
-                prog = st.progress(0)
-                for pct in range(0, 101, 20):
-                    time.sleep(0.9)
-                    prog.progress(pct)
-
-            placeholder_load.empty()
-
-            # 2. PROSES KLASIFIKASI
+            # 1. Jalankan prediksi di belakang layar terlebih dahulu
             model = load_vision_model()
             if model is not None:
                 img_resized = img.resize((224, 224))
@@ -1035,53 +1085,72 @@ def fitur_smart_vision():
                 else:
                     kategori, conf = "B3", 87.5
 
-            # 3. TAMPILKAN GIF SAAT ADA HASILNYA SESUAI KATEGORI
+            # --- GAMBAR 4 (TERAKHIR): MUNCUL SAAT PROSES LOADING SELAMA 7.5 DETIK PENUH ---
+            placeholder_load = st.empty()
+            gif_gambar_4 = render_chibi_gif(role="loading", size=165)
+
+            with placeholder_load.container():
+                st.markdown(f"""
+                    <div class="loading-stage-card">
+                        {gif_gambar_4}
+                        <h4 style="color:#38bdf8;margin:12px 0 4px 0;font-weight:800;">
+                            ☕ Sebentar ya, sedang menyeruput kopi sambil menganalisis...
+                        </h4>
+                        <p style="color:#cbd5e1;font-size:13px;margin:0;">
+                            Memproses fitur citra dan mencocokkan panduan pengolahan terbaik (7.5 detik)
+                        </p>
+                    </div>
+                """, unsafe_allow_html=True)
+                prog = st.progress(0)
+                total_steps = 15
+                for step_i in range(1, total_steps + 1):
+                    time.sleep(0.5)  # 15 x 0.5 detik = tepat 7.5 detik penuh
+                    prog.progress(int(step_i * 100 / total_steps))
+
+            placeholder_load.empty()
+
+            # --- GAMBAR 2 & 3: MUNCUL KETIKA HASILNYA SUDAH ADA ---
+            gif_gambar_2 = render_chibi_gif(role="noted", size=145)
+            gif_gambar_3 = render_chibi_gif(role="tea", size=145)
+
+            st.markdown(f"""
+                <div class="result-duo-box">
+                    <div style="font-size:15px;font-weight:900;color:#065f46;margin-bottom:10px;">
+                        ✨ Hasil Analisis Sudah Keluar & Dicatat!
+                    </div>
+                    <div class="result-duo-row">
+                        <div class="result-duo-item">
+                            {gif_gambar_2}
+                            <span class="result-duo-caption">📝 Catatan Klasifikasi</span>
+                        </div>
+                        <div class="result-duo-item">
+                            {gif_gambar_3}
+                            <span class="result-duo-caption">🍵 Saran Pengolahan</span>
+                        </div>
+                    </div>
+                </div>
+            """, unsafe_allow_html=True)
+
             if kategori == "Organik":
-                gif_hasil_html = render_linneaus_gif(stage="organik")
                 saran_judul = "🌿 Sampah ORGANIK (Tong Hijau)"
-                ucapan_linneaus = "Yeay! Ini sampah Organik, bisa diolah jadi Kasgot & Pupuk Cair!"
                 saran_detail = (
                     "- **Biokonversi Maggot BSF:** Cocok dijadikan pakan maggot untuk menghasilkan **Kasgot** (pupuk padat).\n"
                     "- **Komposter Ember Tumpuk:** Bisa diolah menjadi **Pupuk Organik Cair (POC)** untuk tanaman pekarangan."
                 )
-                st.markdown(f"""
-                    <div class="linneaus-result-card" style="border-color:#22c55e;">
-                        {gif_hasil_html}
-                        <h4 style="color:#15803d;margin:8px 0 2px 0;">{ucapan_linneaus}</h4>
-                    </div>
-                """, unsafe_allow_html=True)
                 st.success(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-
             elif kategori == "Anorganik":
-                gif_hasil_html = render_linneaus_gif(stage="anorganik")
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
-                ucapan_linneaus = "Keren! Ini sampah Anorganik, siap didaur ulang & ditukar poin!"
                 saran_detail = (
                     "- **Kreasi Upcycle:** Botol/kaleng bersih dapat disulap menjadi pot tanaman gantung atau ecobrick.\n"
                     "- **Setor Bank Sampah:** Timbang ke petugas RW untuk dikonversi menjadi **Saldo Green Poin**."
                 )
-                st.markdown(f"""
-                    <div class="linneaus-result-card" style="border-color:#0ea5e9;">
-                        {gif_hasil_html}
-                        <h4 style="color:#0369a1;margin:8px 0 2px 0;">{ucapan_linneaus}</h4>
-                    </div>
-                """, unsafe_allow_html=True)
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-
             else:
-                gif_hasil_html = render_linneaus_gif(stage="b3")
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"
-                ucapan_linneaus = "Hati-hati! Ini termasuk sampah B3, pisahkan di wadah khusus ya!"
                 saran_detail = (
                     "- **Isolasi Khusus:** Simpan baterai/lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah.\n"
                     "- **Drop-Box RW:** Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
                 )
-                st.markdown(f"""
-                    <div class="linneaus-result-card" style="border-color:#ef4444;">
-                        {gif_hasil_html}
-                        <h4 style="color:#b91c1c;margin:8px 0 2px 0;">{ucapan_linneaus}</h4>
-                    </div>
-                """, unsafe_allow_html=True)
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
 
             # Simpan ke riwayat SQLite Vision
@@ -1110,7 +1179,7 @@ def fitur_smart_vision():
 # 5. SMART MONITORING SAMPAH WARGA
 # ==========================================
 def fitur_monitoring_warga():
-    logo_ub = get_base64_asset(["logo_ub.png", "Logo UB.png", "logo_universitas_bandung.png"])
+    logo_ub = get_base64_asset(["logo_ub", "Logo UB", "logo_universitas_bandung"])
     logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">📊</span>'
 
     st.markdown(f"""

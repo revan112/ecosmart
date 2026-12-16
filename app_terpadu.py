@@ -5,8 +5,9 @@ import pandas as pd
 from datetime import datetime
 import base64
 import os
+import io
 import time
-from PIL import Image
+from PIL import Image, ImageSequence
 import numpy as np
 
 # ==========================================
@@ -22,11 +23,8 @@ st.set_page_config(
 DB_WARGA = "sampah_warga.db"
 DB_VISION = "smart_vision_sampah.db"
 
-def get_base64_asset(base_names):
-    """
-    Mencari file aset di root repo maupun subfolder (assets/images/gif)
-    dengan prioritas ekstensi .gif terlebih dahulu, lalu .png, .jpg, .jpeg.
-    """
+def find_asset_path(base_names):
+    """Mencari path file aset di root repo maupun subfolder."""
     search_dirs = ["", "assets/", "images/", "gif/", "media/"]
     extensions = ["", ".gif", ".png", ".jpg", ".jpeg", ".webp"]
 
@@ -36,66 +34,116 @@ def get_base64_asset(base_names):
                 fname = base if (ext == "" or base.lower().endswith(ext)) else f"{base}{ext}"
                 path = os.path.join(folder, fname)
                 if os.path.exists(path):
-                    with open(path, "rb") as f:
-                        data = base64.b64encode(f.read()).decode()
-                    file_ext = path.split(".")[-1].lower()
-                    if file_ext == "jpg":
-                        file_ext = "jpeg"
-                    return f"data:image/{file_ext};base64,{data}"
+                    return path
     return None
 
-def render_chibi_gif(role="ready", size=145):
+def get_base64_asset(base_names):
+    path = find_asset_path(base_names)
+    if path:
+        with open(path, "rb") as f:
+            data = base64.b64encode(f.read()).decode()
+        file_ext = path.split(".")[-1].lower()
+        if file_ext == "jpg":
+            file_ext = "jpeg"
+        return f"data:image/{file_ext};base64,{data}"
+    return None
+
+@st.cache_data(show_spinner=False)
+def get_transparent_chibi_b64(path):
     """
-    Aturan urutan tampilan karakter sesuai permintaan:
+    Menghapus background hitam murni pada setiap frame GIF/gambar menjadi transparan
+    dan memotong (crop) ruang kosong di sekeliling karakter agar karakternya saja yang tampil.
+    """
+    if not path or not os.path.exists(path):
+        return None
+
+    img = Image.open(path)
+    frames = []
+    durations = []
+    bboxes = []
+
+    for frame in ImageSequence.Iterator(img):
+        rgba = frame.convert("RGBA")
+        arr = np.array(rgba)
+        # Deteksi piksel hitam pekat (background) -> ubah alpha menjadi 0 (transparan)
+        r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+        black_mask = (r < 18) & (g < 18) & (b < 18)
+        arr[black_mask, 3] = 0
+
+        clean_frame = Image.fromarray(arr, mode="RGBA")
+        bbox = clean_frame.getbbox()
+        if bbox:
+            bboxes.append(bbox)
+        frames.append(clean_frame)
+        durations.append(frame.info.get("duration", 90))
+
+    # Gabungkan bounding box semua frame agar animasi tidak goyang saat di-crop
+    if bboxes:
+        min_x = max(0, min(b[0] for b in bboxes) - 4)
+        min_y = max(0, min(b[1] for b in bboxes) - 4)
+        max_x = min(frames[0].width, max(b[2] for b in bboxes) + 4)
+        max_y = min(frames[0].height, max(b[3] for b in bboxes) + 4)
+        frames = [f.crop((min_x, min_y, max_x, max_y)) for f in frames]
+
+    buf = io.BytesIO()
+    if len(frames) > 1:
+        frames[0].save(
+            buf,
+            format="GIF",
+            save_all=True,
+            append_images=frames[1:],
+            duration=durations,
+            loop=0,
+            disposal=2,
+            transparency=0
+        )
+        mime = "image/gif"
+    else:
+        frames[0].save(buf, format="PNG")
+        mime = "image/png"
+
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return f"data:{mime};base64,{b64}"
+
+def render_chibi_gif(role="ready", height_px=135):
+    """
+    Merender karakternya saja (transparan tanpa kotak/border):
     - 'ready'   -> Gambar 1 (miku 3_Think (Serious)) : sebelum menekan tombol analisis
-    - 'noted'   -> Gambar 2 (miku 3_Noted 1)         : saat hasil sudah ada (mencatat hasil)
-    - 'tea'     -> Gambar 3 (miku 2_Tea 1)           : saat hasil sudah ada (santai/rekomendasi)
-    - 'loading' -> Gambar 4 (miku 2_Loading (Mug))   : saat proses loading 7-8 detik
+    - 'noted'   -> Gambar 2 (miku 3_Noted 1)         : saat hasil sudah ada
+    - 'tea'     -> Gambar 3 (miku 2_Tea 1)           : saat hasil sudah ada
+    - 'loading' -> Gambar 4 (miku 2_Loading (Mug))   : saat proses loading 7.5 detik
     """
     mapping = {
         "ready": (
-            [
-                "miku 3_Think (Serious)_2026-12-03-13-41-18",
-                "miku_think", "think"
-            ],
+            ["miku 3_Think (Serious)_2026-12-03-13-41-18", "miku_think", "think"],
             "chibi-float",
             "🤔"
         ),
         "noted": (
-            [
-                "miku 3_Noted 1_2026-12-03-13-45-04",
-                "miku_noted", "noted"
-            ],
+            ["miku 3_Noted 1_2026-12-03-13-45-04", "miku_noted", "noted"],
             "chibi-bounce",
             "📝"
         ),
         "tea": (
-            [
-                "miku 2_Tea 1_2026-12-03-14-25-19",
-                "miku_tea", "tea"
-            ],
+            ["miku 2_Tea 1_2026-12-03-14-25-19", "miku_tea", "tea"],
             "chibi-float",
             "🍵"
         ),
         "loading": (
-            [
-                "miku 2_Loading (Mug)_2026-12-03-14-22-31",
-                "miku_loading", "loading", "linneaus"
-            ],
+            ["miku 2_Loading (Mug)_2026-12-03-14-22-31", "miku_loading", "loading", "linneaus"],
             "chibi-pulse",
-            "☕⏳"
+            "☕"
         )
     }
 
     candidates, anim_cls, fallback = mapping[role]
-    src = get_base64_asset(candidates)
+    path = find_asset_path(candidates)
+    src = get_transparent_chibi_b64(path) if path else None
 
     if src:
-        # object-position: 68% 72% memfokuskan kamera tepat pada karakter chibi di area kanan-bawah gambar
         return (
-            f'<div class="chibi-frame {anim_cls}" style="width:{size}px;height:{size}px;">'
-            f'<img src="{src}" style="width:100%;height:100%;object-fit:cover;object-position:68% 72%;display:block;">'
-            f'</div>'
+            f'<img src="{src}" class="{anim_cls}" '
+            f'style="height:{height_px}px;width:auto;background:transparent;border:none;box-shadow:none;display:inline-block;">'
         )
     return f'<div class="{anim_cls}" style="font-size:64px;line-height:1.1;">{fallback}</div>'
 
@@ -209,58 +257,31 @@ def apply_global_css(is_intro=False):
                     font-size: 13.5px;
                     font-weight: 600;
                 }
-                .chibi-frame {
-                    display: inline-block;
-                    border-radius: 22px;
-                    overflow: hidden;
-                    border: 3px solid #38bdf8;
-                    background: #0b1120;
-                    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22);
-                    margin: 4px auto;
-                }
-                .pre-scan-card {
-                    background: linear-gradient(180deg, #f0f9ff 0%, #ecfdf5 100%);
-                    border: 1.5px solid #7dd3fc;
-                    border-radius: 16px;
-                    padding: 14px;
+                .chibi-clean-wrap {
                     text-align: center;
-                    margin-bottom: 10px;
-                }
-                .loading-stage-card {
-                    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-                    border: 3px solid #10b981;
-                    border-radius: 20px;
-                    padding: 24px 18px;
-                    text-align: center;
-                    margin: 14px 0;
-                    color: #f8fafc;
-                    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.25);
-                }
-                .result-duo-box {
-                    background: linear-gradient(135deg, #f0f9ff 0%, #dcfce7 100%);
-                    border: 2px solid #10b981;
-                    border-radius: 18px;
-                    padding: 16px;
-                    margin: 12px 0;
-                    text-align: center;
+                    padding: 6px 0;
+                    background: transparent;
                 }
                 .result-duo-row {
                     display: flex;
                     justify-content: center;
-                    align-items: center;
-                    gap: 18px;
+                    align-items: flex-end;
+                    gap: 24px;
                     flex-wrap: wrap;
+                    margin: 10px 0 14px 0;
+                    background: transparent;
                 }
                 .result-duo-item {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
+                    background: transparent;
                 }
                 .result-duo-caption {
-                    font-size: 12px;
+                    font-size: 12.5px;
                     font-weight: 800;
-                    color: #0369a1;
-                    margin-top: 6px;
+                    color: #0284c7;
+                    margin-top: 4px;
                 }
                 @keyframes chibiFloat {
                     0%, 100% { transform: translateY(0px); }
@@ -271,8 +292,8 @@ def apply_global_css(is_intro=False):
                     50% { transform: scale(1.05); }
                 }
                 @keyframes chibiPulse {
-                    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
-                    50% { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(16,185,129,0); }
+                    0%, 100% { transform: scale(1); }
+                    50% { transform: scale(1.05); }
                 }
                 .chibi-float { animation: chibiFloat 2.2s infinite ease-in-out; }
                 .chibi-bounce { animation: chibiBounce 1.8s infinite ease-in-out; }
@@ -385,10 +406,11 @@ def init_databases():
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(["BG 1", "bg1", "bg"])
-    linneaus_b64 = get_base64_asset([
+    chibi_path = find_asset_path([
         "miku 3_Think (Serious)_2026-12-03-13-41-18",
         "linneaus", "Linneaus"
     ])
+    linneaus_b64 = get_transparent_chibi_b64(chibi_path) if chibi_path else None
 
     bg_css = f"url('{bg_b64}') center/cover no-repeat" if bg_b64 else "linear-gradient(135deg, #bae6fd 0%, #e0f2fe 45%, #bbf7d0 100%)"
     mascot_img = f'<img src="{linneaus_b64}" class="hud-mascot">' if linneaus_b64 else '<span class="hud-emoji">🤖🌱</span>'
@@ -437,13 +459,10 @@ def tampilkan_intro_fullscreen():
         box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
       }}
       .hud-mascot {{
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        border: 2px solid #10b981;
-        object-fit: cover;
-        object-position: 68% 72%;
-        background: #0b1120;
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        background: transparent;
       }}
       .hud-emoji {{ font-size: 30px; }}
       .hud-title {{
@@ -591,7 +610,7 @@ def tampilkan_intro_fullscreen():
           max-width: 62vw;
           border-radius: 14px;
         }}
-        .hud-mascot {{ width: 30px; height: 30px; }}
+        .hud-mascot {{ width: 28px; height: 28px; }}
         .hud-emoji {{ font-size: 22px; }}
         .hud-title {{ font-size: 12.5px; }}
         .hud-sub {{ display: none; }}
@@ -1012,7 +1031,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH (ATURAN URUTAN 4 GIF SESUAI PERMINTAAN)
+# 4. COMPUTER SMART VISION SAMPAH (KARAKTER TRANSPARAN TANPA KOTAK)
 # ==========================================
 @st.cache_resource
 def load_vision_model():
@@ -1049,20 +1068,19 @@ def fitur_smart_vision():
             st.image(img, caption="Sampah yang Dipindai", use_container_width=True)
 
         with col_act:
-            # --- GAMBAR 1: MUNCUL KETIKA MAU MENEKAN ANALISIS ---
-            gif_gambar_1 = render_chibi_gif(role="ready", size=140)
+            # --- GAMBAR 1: KARAKTER SAJA TANPA BACKGROUND/KOTAK SEBELUM ANALISIS ---
+            gif_gambar_1 = render_chibi_gif(role="ready", height_px=135)
             st.markdown(f"""
-                <div class="pre-scan-card">
+                <div class="chibi-clean-wrap">
                     {gif_gambar_1}
-                    <div style="font-size:13.5px;font-weight:800;color:#0369a1;margin-top:6px;">
-                        Hmm... sampah apa ya ini? Klik tombol di bawah untuk mulai analisis!
+                    <div style="font-size:13.5px;font-weight:700;color:#0284c7;margin-top:4px;">
+                        Hmm... sampah apa ya ini? Klik tombol di bawah untuk analisis!
                     </div>
                 </div>
             """, unsafe_allow_html=True)
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
         if mulai_scan:
-            # 1. Jalankan prediksi di belakang layar terlebih dahulu
             model = load_vision_model()
             if model is not None:
                 img_resized = img.resize((224, 224))
@@ -1085,48 +1103,40 @@ def fitur_smart_vision():
                 else:
                     kategori, conf = "B3", 87.5
 
-            # --- GAMBAR 4 (TERAKHIR): MUNCUL SAAT PROSES LOADING SELAMA 7.5 DETIK PENUH ---
+            # --- GAMBAR 4 (TERAKHIR): KARAKTER SAJA SAAT LOADING 7.5 DETIK ---
             placeholder_load = st.empty()
-            gif_gambar_4 = render_chibi_gif(role="loading", size=165)
+            gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
 
             with placeholder_load.container():
                 st.markdown(f"""
-                    <div class="loading-stage-card">
+                    <div class="chibi-clean-wrap">
                         {gif_gambar_4}
-                        <h4 style="color:#38bdf8;margin:12px 0 4px 0;font-weight:800;">
-                            ☕ Sebentar ya, sedang menyeruput kopi sambil menganalisis...
+                        <h4 style="color:#0284c7;margin:8px 0 4px 0;font-weight:800;">
+                            ☕ Sebentar ya, sedang menganalisis sampahmu...
                         </h4>
-                        <p style="color:#cbd5e1;font-size:13px;margin:0;">
-                            Memproses fitur citra dan mencocokkan panduan pengolahan terbaik (7.5 detik)
-                        </p>
                     </div>
                 """, unsafe_allow_html=True)
                 prog = st.progress(0)
                 total_steps = 15
                 for step_i in range(1, total_steps + 1):
-                    time.sleep(0.5)  # 15 x 0.5 detik = tepat 7.5 detik penuh
+                    time.sleep(0.5)  # 7.5 detik penuh
                     prog.progress(int(step_i * 100 / total_steps))
 
             placeholder_load.empty()
 
-            # --- GAMBAR 2 & 3: MUNCUL KETIKA HASILNYA SUDAH ADA ---
-            gif_gambar_2 = render_chibi_gif(role="noted", size=145)
-            gif_gambar_3 = render_chibi_gif(role="tea", size=145)
+            # --- GAMBAR 2 & 3: KARAKTER SAJA BERDAMPINGAN SAAT HASIL SUDAH ADA ---
+            gif_gambar_2 = render_chibi_gif(role="noted", height_px=145)
+            gif_gambar_3 = render_chibi_gif(role="tea", height_px=145)
 
             st.markdown(f"""
-                <div class="result-duo-box">
-                    <div style="font-size:15px;font-weight:900;color:#065f46;margin-bottom:10px;">
-                        ✨ Hasil Analisis Sudah Keluar & Dicatat!
+                <div class="result-duo-row">
+                    <div class="result-duo-item">
+                        {gif_gambar_2}
+                        <span class="result-duo-caption">📝 Catatan Klasifikasi</span>
                     </div>
-                    <div class="result-duo-row">
-                        <div class="result-duo-item">
-                            {gif_gambar_2}
-                            <span class="result-duo-caption">📝 Catatan Klasifikasi</span>
-                        </div>
-                        <div class="result-duo-item">
-                            {gif_gambar_3}
-                            <span class="result-duo-caption">🍵 Saran Pengolahan</span>
-                        </div>
+                    <div class="result-duo-item">
+                        {gif_gambar_3}
+                        <span class="result-duo-caption">🍵 Saran Pengolahan</span>
                     </div>
                 </div>
             """, unsafe_allow_html=True)
@@ -1153,7 +1163,6 @@ def fitur_smart_vision():
                 )
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
 
-            # Simpan ke riwayat SQLite Vision
             conn_v = sqlite3.connect(DB_VISION)
             cv = conn_v.cursor()
             cv.execute(

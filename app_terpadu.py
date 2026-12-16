@@ -23,7 +23,6 @@ DB_WARGA = "sampah_warga.db"
 DB_VISION = "smart_vision_sampah.db"
 
 def get_base64_asset(candidates):
-    """Mencari file aset lokal di repo (GIF/PNG/JPG) dan mengubahnya ke base64."""
     for fname in candidates:
         if os.path.exists(fname):
             with open(fname, "rb") as f:
@@ -36,51 +35,78 @@ def get_base64_asset(candidates):
 
 def apply_global_css(is_intro=False):
     if is_intro:
-        # CSS Khusus Full-Screen Penuh Tanpa Padding & Tanpa Header Streamlit
+        # Kunci penuh 100vw x 100dvh tanpa sisa ruang kiri, tanpa scroll, dan sembunyikan bar bawah Streamlit Cloud
         st.markdown("""
             <style>
-                header[data-testid="stHeader"], footer, #MainMenu { display: none !important; }
-                .stApp {
+                header[data-testid="stHeader"],
+                footer,
+                #MainMenu,
+                div[data-testid="stStatusWidget"],
+                .stDeployButton,
+                div[class*="viewerBadge"] {
+                    display: none !important;
+                    visibility: hidden !important;
+                }
+                html, body, .stApp {
                     margin: 0 !important;
                     padding: 0 !important;
+                    width: 100vw !important;
+                    height: 100dvh !important;
                     overflow: hidden !important;
                     background: #e0f2fe !important;
                 }
-                .main .block-container {
+                section.main, .main .block-container {
+                    margin: 0 !important;
+                    padding: 0 !important;
                     max-width: 100vw !important;
                     width: 100vw !important;
-                    height: 100vh !important;
-                    padding: 0 !important;
-                    margin: 0 !important;
+                    height: 100dvh !important;
+                    overflow: hidden !important;
                 }
                 iframe {
-                    display: block !important;
+                    position: fixed !important;
+                    top: 0 !important;
+                    left: 0 !important;
                     width: 100vw !important;
-                    height: 100vh !important;
+                    height: 100dvh !important;
                     border: none !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    z-index: 1 !important;
                 }
-                /* Tombol Masuk Melayang Rapi di Pojok Kanan Atas */
+                /* Tombol Masuk Melayang di Pojok Kanan Atas */
                 div.stButton {
                     position: fixed !important;
-                    top: 14px !important;
-                    right: 16px !important;
+                    top: 12px !important;
+                    right: 12px !important;
                     z-index: 99999 !important;
                     width: auto !important;
+                    margin: 0 !important;
                 }
                 div.stButton > button {
                     background: linear-gradient(90deg, #10b981, #0284c7) !important;
                     color: #ffffff !important;
                     font-weight: 800 !important;
-                    font-size: 14px !important;
+                    font-size: 13px !important;
                     border-radius: 999px !important;
-                    padding: 0.55rem 1.2rem !important;
+                    padding: 0.48rem 1rem !important;
                     border: 2px solid #ffffff !important;
-                    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35) !important;
+                    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+                    white-space: nowrap !important;
+                }
+                @media (max-width: 600px) {
+                    div.stButton {
+                        top: 10px !important;
+                        right: 10px !important;
+                    }
+                    div.stButton > button {
+                        font-size: 11.5px !important;
+                        padding: 0.4rem 0.8rem !important;
+                    }
                 }
             </style>
         """, unsafe_allow_html=True)
     else:
-        # CSS Aplikasi Utama (Tema Biru-Hijau Tenang)
         st.markdown("""
             <style>
                 .main .block-container {
@@ -132,10 +158,9 @@ def apply_global_css(is_intro=False):
         """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. INISIALISASI DATABASE (SESUAI STRUKTUR SEBELUMNYA)
+# 2. INISIALISASI DATABASE SQLITE
 # ==========================================
 def init_databases():
-    # 1. Database Monitoring Warga (sampah_warga.db)
     conn_w = sqlite3.connect(DB_WARGA)
     cw = conn_w.cursor()
     cw.execute("""
@@ -168,7 +193,6 @@ def init_databases():
     conn_w.commit()
     conn_w.close()
 
-    # 2. Database Riwayat Smart Vision (smart_vision_sampah.db)
     conn_v = sqlite3.connect(DB_VISION)
     cv = conn_v.cursor()
     cv.execute("""
@@ -184,14 +208,14 @@ def init_databases():
     conn_v.close()
 
 # ==========================================
-# 3. FULL-SCREEN INTERACTIVE INTRO (BANYAK ICON MELAYANG + TONG SLIDE-UP)
+# 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF (HP VS PC + 12 ICON + RESPAWN)
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(["BG 1.png", "BG 1.jpg", "bg1.png", "bg.png"])
     linneaus_b64 = get_base64_asset(["linneaus.gif", "linneaus.png", "Linneaus.gif"])
 
     bg_css = f"url('{bg_b64}') center/cover no-repeat" if bg_b64 else "linear-gradient(135deg, #bae6fd 0%, #e0f2fe 45%, #bbf7d0 100%)"
-    mascot_img = f'<img src="{linneaus_b64}" style="width:44px;height:44px;border-radius:50%;border:2px solid #10b981;object-fit:cover;">' if linneaus_b64 else '<span style="font-size:32px;">🤖🌱</span>'
+    mascot_img = f'<img src="{linneaus_b64}" class="hud-mascot">' if linneaus_b64 else '<span class="hud-emoji">🤖🌱</span>'
 
     html_fullscreen = f"""
     <!DOCTYPE html>
@@ -207,8 +231,8 @@ def tampilkan_intro_fullscreen():
       html, body {{
         margin: 0;
         padding: 0;
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
         overflow: hidden;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         background: {bg_css};
@@ -216,27 +240,35 @@ def tampilkan_intro_fullscreen():
       }}
       #arena {{
         position: relative;
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
         overflow: hidden;
       }}
 
-      /* HUD Kiri Atas */
+      /* === HUD KIRI ATAS (UKURAN PC DEFAULT) === */
       .hud-top-left {{
         position: absolute;
-        top: 14px;
-        left: 16px;
+        top: 12px;
+        left: 12px;
         z-index: 50;
         display: flex;
         align-items: center;
         gap: 10px;
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.93);
         backdrop-filter: blur(6px);
         padding: 8px 14px;
         border-radius: 18px;
         border: 2px solid #38bdf8;
         box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
       }}
+      .hud-mascot {{
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 2px solid #10b981;
+        object-fit: cover;
+      }}
+      .hud-emoji {{ font-size: 30px; }}
       .hud-title {{
         font-size: 16px;
         font-weight: 900;
@@ -256,54 +288,65 @@ def tampilkan_intro_fullscreen():
         font-size: 13px;
         padding: 4px 10px;
         border-radius: 12px;
-        margin-left: 4px;
       }}
 
-      /* Banner Instruksi Mengambang */
+      /* BANNER INSTRUKSI / YEAY SELESAI */
       .hint-pill {{
         position: absolute;
-        top: 78px;
+        top: 76px;
         left: 50%;
         transform: translateX(-50%);
-        z-index: 40;
-        background: rgba(255, 255, 255, 0.9);
-        border: 1.5px solid #7dd3fc;
+        z-index: 45;
+        background: rgba(255, 255, 255, 0.94);
+        border: 2px solid #7dd3fc;
         color: #1e293b;
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 700;
-        padding: 6px 16px;
+        padding: 7px 18px;
         border-radius: 999px;
-        white-space: nowrap;
-        max-width: 92vw;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        text-align: center;
+        max-width: 92%;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+      }}
+      .hint-pill.celebrate {{
+        top: 42%;
+        transform: translate(-50%, -50%) scale(1.08);
+        background: linear-gradient(135deg, #dcfce7, #fef9c3);
+        border: 3px solid #10b981;
+        color: #065f46;
+        font-size: 18px;
+        font-weight: 900;
+        padding: 16px 26px;
+        border-radius: 22px;
+        z-index: 300;
+        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
       }}
 
-      /* IKON SAMPAH MELAYANG BEBAS KE SANA KE MARI */
+      /* === IKON SAMPAH MELAYANG (UKURAN PC DEFAULT) === */
       .floating-trash {{
         position: absolute;
-        width: 84px;
-        height: 92px;
+        width: 88px;
+        height: 96px;
         background: rgba(255, 255, 255, 0.95);
         border: 2.5px solid #bae6fd;
-        border-radius: 22px;
+        border-radius: 20px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         cursor: grab;
-        box-shadow: 0 10px 20px rgba(2, 132, 199, 0.18);
+        box-shadow: 0 8px 18px rgba(2, 132, 199, 0.16);
         z-index: 30;
         touch-action: none;
         will-change: transform, left, top;
       }}
       .floating-trash.dragging {{
         cursor: grabbing;
-        z-index: 200;
-        transform: scale(1.18) !important;
+        z-index: 250;
+        transform: scale(1.16) !important;
         border-color: #0284c7;
-        box-shadow: 0 18px 32px rgba(0,0,0,0.28);
+        box-shadow: 0 16px 28px rgba(0,0,0,0.26);
       }}
       .floating-trash .emoji {{
         font-size: 46px;
@@ -316,9 +359,10 @@ def tampilkan_intro_fullscreen():
         color: #334155;
         margin-top: 3px;
         pointer-events: none;
+        text-align: center;
       }}
 
-      /* TONG SAMPAH MUNCUL DARI LUAR FRAME BAWAH KE IN FRAME BAWAH SAAT DRAG */
+      /* === TONG SAMPAH SLIDE-UP DARI BAWAH (UKURAN PC DEFAULT) === */
       .bins-drawer {{
         position: fixed;
         bottom: 14px;
@@ -327,20 +371,17 @@ def tampilkan_intro_fullscreen():
         display: flex;
         justify-content: space-between;
         gap: 10px;
-        z-index: 100;
-        /* Awalnya sembunyi di luar frame bawah */
+        z-index: 150;
         transform: translate(-50%, 150%);
         opacity: 0;
-        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
         pointer-events: none;
       }}
       .bins-drawer.active {{
-        /* Muncul masuk ke frame bawah */
         transform: translate(-50%, 0%);
         opacity: 1;
         pointer-events: auto;
       }}
-
       .bin-box {{
         flex: 1;
         height: 88px;
@@ -352,11 +393,11 @@ def tampilkan_intro_fullscreen():
         color: #ffffff;
         border-top: 7px solid rgba(0,0,0,0.2);
         box-shadow: 0 8px 18px rgba(0,0,0,0.22);
-        transition: transform 0.18s ease, box-shadow 0.18s ease;
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
         padding: 4px;
       }}
       .bin-box.hovered {{
-        transform: scale(1.1) translateY(-6px);
+        transform: scale(1.09) translateY(-6px);
         box-shadow: 0 0 0 4px #fde047, 0 12px 24px rgba(0,0,0,0.3);
       }}
       .bin-organik {{ background: linear-gradient(180deg, #22c55e, #15803d); }}
@@ -365,9 +406,62 @@ def tampilkan_intro_fullscreen():
 
       .bin-ico {{ font-size: 24px; }}
       .bin-name {{ font-size: 11px; font-weight: 900; text-transform: uppercase; margin-top: 2px; }}
-      .bin-desc {{ font-size: 9px; opacity: 0.9; text-align: center; }}
+      .bin-desc {{ font-size: 9px; opacity: 0.92; text-align: center; }}
 
-      /* OVERLAY MUKA SEDIH SAAT SALAH */
+      /* === PENYESUAIAN KHUSUS LAYAR HP (MAX-WIDTH: 600PX) === */
+      @media (max-width: 600px) {{
+        .hud-top-left {{
+          top: 10px;
+          left: 10px;
+          padding: 5px 9px;
+          gap: 6px;
+          max-width: 62vw;
+          border-radius: 14px;
+        }}
+        .hud-mascot {{ width: 30px; height: 30px; }}
+        .hud-emoji {{ font-size: 22px; }}
+        .hud-title {{ font-size: 12.5px; }}
+        .hud-sub {{ display: none; }}
+        .score-badge {{ font-size: 11px; padding: 3px 7px; }}
+
+        .hint-pill {{
+          top: 56px;
+          font-size: 11.5px;
+          padding: 5px 12px;
+          width: 92vw;
+        }}
+        .hint-pill.celebrate {{
+          font-size: 15px;
+          padding: 14px 18px;
+          width: 86vw;
+        }}
+
+        /* Ukuran ikon HP diperkecil agar proporsional & tidak bertumpuk */
+        .floating-trash {{
+          width: 62px;
+          height: 68px;
+          border-radius: 15px;
+          border-width: 2px;
+        }}
+        .floating-trash .emoji {{ font-size: 31px; }}
+        .floating-trash .lbl {{ font-size: 8.5px; margin-top: 2px; }}
+
+        /* Ukuran tong sampah HP ramping & pas di bawah layar tanpa scroll */
+        .bins-drawer {{
+          bottom: 10px;
+          gap: 6px;
+          width: 95vw;
+        }}
+        .bin-box {{
+          height: 72px;
+          border-top-width: 5px;
+        }}
+        .bin-ico {{ font-size: 20px; }}
+        .bin-name {{ font-size: 10px; }}
+        .bin-desc {{ font-size: 8px; }}
+      }}
+
+      /* OVERLAY MUKA SEDIH */
       .sad-modal {{
         position: fixed;
         inset: 0;
@@ -381,11 +475,9 @@ def tampilkan_intro_fullscreen():
         pointer-events: none;
         transition: opacity 0.2s ease;
       }}
-      .sad-modal.show {{
-        opacity: 1;
-      }}
+      .sad-modal.show {{ opacity: 1; }}
       .sad-emoji {{
-        font-size: 96px;
+        font-size: 88px;
         animation: wobble 0.45s infinite alternate ease-in-out;
       }}
       @keyframes wobble {{
@@ -397,20 +489,20 @@ def tampilkan_intro_fullscreen():
         color: #b91c1c;
         border: 2.5px solid #ef4444;
         border-radius: 16px;
-        padding: 12px 20px;
+        padding: 12px 18px;
         font-weight: 800;
-        font-size: 14.5px;
-        margin-top: 12px;
+        font-size: 14px;
+        margin-top: 10px;
         text-align: center;
-        max-width: 320px;
+        max-width: 85vw;
         box-shadow: 0 10px 25px rgba(0,0,0,0.25);
       }}
 
       #confetti-layer {{
         position: fixed;
         inset: 0;
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
         pointer-events: none;
         z-index: 450;
       }}
@@ -427,11 +519,11 @@ def tampilkan_intro_fullscreen():
             <div class="hud-title">SmartEcoSight</div>
             <div class="hud-sub">Tangkap & Pilah Sampah Melayang!</div>
           </div>
-          <div class="score-badge" id="score-badge">0 / 9</div>
+          <div class="score-badge" id="score-badge">0 / 12</div>
         </div>
 
         <div class="hint-pill" id="hint-pill">
-          👆 Sentuh & seret ikon sampah yang melayang — tong sampah akan muncul dari bawah!
+          👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!
         </div>
 
         <!-- Drawer Tong Sampah dari Luar Frame Bawah -->
@@ -469,22 +561,32 @@ def tampilkan_intro_fullscreen():
         const sadModal = document.getElementById('sad-modal');
         const sadText = document.getElementById('sad-text');
 
-        // Daftar 9 Ikon Sampah Melayang (Banyak & Bervariasi)
+        // 12 Ikon Sampah (4 Organik, 4 Anorganik, 4 B3)
         const daftarSampah = [
+          // 4 Organik
           {{ emoji: '🍌', label: 'Kulit Pisang', type: 'organik' }},
           {{ emoji: '🍎', label: 'Sisa Apel', type: 'organik' }},
           {{ emoji: '🍂', label: 'Daun Kering', type: 'organik' }},
+          {{ emoji: '🦴', label: 'Sisa Makanan', type: 'organik' }},
+          // 4 Anorganik
           {{ emoji: '🧴', label: 'Botol Plastik', type: 'anorganik' }},
           {{ emoji: '🥫', label: 'Kaleng Bekas', type: 'anorganik' }},
           {{ emoji: '📦', label: 'Kardus', type: 'anorganik' }},
+          {{ emoji: '🛍️', label: 'Kantong Plastik', type: 'anorganik' }},
+          // 4 B3
           {{ emoji: '🔋', label: 'Baterai Bekas', type: 'b3' }},
           {{ emoji: '💡', label: 'Lampu Rusak', type: 'b3' }},
-          {{ emoji: '🧪', label: 'Cairan Kimia', type: 'b3' }}
+          {{ emoji: '🧪', label: 'Cairan Kimia', type: 'b3' }},
+          {{ emoji: '📱', label: 'Limbah Elektronik', type: 'b3' }}
         ];
 
         let terkumpul = 0;
         const totalSampah = daftarSampah.length;
         const itemsState = [];
+
+        function isMobileView() {{
+          return window.innerWidth <= 600;
+        }}
 
         // --- WEB AUDIO SOUND ---
         function playFx(kind) {{
@@ -492,18 +594,18 @@ def tampilkan_intro_fullscreen():
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            if (kind === 'ok') {{
+            if (kind === 'ok' || kind === 'winall') {{
               osc.type = 'triangle';
               osc.frequency.setValueAtTime(523.25, ctx.currentTime);
               osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08);
               osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.16);
               osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.24);
               gain.gain.setValueAtTime(0.16, ctx.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.38);
+              gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.42);
               osc.connect(gain);
               gain.connect(ctx.destination);
               osc.start();
-              osc.stop(ctx.currentTime + 0.38);
+              osc.stop(ctx.currentTime + 0.42);
             }} else {{
               osc.type = 'sawtooth';
               osc.frequency.setValueAtTime(210, ctx.currentTime);
@@ -530,14 +632,14 @@ def tampilkan_intro_fullscreen():
         window.addEventListener('resize', syncCanvas);
         syncCanvas();
 
-        function burstConfetti(cx, cy) {{
+        function burstConfetti(cx, cy, count = 65) {{
           const palette = ['#22c55e', '#0ea5e9', '#facc15', '#f97316', '#a855f7', '#ec4899'];
-          for (let i = 0; i < 70; i++) {{
+          for (let i = 0; i < count; i++) {{
             confettis.push({{
               x: cx,
               y: cy,
-              vx: (Math.random() - 0.5) * 13,
-              vy: (Math.random() - 0.85) * 13 - 2,
+              vx: (Math.random() - 0.5) * 14,
+              vy: (Math.random() - 0.85) * 14 - 2,
               size: Math.random() * 7 + 4,
               color: palette[Math.floor(Math.random() * palette.length)],
               alpha: 1,
@@ -546,31 +648,58 @@ def tampilkan_intro_fullscreen():
           }}
         }}
 
-        // --- BUAT ELEMEN SAMPAH & POSISI ACAK ---
-        daftarSampah.forEach((data, i) => {{
+        // --- FUNGSI POSISI & RESPAWN SEMUA ICON ---
+        function randomizePosition(state) {{
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const mobile = isMobileView();
+          const itemW = mobile ? 66 : 92;
+          const itemH = mobile ? 72 : 100;
+          const minTop = mobile ? 96 : 122;
+          const maxTop = Math.max(minTop + 40, h - itemH - 25);
+          const maxLeft = Math.max(30, w - itemW - 12);
+
+          state.x = 12 + Math.random() * maxLeft;
+          state.y = minTop + Math.random() * (maxTop - minTop);
+          const speed = mobile ? 0.65 : 0.95;
+          state.vx = (Math.random() < 0.5 ? -1 : 1) * (speed + Math.random() * 0.75);
+          state.vy = (Math.random() < 0.5 ? -1 : 1) * (speed + Math.random() * 0.75);
+          state.angle = (Math.random() - 0.5) * 12;
+          state.solved = false;
+          state.isDragging = false;
+          state.el.style.display = 'flex';
+          state.el.style.left = state.x + 'px';
+          state.el.style.top = state.y + 'px';
+        }}
+
+        function respawnAllIcons() {{
+          terkumpul = 0;
+          scoreBadge.innerText = `0 / ${{totalSampah}}`;
+          hintPill.classList.remove('celebrate');
+          hintPill.innerHTML = '👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!';
+          itemsState.forEach(s => randomizePosition(s));
+        }}
+
+        // --- INISIALISASI 12 ELEMEN SAMPAH ---
+        daftarSampah.forEach((data) => {{
           const el = document.createElement('div');
           el.className = 'floating-trash';
           el.innerHTML = `<div class="emoji">${{data.emoji}}</div><div class="lbl">${{data.label}}</div>`;
           arena.appendChild(el);
 
-          const w = window.innerWidth;
-          const h = window.innerHeight;
           const state = {{
             el: el,
             type: data.type,
             label: data.label,
-            x: 30 + Math.random() * Math.max(100, w - 140),
-            y: 125 + Math.random() * Math.max(120, h - 250),
-            vx: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.9),
-            vy: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.9),
-            angle: (Math.random() - 0.5) * 12,
+            x: 0, y: 0, vx: 1, vy: 1,
+            angle: 0,
             vAngle: (Math.random() - 0.5) * 0.35,
             isDragging: false,
             solved: false
           }};
+          randomizePosition(state);
           itemsState.push(state);
 
-          // Event Drag (Pointer Events untuk Touch HP & Mouse)
           let offsetX = 0, offsetY = 0;
 
           el.addEventListener('pointerdown', (e) => {{
@@ -581,7 +710,7 @@ def tampilkan_intro_fullscreen():
             offsetX = e.clientX - state.x;
             offsetY = e.clientY - state.y;
 
-            // MUNCULKAN TONG SAMPAH DARI LUAR FRAME BAWAH KE IN FRAME BAWAH
+            // Tong sampah muncul dari luar frame bawah ke dalam frame bawah
             binsDrawer.classList.add('active');
           }});
 
@@ -625,7 +754,7 @@ def tampilkan_intro_fullscreen():
               }}
             }});
 
-            // SEMBUNYIKAN KEMBALI TONG SAMPAH KE LUAR FRAME BAWAH
+            // Sembunyikan kembali tong sampah ke luar frame bawah
             binsDrawer.classList.remove('active');
 
             if (targetBin) {{
@@ -637,35 +766,43 @@ def tampilkan_intro_fullscreen():
                 el.style.display = 'none';
                 terkumpul++;
                 scoreBadge.innerText = `${{terkumpul}} / ${{totalSampah}}`;
-                burstConfetti(cx, cy);
+                burstConfetti(cx, cy, 65);
 
                 if (terkumpul === totalSampah) {{
-                  hintPill.innerHTML = '🏆 LUAR BIASA! Semua sampah terpilah! Klik tombol Masuk di pojok kanan atas!';
-                  hintPill.style.background = '#dcfce7';
-                  hintPill.style.borderColor = '#10b981';
+                  // SEMUA HABIS -> TAMPILKAN PESAN YEAY & AUTO RESPAWN
+                  playFx('winall');
+                  burstConfetti(window.innerWidth * 0.3, window.innerHeight * 0.4, 70);
+                  burstConfetti(window.innerWidth * 0.7, window.innerHeight * 0.4, 70);
+                  hintPill.classList.add('celebrate');
+                  hintPill.innerHTML = '🎉 Yeay sudah selesai & benar semua! Sampah baru segera muncul lagi...';
+                  setTimeout(() => {{
+                    respawnAllIcons();
+                  }}, 2600);
                 }} else {{
-                  hintPill.innerHTML = `🎉 Benar! ${{state.label}} masuk ke tong ${{binType.toUpperCase()}}!`;
+                  hintPill.innerHTML = `🎉 Benar! ${{state.label}} masuk tong ${{binType.toUpperCase()}}!`;
                 }}
               }} else {{
                 // SALAH -> MUKA SEDIH & IKON LANJUT MELAYANG
                 playFx('err');
                 sadText.innerText = `😢 Yah salah tong! "${{state.label}}" adalah sampah ${{state.type.toUpperCase()}}, bukan ${{binType.toUpperCase()}}!`;
                 sadModal.classList.add('show');
-                // Dorong ikon sedikit ke atas agar tidak menempel di bawah
                 state.y = Math.min(state.y, window.innerHeight * 0.45);
                 setTimeout(() => {{
                   sadModal.classList.remove('show');
-                }}, 1450);
+                }}, 1400);
               }}
             }}
           }});
         }});
 
-        // --- LOOP ANIMASI MELAYANG BEBAS KE SANA KE MARI + CONFETTI ---
+        // --- LOOP ANIMASI MELAYANG BEBAS ---
         function animateLoop() {{
-          const maxW = window.innerWidth - 92;
-          const minTop = 115;
-          const maxH = window.innerHeight - 105;
+          const mobile = isMobileView();
+          const itemW = mobile ? 66 : 92;
+          const itemH = mobile ? 72 : 100;
+          const maxW = window.innerWidth - itemW - 6;
+          const minTop = mobile ? 94 : 118;
+          const maxH = window.innerHeight - itemH - 12;
 
           itemsState.forEach(s => {{
             if (s.solved || s.isDragging) return;
@@ -674,7 +811,7 @@ def tampilkan_intro_fullscreen():
             s.y += s.vy;
             s.angle += s.vAngle;
 
-            if (s.x <= 8) {{ s.x = 8; s.vx *= -1; }}
+            if (s.x <= 6) {{ s.x = 6; s.vx *= -1; }}
             if (s.x >= maxW) {{ s.x = maxW; s.vx *= -1; }}
             if (s.y <= minTop) {{ s.y = minTop; s.vy *= -1; }}
             if (s.y >= maxH) {{ s.y = maxH; s.vy *= -1; }}
@@ -715,19 +852,17 @@ def tampilkan_intro_fullscreen():
     </html>
     """
 
-    # Tombol masuk melayang di pojok kanan atas layar penuh
     if st.button("🚀 Masuk Aplikasi"):
         st.session_state["intro_selesai"] = True
         st.rerun()
 
-    components.html(html_fullscreen, height=900, scrolling=False)
+    components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
 # 4. COMPUTER SMART VISION SAMPAH (DENGAN LOADING LINNEAUS)
 # ==========================================
 @st.cache_resource
 def load_vision_model():
-    """Memuat model MobileNetV2 (.h5) jika tersedia di direktori proyek."""
     for model_file in ["model_sampah.h5", "mobilenetv2_sampah.h5", "keras_model.h5"]:
         if os.path.exists(model_file):
             try:
@@ -765,7 +900,6 @@ def fitur_smart_vision():
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
         if mulai_scan:
-            # Animasi Loading 5 Detik "Linneaus sedang berpikir dulu"
             placeholder_load = st.empty()
             mascot_tag = f'<img src="{linneaus_gif}" style="width:120px;height:120px;border-radius:50%;border:3px solid #10b981;margin-bottom:10px;">' if linneaus_gif else '<div style="font-size:64px;margin-bottom:8px;">🤖💭</div>'
 
@@ -786,7 +920,6 @@ def fitur_smart_vision():
 
             placeholder_load.empty()
 
-            # Prediksi menggunakan MobileNetV2 jika ada, atau analisis heuristik citra
             model = load_vision_model()
             if model is not None:
                 img_resized = img.resize((224, 224))
@@ -809,7 +942,6 @@ def fitur_smart_vision():
                 else:
                     kategori, conf = "B3", 87.5
 
-            # Output Edukasi Pemanfaatan Ulang Sampah
             if kategori == "Organik":
                 saran_judul = "🌿 Sampah ORGANIK (Tong Hijau)"
                 saran_detail = (
@@ -832,7 +964,6 @@ def fitur_smart_vision():
                 )
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
 
-            # Simpan ke riwayat SQLite Vision
             conn_v = sqlite3.connect(DB_VISION)
             cv = conn_v.cursor()
             cv.execute(
@@ -852,7 +983,7 @@ def fitur_smart_vision():
             st.caption("Belum ada riwayat pemindaian kamera.")
 
 # ==========================================
-# 5. SMART MONITORING SAMPAH WARGA (QR / LOGIN WARGA & PETUGAS)
+# 5. SMART MONITORING SAMPAH WARGA
 # ==========================================
 def fitur_monitoring_warga():
     logo_ub = get_base64_asset(["logo_ub.png", "Logo UB.png", "logo_universitas_bandung.png"])
@@ -868,7 +999,6 @@ def fitur_monitoring_warga():
         </div>
     """, unsafe_allow_html=True)
 
-    # Cek parameter URL QR Code (?warga=budi01) agar warga tinggal scan QR langsung muncul poin & status edukasi
     query_warga = st.query_params.get("warga", None)
     if query_warga and not st.session_state.get("logged_in"):
         conn = sqlite3.connect(DB_WARGA)
@@ -913,7 +1043,6 @@ def fitur_monitoring_warga():
                     st.error("Username atau password petugas tidak sesuai.")
         return
 
-    # Baris Status Akun & Tombol Keluar
     c_info, c_out = st.columns([3.5, 1])
     with c_info:
         if st.session_state["role"] == "warga":
@@ -928,7 +1057,6 @@ def fitur_monitoring_warga():
 
     st.divider()
 
-    # --- PORTAL WARGA (HANYA TAMPIL POIN & STATUS EDUKASI + TUKAR PRODUK) ---
     if st.session_state["role"] == "warga":
         uname = st.session_state["user_data"][0]
         conn = sqlite3.connect(DB_WARGA)
@@ -971,7 +1099,6 @@ def fitur_monitoring_warga():
         else:
             st.caption("Belum ada riwayat setoran tercatat.")
 
-    # --- PORTAL PETUGAS (INPUT SETORAN, EDIT/HAPUS WARGA, DASBOR LOMBA) ---
     else:
         tab1, tab2, tab3 = st.tabs(["➕ Input Setoran", "✏️ Kelola Data Warga", "📈 Dasbor Analitik"])
 

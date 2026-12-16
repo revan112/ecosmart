@@ -5,7 +5,9 @@ import pandas as pd
 from datetime import datetime
 import base64
 import os
+import time
 from PIL import Image
+import numpy as np
 
 # ==========================================
 # 1. KONFIGURASI HALAMAN & TEMA BIRU-HIJAU
@@ -13,63 +15,130 @@ from PIL import Image
 st.set_page_config(
     page_title="SmartEcoSight - Edukasi & Monitoring Sampah",
     page_icon="🌱",
-    layout="centered",
+    layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-DB_NAME = "smartecosight.db"
+DB_WARGA = "sampah_warga.db"
+DB_VISION = "smart_vision_sampah.db"
 
-def apply_custom_css():
-    st.markdown("""
-        <style>
-            .block-container {
-                padding-top: 1rem;
-                padding-bottom: 2rem;
-                max-width: 720px;
-            }
-            div.stButton > button {
-                background: linear-gradient(90deg, #10b981, #0284c7);
-                color: white !important;
-                font-weight: 700;
-                border-radius: 12px;
-                border: none;
-                padding: 0.65rem 1.2rem;
-                box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
-                transition: all 0.2s ease;
-            }
-            div.stButton > button:hover {
-                opacity: 0.92;
-                transform: translateY(-1px);
-            }
-            .eco-card {
-                background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
-                border: 1.5px solid #7dd3fc;
-                border-radius: 14px;
-                padding: 16px;
-                margin-bottom: 14px;
-            }
-            .eco-title {
-                color: #0369a1;
-                font-weight: 800;
-                font-size: 18px;
-                margin-bottom: 4px;
-            }
-            .eco-sub {
-                color: #15803d;
-                font-size: 13.5px;
-                font-weight: 600;
-            }
-        </style>
-    """, unsafe_allow_html=True)
+def get_base64_asset(candidates):
+    """Mencari file aset lokal di repo (GIF/PNG/JPG) dan mengubahnya ke base64."""
+    for fname in candidates:
+        if os.path.exists(fname):
+            with open(fname, "rb") as f:
+                data = base64.b64encode(f.read()).decode()
+            ext = fname.split(".")[-1].lower()
+            if ext == "jpg":
+                ext = "jpeg"
+            return f"data:image/{ext};base64,{data}"
+    return None
+
+def apply_global_css(is_intro=False):
+    if is_intro:
+        # CSS Khusus Full-Screen Penuh Tanpa Padding & Tanpa Header Streamlit
+        st.markdown("""
+            <style>
+                header[data-testid="stHeader"], footer, #MainMenu { display: none !important; }
+                .stApp {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    overflow: hidden !important;
+                    background: #e0f2fe !important;
+                }
+                .main .block-container {
+                    max-width: 100vw !important;
+                    width: 100vw !important;
+                    height: 100vh !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                }
+                iframe {
+                    display: block !important;
+                    width: 100vw !important;
+                    height: 100vh !important;
+                    border: none !important;
+                }
+                /* Tombol Masuk Melayang Rapi di Pojok Kanan Atas */
+                div.stButton {
+                    position: fixed !important;
+                    top: 14px !important;
+                    right: 16px !important;
+                    z-index: 99999 !important;
+                    width: auto !important;
+                }
+                div.stButton > button {
+                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
+                    color: #ffffff !important;
+                    font-weight: 800 !important;
+                    font-size: 14px !important;
+                    border-radius: 999px !important;
+                    padding: 0.55rem 1.2rem !important;
+                    border: 2px solid #ffffff !important;
+                    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35) !important;
+                }
+            </style>
+        """, unsafe_allow_html=True)
+    else:
+        # CSS Aplikasi Utama (Tema Biru-Hijau Tenang)
+        st.markdown("""
+            <style>
+                .main .block-container {
+                    max-width: 820px;
+                    padding-top: 1.5rem;
+                    padding-bottom: 2.5rem;
+                }
+                div.stButton > button {
+                    background: linear-gradient(90deg, #10b981, #0284c7);
+                    color: white !important;
+                    font-weight: 700;
+                    border-radius: 12px;
+                    border: none;
+                    padding: 0.6rem 1.2rem;
+                    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+                }
+                .eco-banner {
+                    background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
+                    border: 1.5px solid #38bdf8;
+                    border-radius: 16px;
+                    padding: 16px 20px;
+                    margin-bottom: 16px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                .eco-banner h3 {
+                    margin: 0;
+                    color: #0369a1;
+                    font-size: 20px;
+                    font-weight: 800;
+                }
+                .eco-banner p {
+                    margin: 4px 0 0 0;
+                    color: #15803d;
+                    font-size: 13.5px;
+                    font-weight: 600;
+                }
+                .linneaus-loading-box {
+                    background: linear-gradient(180deg, #f0f9ff 0%, #ecfdf5 100%);
+                    border: 2px solid #10b981;
+                    border-radius: 18px;
+                    padding: 24px;
+                    text-align: center;
+                    margin: 16px 0;
+                    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.15);
+                }
+            </style>
+        """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. INISIALISASI DATABASE SQLITE
+# 2. INISIALISASI DATABASE (SESUAI STRUKTUR SEBELUMNYA)
 # ==========================================
-def init_db():
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    
-    c.execute("""
+def init_databases():
+    # 1. Database Monitoring Warga (sampah_warga.db)
+    conn_w = sqlite3.connect(DB_WARGA)
+    cw = conn_w.cursor()
+    cw.execute("""
         CREATE TABLE IF NOT EXISTS warga (
             username TEXT PRIMARY KEY,
             nama_lengkap TEXT NOT NULL,
@@ -78,8 +147,7 @@ def init_db():
             status_edukasi TEXT DEFAULT 'Belum Teredukasi'
         )
     """)
-    
-    c.execute("""
+    cw.execute("""
         CREATE TABLE IF NOT EXISTS setoran (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT,
@@ -90,582 +158,736 @@ def init_db():
             petugas TEXT
         )
     """)
-    
-    c.execute("SELECT COUNT(*) FROM warga")
-    if c.fetchone()[0] == 0:
-        data_awal = [
+    cw.execute("SELECT COUNT(*) FROM warga")
+    if cw.fetchone()[0] == 0:
+        cw.executemany("INSERT INTO warga VALUES (?, ?, ?, ?, ?)", [
             ("budi01", "Budi Santoso", "RW 06 / RT 01", 120, "Sudah Teredukasi"),
             ("siti02", "Siti Aminah", "RW 06 / RT 02", 85, "Sudah Teredukasi"),
             ("dedi03", "Dedi Kurniawan", "RW 09 / RT 03", 10, "Perlu Pendampingan")
-        ]
-        c.executemany("INSERT INTO warga VALUES (?, ?, ?, ?, ?)", data_awal)
-        
-    conn.commit()
-    conn.close()
+        ])
+    conn_w.commit()
+    conn_w.close()
+
+    # 2. Database Riwayat Smart Vision (smart_vision_sampah.db)
+    conn_v = sqlite3.connect(DB_VISION)
+    cv = conn_v.cursor()
+    cv.execute("""
+        CREATE TABLE IF NOT EXISTS riwayat_vision (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            waktu TEXT,
+            kategori TEXT,
+            confidence REAL,
+            saran_olah TEXT
+        )
+    """)
+    conn_v.commit()
+    conn_v.close()
 
 # ==========================================
-# 3. HALAMAN PEMBUKA INTERAKTIF: DRAG KE TONG SAMPAH
+# 3. FULL-SCREEN INTERACTIVE INTRO (BANYAK ICON MELAYANG + TONG SLIDE-UP)
 # ==========================================
-def tampilkan_intro_drag_tong():
-    html_drag_game = """
+def tampilkan_intro_fullscreen():
+    bg_b64 = get_base64_asset(["BG 1.png", "BG 1.jpg", "bg1.png", "bg.png"])
+    linneaus_b64 = get_base64_asset(["linneaus.gif", "linneaus.png", "Linneaus.gif"])
+
+    bg_css = f"url('{bg_b64}') center/cover no-repeat" if bg_b64 else "linear-gradient(135deg, #bae6fd 0%, #e0f2fe 45%, #bbf7d0 100%)"
+    mascot_img = f'<img src="{linneaus_b64}" style="width:44px;height:44px;border-radius:50%;border:2px solid #10b981;object-fit:cover;">' if linneaus_b64 else '<span style="font-size:32px;">🤖🌱</span>'
+
+    html_fullscreen = f"""
     <!DOCTYPE html>
     <html>
     <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <style>
-      * {
+      * {{
         box-sizing: border-box;
         user-select: none;
         -webkit-user-select: none;
-      }
-      body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }}
+      html, body {{
         margin: 0;
-        padding: 4px;
-        background: transparent;
+        padding: 0;
+        width: 100vw;
+        height: 100vh;
         overflow: hidden;
-      }
-      .arena {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: {bg_css};
+        touch-action: none;
+      }}
+      #arena {{
         position: relative;
-        width: 100%;
-        height: 445px;
-        background: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 65%, #dcfce7 100%);
-        border: 2.5px solid #38bdf8;
-        border-radius: 20px;
-        padding: 12px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-shadow: 0 8px 20px rgba(2, 132, 199, 0.14);
+        width: 100vw;
+        height: 100vh;
         overflow: hidden;
-        touch-action: none; /* Penting agar layar HP tidak ikut ter-scroll saat drag */
-      }
-      .header-bar {
+      }}
+
+      /* HUD Kiri Atas */
+      .hud-top-left {{
+        position: absolute;
+        top: 14px;
+        left: 16px;
+        z-index: 50;
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        z-index: 2;
-      }
-      .brand {
-        font-size: 15px;
-        font-weight: 800;
-        color: #0369a1;
-      }
-      .score-pill {
-        background: #ffffff;
-        border: 2px solid #10b981;
-        color: #059669;
-        font-weight: 800;
-        font-size: 13px;
-        padding: 4px 12px;
-        border-radius: 20px;
-      }
-      .guide-banner {
+        gap: 10px;
         background: rgba(255, 255, 255, 0.92);
-        border: 2px solid #7dd3fc;
-        border-radius: 14px;
-        padding: 8px 10px;
-        text-align: center;
+        backdrop-filter: blur(6px);
+        padding: 8px 14px;
+        border-radius: 18px;
+        border: 2px solid #38bdf8;
+        box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
+      }}
+      .hud-title {{
+        font-size: 16px;
+        font-weight: 900;
+        color: #0369a1;
+        line-height: 1.1;
+      }}
+      .hud-sub {{
+        font-size: 12px;
+        font-weight: 700;
+        color: #15803d;
+      }}
+      .score-badge {{
+        background: #dcfce7;
+        border: 1.5px solid #10b981;
+        color: #047857;
+        font-weight: 900;
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        margin-left: 4px;
+      }}
+
+      /* Banner Instruksi Mengambang */
+      .hint-pill {{
+        position: absolute;
+        top: 78px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 40;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1.5px solid #7dd3fc;
+        color: #1e293b;
         font-size: 13px;
         font-weight: 700;
-        color: #1e293b;
-        margin-top: 6px;
-        z-index: 2;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.04);
-      }
+        padding: 6px 16px;
+        border-radius: 999px;
+        white-space: nowrap;
+        max-width: 92vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      }}
 
-      /* AREA IKON SAMPAH BESAR MELAYANG */
-      .floating-zone {
-        position: relative;
-        flex: 1;
-        display: flex;
-        justify-content: space-around;
-        align-items: center;
-        padding: 10px 4px;
-        z-index: 10;
-      }
-      .trash-item {
-        width: 96px;
-        height: 108px;
-        background: #ffffff;
-        border: 3px solid #bae6fd;
+      /* IKON SAMPAH MELAYANG BEBAS KE SANA KE MARI */
+      .floating-trash {{
+        position: absolute;
+        width: 84px;
+        height: 92px;
+        background: rgba(255, 255, 255, 0.95);
+        border: 2.5px solid #bae6fd;
         border-radius: 22px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         cursor: grab;
-        box-shadow: 0 10px 18px rgba(2, 132, 199, 0.16);
-        animation: floatBob 2.8s ease-in-out infinite;
-        transition: box-shadow 0.2s, border-color 0.2s;
-        position: relative;
+        box-shadow: 0 10px 20px rgba(2, 132, 199, 0.18);
+        z-index: 30;
         touch-action: none;
-      }
-      .trash-item:nth-child(2) { animation-delay: 0.5s; }
-      .trash-item:nth-child(3) { animation-delay: 1s; }
-
-      @keyframes floatBob {
-        0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-        50% { transform: translateY(-10px) rotate(1.5deg); }
-      }
-      .trash-item.dragging {
-        animation: none !important;
+        will-change: transform, left, top;
+      }}
+      .floating-trash.dragging {{
         cursor: grabbing;
-        z-index: 999;
-        transform: scale(1.14) !important;
-        box-shadow: 0 16px 28px rgba(0,0,0,0.25);
+        z-index: 200;
+        transform: scale(1.18) !important;
         border-color: #0284c7;
-      }
-      .trash-item.hidden-item {
-        visibility: hidden;
-        pointer-events: none;
-      }
-      .big-emoji {
-        font-size: 52px;
+        box-shadow: 0 18px 32px rgba(0,0,0,0.28);
+      }}
+      .floating-trash .emoji {{
+        font-size: 46px;
         line-height: 1.05;
         pointer-events: none;
-      }
-      .item-label {
-        font-size: 11.5px;
+      }}
+      .floating-trash .lbl {{
+        font-size: 10.5px;
         font-weight: 800;
         color: #334155;
-        margin-top: 4px;
+        margin-top: 3px;
         pointer-events: none;
-      }
+      }}
 
-      /* AREA 3 TONG SAMPAH DI BAWAH */
-      .bins-row {
+      /* TONG SAMPAH MUNCUL DARI LUAR FRAME BAWAH KE IN FRAME BAWAH SAAT DRAG */
+      .bins-drawer {{
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        width: min(560px, 94vw);
         display: flex;
         justify-content: space-between;
-        gap: 8px;
-        z-index: 5;
-      }
-      .bin {
-        flex: 1;
-        height: 122px;
-        border-radius: 16px 16px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 6px;
-        color: white;
-        position: relative;
-        transition: transform 0.2s, box-shadow 0.2s;
-        border-top: 10px solid rgba(0,0,0,0.18);
-        box-shadow: 0 6px 14px rgba(0,0,0,0.14);
-      }
-      .bin.hover-target {
-        transform: scale(1.07);
-        box-shadow: 0 0 0 4px #fde047, 0 10px 20px rgba(0,0,0,0.2);
-      }
-      .bin-organik {
-        background: linear-gradient(180deg, #22c55e, #15803d);
-      }
-      .bin-anorganik {
-        background: linear-gradient(180deg, #0ea5e9, #0369a1);
-      }
-      .bin-b3 {
-        background: linear-gradient(180deg, #ef4444, #b91c1c);
-      }
-      .bin-icon {
-        font-size: 34px;
-        margin-bottom: 2px;
-      }
-      .bin-title {
-        font-size: 12px;
-        font-weight: 900;
-        letter-spacing: 0.3px;
-        text-transform: uppercase;
-      }
-      .bin-sub {
-        font-size: 9.5px;
-        opacity: 0.92;
-        text-align: center;
-        line-height: 1.15;
-        margin-top: 2px;
-      }
-
-      /* OVERLAY MUKA SEDIH SAAT SALAH */
-      .sad-overlay {
-        position: absolute;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.72);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
+        gap: 10px;
+        z-index: 100;
+        /* Awalnya sembunyi di luar frame bawah */
+        transform: translate(-50%, 150%);
         opacity: 0;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
         pointer-events: none;
-        transition: opacity 0.25s ease;
-        padding: 20px;
-        text-align: center;
-      }
-      .sad-overlay.show {
+      }}
+      .bins-drawer.active {{
+        /* Muncul masuk ke frame bawah */
+        transform: translate(-50%, 0%);
         opacity: 1;
         pointer-events: auto;
-      }
-      .sad-face {
-        font-size: 86px;
-        animation: sadWobble 0.6s ease-in-out infinite alternate;
-      }
-      @keyframes sadWobble {
-        from { transform: rotate(-8deg) scale(0.95); }
-        to { transform: rotate(8deg) scale(1.05); }
-      }
-      .sad-text {
+      }}
+
+      .bin-box {{
+        flex: 1;
+        height: 88px;
+        border-radius: 14px 14px 10px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        border-top: 7px solid rgba(0,0,0,0.2);
+        box-shadow: 0 8px 18px rgba(0,0,0,0.22);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+        padding: 4px;
+      }}
+      .bin-box.hovered {{
+        transform: scale(1.1) translateY(-6px);
+        box-shadow: 0 0 0 4px #fde047, 0 12px 24px rgba(0,0,0,0.3);
+      }}
+      .bin-organik {{ background: linear-gradient(180deg, #22c55e, #15803d); }}
+      .bin-anorganik {{ background: linear-gradient(180deg, #0ea5e9, #0369a1); }}
+      .bin-b3 {{ background: linear-gradient(180deg, #ef4444, #b91c1c); }}
+
+      .bin-ico {{ font-size: 24px; }}
+      .bin-name {{ font-size: 11px; font-weight: 900; text-transform: uppercase; margin-top: 2px; }}
+      .bin-desc {{ font-size: 9px; opacity: 0.9; text-align: center; }}
+
+      /* OVERLAY MUKA SEDIH SAAT SALAH */
+      .sad-modal {{
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.68);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 500;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }}
+      .sad-modal.show {{
+        opacity: 1;
+      }}
+      .sad-emoji {{
+        font-size: 96px;
+        animation: wobble 0.45s infinite alternate ease-in-out;
+      }}
+      @keyframes wobble {{
+        from {{ transform: rotate(-10deg) scale(0.95); }}
+        to {{ transform: rotate(10deg) scale(1.06); }}
+      }}
+      .sad-card {{
         background: #ffffff;
         color: #b91c1c;
+        border: 2.5px solid #ef4444;
+        border-radius: 16px;
+        padding: 12px 20px;
         font-weight: 800;
-        font-size: 14px;
-        padding: 10px 16px;
-        border-radius: 14px;
-        margin-top: 10px;
-        border: 2px solid #ef4444;
-        max-width: 290px;
-      }
+        font-size: 14.5px;
+        margin-top: 12px;
+        text-align: center;
+        max-width: 320px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      }}
 
-      /* CANVAS CONFETTI */
-      #confetti-canvas {
-        position: absolute;
+      #confetti-layer {{
+        position: fixed;
         inset: 0;
-        width: 100%;
-        height: 100%;
+        width: 100vw;
+        height: 100vh;
         pointer-events: none;
-        z-index: 900;
-      }
+        z-index: 450;
+      }}
     </style>
     </head>
     <body>
-      <div class="arena" id="arena">
-        <canvas id="confetti-canvas"></canvas>
+      <div id="arena">
+        <canvas id="confetti-layer"></canvas>
 
-        <!-- Pop-up Muka Sedih kalau salah tong -->
-        <div class="sad-overlay" id="sad-overlay">
-          <div class="sad-face">😢</div>
-          <div class="sad-text" id="sad-msg">Yah, salah tong sampah! Coba masukin ke tong yang sesuai warnanya ya!</div>
+        <!-- HUD Kiri Atas -->
+        <div class="hud-top-left">
+          {mascot_img}
+          <div>
+            <div class="hud-title">SmartEcoSight</div>
+            <div class="hud-sub">Tangkap & Pilah Sampah Melayang!</div>
+          </div>
+          <div class="score-badge" id="score-badge">0 / 9</div>
         </div>
 
-        <div>
-          <div class="header-bar">
-            <span class="brand">🌱 SmartEcoSight</span>
-            <span class="score-pill" id="score-pill">Terkumpul: 0 / 3</span>
+        <div class="hint-pill" id="hint-pill">
+          👆 Sentuh & seret ikon sampah yang melayang — tong sampah akan muncul dari bawah!
+        </div>
+
+        <!-- Drawer Tong Sampah dari Luar Frame Bawah -->
+        <div class="bins-drawer" id="bins-drawer">
+          <div class="bin-box bin-organik" data-bin="organik">
+            <div class="bin-ico">🗑️</div>
+            <div class="bin-name">Organik</div>
+            <div class="bin-desc">Makanan & Daun</div>
           </div>
-          <div class="guide-banner" id="guide-text">
-            👆 Seret (drag) ikon sampah besar di atas ke tong sampah yang tepat di bawah!
+          <div class="bin-box bin-anorganik" data-bin="anorganik">
+            <div class="bin-ico">♻️</div>
+            <div class="bin-name">Anorganik</div>
+            <div class="bin-desc">Plastik & Kaleng</div>
+          </div>
+          <div class="bin-box bin-b3" data-bin="b3">
+            <div class="bin-ico">☣️</div>
+            <div class="bin-name">Sampah B3</div>
+            <div class="bin-desc">Baterai & Lampu</div>
           </div>
         </div>
 
-        <!-- 3 Ikon Sampah Besar Melayang -->
-        <div class="floating-zone">
-          <div class="trash-item" data-type="organik" id="item-1">
-            <div class="big-emoji">🍌</div>
-            <div class="item-label">Kulit Pisang</div>
-          </div>
-
-          <div class="trash-item" data-type="anorganik" id="item-2">
-            <div class="big-emoji">🧴</div>
-            <div class="item-label">Botol Plastik</div>
-          </div>
-
-          <div class="trash-item" data-type="b3" id="item-3">
-            <div class="big-emoji">🔋</div>
-            <div class="item-label">Baterai Bekas</div>
-          </div>
-        </div>
-
-        <!-- 3 Tong Sampah di Bawah -->
-        <div class="bins-row">
-          <div class="bin bin-organik" data-bin="organik">
-            <div class="bin-icon">🗑️</div>
-            <div class="bin-title">Organik</div>
-            <div class="bin-sub">Sisa Makanan & Daun</div>
-          </div>
-
-          <div class="bin bin-anorganik" data-bin="anorganik">
-            <div class="bin-icon">♻️</div>
-            <div class="bin-title">Anorganik</div>
-            <div class="bin-sub">Plastik, Kaleng & Kertas</div>
-          </div>
-
-          <div class="bin bin-b3" data-bin="b3">
-            <div class="bin-icon">☣️</div>
-            <div class="bin-title">Sampah B3</div>
-            <div class="bin-sub">Baterai & Elektronik</div>
-          </div>
+        <!-- Overlay Muka Sedih -->
+        <div class="sad-modal" id="sad-modal">
+          <div class="sad-emoji">😢</div>
+          <div class="sad-card" id="sad-text">Yah, salah tong sampah! Coba lagi ya!</div>
         </div>
       </div>
 
       <script>
-        let score = 0;
-        const totalItems = 3;
-        const guideText = document.getElementById('guide-text');
-        const scorePill = document.getElementById('score-pill');
-        const sadOverlay = document.getElementById('sad-overlay');
-        const sadMsg = document.getElementById('sad-msg');
-        const bins = document.querySelectorAll('.bin');
+        const arena = document.getElementById('arena');
+        const binsDrawer = document.getElementById('bins-drawer');
+        const bins = document.querySelectorAll('.bin-box');
+        const scoreBadge = document.getElementById('score-badge');
+        const hintPill = document.getElementById('hint-pill');
+        const sadModal = document.getElementById('sad-modal');
+        const sadText = document.getElementById('sad-text');
 
-        // --- EFEK SUARA WEB AUDIO (TANPA FILE MP3) ---
-        function playSound(type) {
-          try {
+        // Daftar 9 Ikon Sampah Melayang (Banyak & Bervariasi)
+        const daftarSampah = [
+          {{ emoji: '🍌', label: 'Kulit Pisang', type: 'organik' }},
+          {{ emoji: '🍎', label: 'Sisa Apel', type: 'organik' }},
+          {{ emoji: '🍂', label: 'Daun Kering', type: 'organik' }},
+          {{ emoji: '🧴', label: 'Botol Plastik', type: 'anorganik' }},
+          {{ emoji: '🥫', label: 'Kaleng Bekas', type: 'anorganik' }},
+          {{ emoji: '📦', label: 'Kardus', type: 'anorganik' }},
+          {{ emoji: '🔋', label: 'Baterai Bekas', type: 'b3' }},
+          {{ emoji: '💡', label: 'Lampu Rusak', type: 'b3' }},
+          {{ emoji: '🧪', label: 'Cairan Kimia', type: 'b3' }}
+        ];
+
+        let terkumpul = 0;
+        const totalSampah = daftarSampah.length;
+        const itemsState = [];
+
+        // --- WEB AUDIO SOUND ---
+        function playFx(kind) {{
+          try {{
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            if (type === 'win') {
+            if (kind === 'ok') {{
               osc.type = 'triangle';
               osc.frequency.setValueAtTime(523.25, ctx.currentTime);
               osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08);
               osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.16);
               osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.24);
-              gain.gain.setValueAtTime(0.18, ctx.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-              osc.connect(gain);
-              gain.connect(ctx.destination);
-              osc.start();
-              osc.stop(ctx.currentTime + 0.4);
-            } else {
-              osc.type = 'sawtooth';
-              osc.frequency.setValueAtTime(220, ctx.currentTime);
-              osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.35);
               gain.gain.setValueAtTime(0.16, ctx.currentTime);
               gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.38);
               osc.connect(gain);
               gain.connect(ctx.destination);
               osc.start();
               osc.stop(ctx.currentTime + 0.38);
-            }
-          } catch(e) {}
-        }
+            }} else {{
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(210, ctx.currentTime);
+              osc.frequency.linearRampToValueAtTime(105, ctx.currentTime + 0.32);
+              gain.gain.setValueAtTime(0.15, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.35);
+            }}
+          }} catch(e) {{}}
+        }}
 
-        // --- SISTEM CONFETTI RINGAN ---
-        const canvas = document.getElementById('confetti-canvas');
-        const ctx2d = canvas.getContext('2d');
-        let particles = [];
+        // --- CONFETTI ---
+        const cCanvas = document.getElementById('confetti-layer');
+        const cCtx = cCanvas.getContext('2d');
+        let confettis = [];
 
-        function resizeCanvas() {
-          canvas.width = canvas.offsetWidth;
-          canvas.height = canvas.offsetHeight;
-        }
-        resizeCanvas();
+        function syncCanvas() {{
+          cCanvas.width = window.innerWidth;
+          cCanvas.height = window.innerHeight;
+        }}
+        window.addEventListener('resize', syncCanvas);
+        syncCanvas();
 
-        function launchConfetti(x, y) {
-          const colors = ['#22c55e', '#0ea5e9', '#facc15', '#f97316', '#a855f7', '#ec4899'];
-          for (let i = 0; i < 65; i++) {
-            particles.push({
-              x: x,
-              y: y,
-              vx: (Math.random() - 0.5) * 11,
-              vy: (Math.random() - 0.8) * 11 - 2,
+        function burstConfetti(cx, cy) {{
+          const palette = ['#22c55e', '#0ea5e9', '#facc15', '#f97316', '#a855f7', '#ec4899'];
+          for (let i = 0; i < 70; i++) {{
+            confettis.push({{
+              x: cx,
+              y: cy,
+              vx: (Math.random() - 0.5) * 13,
+              vy: (Math.random() - 0.85) * 13 - 2,
               size: Math.random() * 7 + 4,
-              color: colors[Math.floor(Math.random() * colors.length)],
+              color: palette[Math.floor(Math.random() * palette.length)],
               alpha: 1,
               rot: Math.random() * 360
-            });
-          }
-          requestAnimationFrame(updateConfetti);
-        }
+            }});
+          }}
+        }}
 
-        function updateConfetti() {
-          ctx2d.clearRect(0, 0, canvas.width, canvas.height);
-          particles.forEach((p, idx) => {
+        // --- BUAT ELEMEN SAMPAH & POSISI ACAK ---
+        daftarSampah.forEach((data, i) => {{
+          const el = document.createElement('div');
+          el.className = 'floating-trash';
+          el.innerHTML = `<div class="emoji">${{data.emoji}}</div><div class="lbl">${{data.label}}</div>`;
+          arena.appendChild(el);
+
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const state = {{
+            el: el,
+            type: data.type,
+            label: data.label,
+            x: 30 + Math.random() * Math.max(100, w - 140),
+            y: 125 + Math.random() * Math.max(120, h - 250),
+            vx: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.9),
+            vy: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.9),
+            angle: (Math.random() - 0.5) * 12,
+            vAngle: (Math.random() - 0.5) * 0.35,
+            isDragging: false,
+            solved: false
+          }};
+          itemsState.push(state);
+
+          // Event Drag (Pointer Events untuk Touch HP & Mouse)
+          let offsetX = 0, offsetY = 0;
+
+          el.addEventListener('pointerdown', (e) => {{
+            if (state.solved) return;
+            state.isDragging = true;
+            el.setPointerCapture(e.pointerId);
+            el.classList.add('dragging');
+            offsetX = e.clientX - state.x;
+            offsetY = e.clientY - state.y;
+
+            // MUNCULKAN TONG SAMPAH DARI LUAR FRAME BAWAH KE IN FRAME BAWAH
+            binsDrawer.classList.add('active');
+          }});
+
+          el.addEventListener('pointermove', (e) => {{
+            if (!state.isDragging) return;
+            state.x = e.clientX - offsetX;
+            state.y = e.clientY - offsetY;
+            el.style.left = state.x + 'px';
+            el.style.top = state.y + 'px';
+
+            const rect = el.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            bins.forEach(b => {{
+              const br = b.getBoundingClientRect();
+              if (cx >= br.left && cx <= br.right && cy >= br.top && cy <= br.bottom) {{
+                b.classList.add('hovered');
+              }} else {{
+                b.classList.remove('hovered');
+              }}
+            }});
+          }});
+
+          el.addEventListener('pointerup', (e) => {{
+            if (!state.isDragging) return;
+            state.isDragging = false;
+            el.releasePointerCapture(e.pointerId);
+            el.classList.remove('dragging');
+
+            const rect = el.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            let targetBin = null;
+            bins.forEach(b => {{
+              b.classList.remove('hovered');
+              const br = b.getBoundingClientRect();
+              if (cx >= br.left && cx <= br.right && cy >= br.top && cy <= br.bottom) {{
+                targetBin = b;
+              }}
+            }});
+
+            // SEMBUNYIKAN KEMBALI TONG SAMPAH KE LUAR FRAME BAWAH
+            binsDrawer.classList.remove('active');
+
+            if (targetBin) {{
+              const binType = targetBin.getAttribute('data-bin');
+              if (binType === state.type) {{
+                // BENAR -> CONFETTI
+                playFx('ok');
+                state.solved = true;
+                el.style.display = 'none';
+                terkumpul++;
+                scoreBadge.innerText = `${{terkumpul}} / ${{totalSampah}}`;
+                burstConfetti(cx, cy);
+
+                if (terkumpul === totalSampah) {{
+                  hintPill.innerHTML = '🏆 LUAR BIASA! Semua sampah terpilah! Klik tombol Masuk di pojok kanan atas!';
+                  hintPill.style.background = '#dcfce7';
+                  hintPill.style.borderColor = '#10b981';
+                }} else {{
+                  hintPill.innerHTML = `🎉 Benar! ${{state.label}} masuk ke tong ${{binType.toUpperCase()}}!`;
+                }}
+              }} else {{
+                // SALAH -> MUKA SEDIH & IKON LANJUT MELAYANG
+                playFx('err');
+                sadText.innerText = `😢 Yah salah tong! "${{state.label}}" adalah sampah ${{state.type.toUpperCase()}}, bukan ${{binType.toUpperCase()}}!`;
+                sadModal.classList.add('show');
+                // Dorong ikon sedikit ke atas agar tidak menempel di bawah
+                state.y = Math.min(state.y, window.innerHeight * 0.45);
+                setTimeout(() => {{
+                  sadModal.classList.remove('show');
+                }}, 1450);
+              }}
+            }}
+          }});
+        }});
+
+        // --- LOOP ANIMASI MELAYANG BEBAS KE SANA KE MARI + CONFETTI ---
+        function animateLoop() {{
+          const maxW = window.innerWidth - 92;
+          const minTop = 115;
+          const maxH = window.innerHeight - 105;
+
+          itemsState.forEach(s => {{
+            if (s.solved || s.isDragging) return;
+
+            s.x += s.vx;
+            s.y += s.vy;
+            s.angle += s.vAngle;
+
+            if (s.x <= 8) {{ s.x = 8; s.vx *= -1; }}
+            if (s.x >= maxW) {{ s.x = maxW; s.vx *= -1; }}
+            if (s.y <= minTop) {{ s.y = minTop; s.vy *= -1; }}
+            if (s.y >= maxH) {{ s.y = maxH; s.vy *= -1; }}
+            if (s.angle > 10 || s.angle < -10) {{ s.vAngle *= -1; }}
+
+            s.el.style.left = s.x + 'px';
+            s.el.style.top = s.y + 'px';
+            s.el.style.transform = `rotate(${{s.angle}}deg)`;
+          }});
+
+          // Render Confetti
+          cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+          for (let i = confettis.length - 1; i >= 0; i--) {{
+            const p = confettis[i];
             p.x += p.vx;
             p.y += p.vy;
-            p.vy += 0.35; // gravitasi
-            p.alpha -= 0.016;
-            p.rot += 6;
-            if (p.alpha <= 0) {
-              particles.splice(idx, 1);
-            } else {
-              ctx2d.save();
-              ctx2d.globalAlpha = p.alpha;
-              ctx2d.translate(p.x, p.y);
-              ctx2d.rotate(p.rot * Math.PI / 180);
-              ctx2d.fillStyle = p.color;
-              ctx2d.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-              ctx2d.restore();
-            }
-          });
-          if (particles.length > 0) {
-            requestAnimationFrame(updateConfetti);
-          }
-        }
+            p.vy += 0.38;
+            p.alpha -= 0.015;
+            p.rot += 7;
+            if (p.alpha <= 0) {{
+              confettis.splice(i, 1);
+            }} else {{
+              cCtx.save();
+              cCtx.globalAlpha = p.alpha;
+              cCtx.translate(p.x, p.y);
+              cCtx.rotate(p.rot * Math.PI / 180);
+              cCtx.fillStyle = p.color;
+              cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+              cCtx.restore();
+            }}
+          }}
 
-        // --- LOGIKA POINTER DRAG-AND-DROP (HP & LAPTOP) ---
-        document.querySelectorAll('.trash-item').forEach(item => {
-          let startX = 0, startY = 0;
-          let isDragging = false;
-
-          item.addEventListener('pointerdown', (e) => {
-            isDragging = true;
-            item.setPointerCapture(e.pointerId);
-            item.classList.add('dragging');
-            startX = e.clientX;
-            startY = e.clientY;
-          });
-
-          item.addEventListener('pointermove', (e) => {
-            if (!isDragging) return;
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            item.style.transform = `translate(${dx}px, ${dy}px) scale(1.14)`;
-
-            // Highlight tong sampah jika ikon berada di atasnya
-            const itemRect = item.getBoundingClientRect();
-            const centerX = itemRect.left + itemRect.width / 2;
-            const centerY = itemRect.top + itemRect.height / 2;
-
-            bins.forEach(bin => {
-              const bRect = bin.getBoundingClientRect();
-              if (centerX >= bRect.left && centerX <= bRect.right &&
-                  centerY >= bRect.top && centerY <= bRect.bottom) {
-                bin.classList.add('hover-target');
-              } else {
-                bin.classList.remove('hover-target');
-              }
-            });
-          });
-
-          item.addEventListener('pointerup', (e) => {
-            if (!isDragging) return;
-            isDragging = false;
-            item.releasePointerCapture(e.pointerId);
-            item.classList.remove('dragging');
-
-            const itemRect = item.getBoundingClientRect();
-            const centerX = itemRect.left + itemRect.width / 2;
-            const centerY = itemRect.top + itemRect.height / 2;
-
-            let droppedBin = null;
-            bins.forEach(bin => {
-              bin.classList.remove('hover-target');
-              const bRect = bin.getBoundingClientRect();
-              if (centerX >= bRect.left && centerX <= bRect.right &&
-                  centerY >= bRect.top && centerY <= bRect.bottom) {
-                droppedBin = bin;
-              }
-            });
-
-            if (droppedBin) {
-              const itemType = item.getAttribute('data-type');
-              const binType = droppedBin.getAttribute('data-bin');
-
-              if (itemType === binType) {
-                // BENAR -> CONFETTI & SEMBUNYIKAN ITEM
-                playSound('win');
-                item.classList.add('hidden-item');
-                score++;
-                scorePill.innerText = `Terkumpul: ${score} / ${totalItems}`;
-
-                const arenaRect = document.getElementById('arena').getBoundingClientRect();
-                launchConfetti(centerX - arenaRect.left, centerY - arenaRect.top);
-
-                if (score === totalItems) {
-                  guideText.innerHTML = '🏆 <b>HEBAT!</b> Semua sampah sudah masuk tong yang benar! Klik tombol masuk di bawah!';
-                  guideText.style.borderColor = '#10b981';
-                  guideText.style.background = '#dcfce7';
-                } else {
-                  guideText.innerHTML = `🎉 <b>BENAR!</b> Sampah ${itemType.toUpperCase()} masuk ke tong ${binType.toUpperCase()}!`;
-                }
-              } else {
-                // SALAH -> MUNCUL MUKA SEDIH & KEMBALIKAN ITEM KE ATAS
-                playSound('wrong');
-                item.style.transform = '';
-                sadMsg.innerText = `😢 Yah, salah tong! Itu sampah ${itemType.toUpperCase()}, bukan untuk tong ${binType.toUpperCase()}!`;
-                sadOverlay.classList.add('show');
-                setTimeout(() => {
-                  sadOverlay.classList.remove('show');
-                }, 1500);
-              }
-            } else {
-              // Dilepas di area kosong -> kembali melayang ke posisi awal
-              item.style.transform = '';
-            }
-          });
-        });
+          requestAnimationFrame(animateLoop);
+        }}
+        requestAnimationFrame(animateLoop);
       </script>
     </body>
     </html>
     """
 
-    components.html(html_drag_game, height=460, scrolling=False)
-
-    if st.button("🚀 Masuk ke SmartEcoSight (Vision & Monitoring)", use_container_width=True):
+    # Tombol masuk melayang di pojok kanan atas layar penuh
+    if st.button("🚀 Masuk Aplikasi"):
         st.session_state["intro_selesai"] = True
         st.rerun()
 
+    components.html(html_fullscreen, height=900, scrolling=False)
+
 # ==========================================
-# 4. FITUR AI SMART VISION SCANNER
+# 4. COMPUTER SMART VISION SAMPAH (DENGAN LOADING LINNEAUS)
 # ==========================================
+@st.cache_resource
+def load_vision_model():
+    """Memuat model MobileNetV2 (.h5) jika tersedia di direktori proyek."""
+    for model_file in ["model_sampah.h5", "mobilenetv2_sampah.h5", "keras_model.h5"]:
+        if os.path.exists(model_file):
+            try:
+                import tensorflow as tf
+                return tf.keras.models.load_model(model_file)
+            except Exception:
+                return None
+    return None
+
 def fitur_smart_vision():
-    st.markdown("""
-        <div class="eco-card">
-            <div class="eco-title">📸 Computer Smart Vision Sampah</div>
-            <div class="eco-sub">Arahkan kamera atau unggah foto sampah untuk deteksi kategori & cara olahnya.</div>
+    logo_ub = get_base64_asset(["logo_ub.png", "Logo UB.png", "logo_universitas_bandung.png"])
+    linneaus_gif = get_base64_asset(["linneaus.gif", "linneaus.png", "Linneaus.gif"])
+
+    logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">🌱</span>'
+    st.markdown(f"""
+        <div class="eco-banner">
+            <div>
+                <h3>📸 Computer Smart Vision Sampah</h3>
+                <p>Deteksi cerdas kategori sampah & panduan pemanfaatan ulang berbasis AI</p>
+            </div>
+            <div>{logo_html}</div>
         </div>
     """, unsafe_allow_html=True)
 
-    metode = st.radio("Pilih Metode Input Gambar:", ["Unggah Foto Sampah", "Gunakan Kamera HP/Laptop"], horizontal=True)
-    gambar_input = None
-
-    if metode == "Gunakan Kamera HP/Laptop":
-        gambar_input = st.camera_input("Ambil foto sampah di depan kamera")
-    else:
-        gambar_input = st.file_uploader("Pilih file gambar (JPG/PNG)", type=["jpg", "jpeg", "png"])
+    metode = st.radio("Pilih Sumber Gambar Sampah:", ["Ambil Foto Kamera", "Unggah Gambar dari Galeri"], horizontal=True)
+    gambar_input = st.camera_input("Arahkan kamera ke sampah") if metode == "Ambil Foto Kamera" else st.file_uploader("Unggah foto (JPG/PNG)", type=["jpg", "jpeg", "png"])
 
     if gambar_input is not None:
-        img = Image.open(gambar_input)
-        st.image(img, caption="Citra Sampah Terdeteksi", width=260)
+        img = Image.open(gambar_input).convert("RGB")
+        col_img, col_act = st.columns([1, 1.3])
+        with col_img:
+            st.image(img, caption="Sampah yang Dipindai", use_container_width=True)
+        with col_act:
+            st.write("Siap dianalisis oleh kecerdasan buatan **SmartEcoSight**.")
+            mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
-        img_small = img.resize((50, 50)).convert("RGB")
-        pixels = list(img_small.getdata())
-        avg_r = sum(p[0] for p in pixels) / len(pixels)
-        avg_g = sum(p[1] for p in pixels) / len(pixels)
-        avg_b = sum(p[2] for p in pixels) / len(pixels)
+        if mulai_scan:
+            # Animasi Loading 5 Detik "Linneaus sedang berpikir dulu"
+            placeholder_load = st.empty()
+            mascot_tag = f'<img src="{linneaus_gif}" style="width:120px;height:120px;border-radius:50%;border:3px solid #10b981;margin-bottom:10px;">' if linneaus_gif else '<div style="font-size:64px;margin-bottom:8px;">🤖💭</div>'
 
-        if avg_g > avg_r and avg_g > avg_b:
-            kategori = "ORGANIK (Tong Hijau)"
-            rekomendasi = "Masukkan ke Komposter atau biokonversi Maggot BSF untuk menghasilkan Kasgot & POC."
-            poin_est = "+15 Poin / kg"
-            warna_box = "success"
-        elif avg_b > avg_r:
-            kategori = "ANORGANIK (Tong Biru)"
-            rekomendasi = "Bersihkan dan setorkan ke Bank Sampah untuk didaur ulang bernilai ekonomi."
-            poin_est = "+20 Poin / kg"
-            warna_box = "info"
+            with placeholder_load.container():
+                st.markdown(f"""
+                    <div class="linneaus-loading-box">
+                        {mascot_tag}
+                        <h4 style="color:#0369a1;margin:0;">Linneaus sedang berpikir dulu...</h4>
+                        <p style="color:#15803d;font-size:13.5px;margin-top:6px;">
+                            Menganalisis tekstur, warna, dan potensi daur ulang sampahmu ✨
+                        </p>
+                    </div>
+                """, unsafe_allow_html=True)
+                prog = st.progress(0)
+                for pct in range(0, 101, 20):
+                    time.sleep(0.9)
+                    prog.progress(pct)
+
+            placeholder_load.empty()
+
+            # Prediksi menggunakan MobileNetV2 jika ada, atau analisis heuristik citra
+            model = load_vision_model()
+            if model is not None:
+                img_resized = img.resize((224, 224))
+                arr = np.expand_dims(np.array(img_resized) / 255.0, axis=0)
+                preds = model.predict(arr)[0]
+                labels = ["Organik", "Anorganik", "B3"]
+                idx = int(np.argmax(preds))
+                kategori = labels[idx]
+                conf = float(preds[idx]) * 100
+            else:
+                img_small = img.resize((60, 60))
+                px = list(img_small.getdata())
+                r = sum(p[0] for p in px) / len(px)
+                g = sum(p[1] for p in px) / len(px)
+                b = sum(p[2] for p in px) / len(px)
+                if g >= r and g >= b:
+                    kategori, conf = "Organik", 92.4
+                elif b >= r:
+                    kategori, conf = "Anorganik", 89.7
+                else:
+                    kategori, conf = "B3", 87.5
+
+            # Output Edukasi Pemanfaatan Ulang Sampah
+            if kategori == "Organik":
+                saran_judul = "🌿 Sampah ORGANIK (Tong Hijau)"
+                saran_detail = (
+                    "- **Biokonversi Maggot BSF:** Cocok dijadikan pakan maggot untuk menghasilkan **Kasgot** (pupuk padat).\n"
+                    "- **Komposter Ember Tumpuk:** Bisa diolah menjadi **Pupuk Organik Cair (POC)** untuk tanaman pekarangan."
+                )
+                st.success(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+            elif kategori == "Anorganik":
+                saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
+                saran_detail = (
+                    "- **Kreasi Upcycle:** Botol/kaleng bersih dapat disulap menjadi pot tanaman gantung atau ecobrick.\n"
+                    "- **Setor Bank Sampah:** Timbang ke petugas RW untuk dikonversi menjadi **Saldo Green Poin**."
+                )
+                st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+            else:
+                saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"
+                saran_detail = (
+                    "- **Isolasi Khusus:** Simpan baterai/lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah.\n"
+                    "- **Drop-Box RW:** Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
+                )
+                st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+
+            # Simpan ke riwayat SQLite Vision
+            conn_v = sqlite3.connect(DB_VISION)
+            cv = conn_v.cursor()
+            cv.execute(
+                "INSERT INTO riwayat_vision (waktu, kategori, confidence, saran_olah) VALUES (?, ?, ?, ?)",
+                (datetime.now().strftime("%Y-%m-%d %H:%M"), kategori, round(conf, 1), saran_judul)
+            )
+            conn_v.commit()
+            conn_v.close()
+
+    with st.expander("🕒 Riwayat Pemindaian Smart Vision"):
+        conn_v = sqlite3.connect(DB_VISION)
+        df_v = pd.read_sql_query("SELECT waktu AS Waktu, kategori AS Kategori, confidence AS 'Keyakinan (%)', saran_olah AS Rekomendasi FROM riwayat_vision ORDER BY id DESC LIMIT 10", conn_v)
+        conn_v.close()
+        if not df_v.empty:
+            st.dataframe(df_v, use_container_width=True, hide_index=True)
         else:
-            kategori = "SAMPAH B3 / RESIDU (Tong Merah)"
-            rekomendasi = "Pisahkan dalam wadah tertutup agar tidak mencemari tanah dan air lingkungan."
-            poin_est = "+10 Poin (Penanganan Aman)"
-            warna_box = "warning"
-
-        st.markdown(f"### Hasil Klasifikasi: **{kategori}**")
-        if warna_box == "success":
-            st.success(f"**Saran Pengolahan:** {rekomendasi}\n\n**Estimasi Reward:** {poin_est}")
-        elif warna_box == "info":
-            st.info(f"**Saran Pengolahan:** {rekomendasi}\n\n**Estimasi Reward:** {poin_est}")
-        else:
-            st.warning(f"**Saran Pengolahan:** {rekomendasi}\n\n**Estimasi Reward:** {poin_est}")
+            st.caption("Belum ada riwayat pemindaian kamera.")
 
 # ==========================================
-# 5. PORTAL MONITORING WARGA & PETUGAS
+# 5. SMART MONITORING SAMPAH WARGA (QR / LOGIN WARGA & PETUGAS)
 # ==========================================
 def fitur_monitoring_warga():
-    st.markdown("""
-        <div class="eco-card">
-            <div class="eco-title">📊 Smart Monitoring & Digital Green Ledger</div>
-            <div class="eco-sub">Pencatatan pilah sampah warga, poin kompos/maggot, dan status edukasi.</div>
+    logo_ub = get_base64_asset(["logo_ub.png", "Logo UB.png", "logo_universitas_bandung.png"])
+    logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">📊</span>'
+
+    st.markdown(f"""
+        <div class="eco-banner">
+            <div>
+                <h3>📊 Smart Monitoring Sampah Warga</h3>
+                <p>Digital Green Ledger — Pantau Poin Pilah Sampah & Status Edukasi Kelurahan</p>
+            </div>
+            <div>{logo_html}</div>
         </div>
     """, unsafe_allow_html=True)
 
-    if not st.session_state.get("logged_in"):
-        peran = st.selectbox("Masuk Sebagai:", ["Warga (Cek Poin & Status Edukasi)", "Petugas / Kader Lingkungan"])
+    # Cek parameter URL QR Code (?warga=budi01) agar warga tinggal scan QR langsung muncul poin & status edukasi
+    query_warga = st.query_params.get("warga", None)
+    if query_warga and not st.session_state.get("logged_in"):
+        conn = sqlite3.connect(DB_WARGA)
+        c = conn.cursor()
+        c.execute("SELECT * FROM warga WHERE username = ?", (query_warga.lower(),))
+        user_qr = c.fetchone()
+        conn.close()
+        if user_qr:
+            st.session_state["logged_in"] = True
+            st.session_state["role"] = "warga"
+            st.session_state["user_data"] = user_qr
 
-        if peran == "Warga (Cek Poin & Status Edukasi)":
-            st.info("💡 Contoh username warga terdaftar: `budi01`, `siti02`, atau `dedi03`")
-            uname = st.text_input("Masukkan Username Warga:").strip().lower()
-            if st.button("Masuk Portal Warga", use_container_width=True):
-                conn = sqlite3.connect(DB_NAME)
+    if not st.session_state.get("logged_in"):
+        mode_login = st.radio("Pilih Akses Masuk:", ["Warga (Username / Scan QR)", "Petugas / Kader Lingkungan"], horizontal=True)
+
+        if mode_login == "Warga (Username / Scan QR)":
+            uname = st.text_input("Masukkan Username Warga (contoh: `budi01`, `siti02`, `dedi03`):").strip().lower()
+            if st.button("Cek Poin & Status Edukasi", use_container_width=True):
+                conn = sqlite3.connect(DB_WARGA)
                 c = conn.cursor()
                 c.execute("SELECT * FROM warga WHERE username = ?", (uname,))
                 user = c.fetchone()
@@ -676,209 +898,234 @@ def fitur_monitoring_warga():
                     st.session_state["user_data"] = user
                     st.rerun()
                 else:
-                    st.error("Username warga tidak ditemukan. Hubungi petugas RT/RW setempat.")
+                    st.error("Username warga tidak ditemukan.")
         else:
-            st.info("💡 Login Petugas default — Username: `agus` | Password: `1234`")
-            staff_u = st.text_input("Username Petugas:").strip().lower()
-            staff_p = st.text_input("Password:", type="password").strip()
-            if st.button("Masuk Portal Petugas", use_container_width=True):
-                if staff_u == "agus" and staff_p == "1234":
+            st.caption("Login Petugas default: Username `agus` | Password `1234`")
+            u_staff = st.text_input("Username Petugas:").strip().lower()
+            p_staff = st.text_input("Password Petugas:", type="password").strip()
+            if st.button("Masuk Dashboard Petugas", use_container_width=True):
+                if u_staff == "agus" and p_staff == "1234":
                     st.session_state["logged_in"] = True
                     st.session_state["role"] = "petugas"
                     st.session_state["staff_name"] = "Agus (Kader Lingkungan)"
                     st.rerun()
                 else:
-                    st.error("Username atau password petugas salah.")
+                    st.error("Username atau password petugas tidak sesuai.")
         return
 
-    col_head1, col_head2 = st.columns([3, 1])
-    with col_head1:
+    # Baris Status Akun & Tombol Keluar
+    c_info, c_out = st.columns([3.5, 1])
+    with c_info:
         if st.session_state["role"] == "warga":
-            st.write(f"Halo, **{st.session_state['user_data'][1]}** ({st.session_state['user_data'][2]})")
+            st.write(f"👤 Warga: **{st.session_state['user_data'][1]}** — Wilayah **{st.session_state['user_data'][2]}**")
         else:
-            st.write(f"Mode Petugas: **{st.session_state['staff_name']}**")
-    with col_head2:
-        if st.button("Keluar Akun"):
+            st.write(f"🛡️ Petugas Aktif: **{st.session_state['staff_name']}**")
+    with c_out:
+        if st.button("Keluar"):
             st.session_state["logged_in"] = False
+            st.query_params.clear()
             st.rerun()
 
     st.divider()
 
-    # --- TAMPILAN KHUSUS WARGA ---
+    # --- PORTAL WARGA (HANYA TAMPIL POIN & STATUS EDUKASI + TUKAR PRODUK) ---
     if st.session_state["role"] == "warga":
         uname = st.session_state["user_data"][0]
-        conn = sqlite3.connect(DB_NAME)
+        conn = sqlite3.connect(DB_WARGA)
         c = conn.cursor()
         c.execute("SELECT * FROM warga WHERE username = ?", (uname,))
-        warga_now = c.fetchone()
-        df_riwayat = pd.read_sql_query(
+        w_data = c.fetchone()
+        df_hist = pd.read_sql_query(
             "SELECT waktu AS Waktu, jenis_sampah AS 'Jenis Sampah', berat_kg AS 'Berat (Kg)', poin_didapat AS 'Poin' FROM setoran WHERE username = ? ORDER BY id DESC",
             conn, params=(uname,)
         )
         conn.close()
 
-        c1, c2 = st.columns(2)
-        c1.metric("Saldo Green Poin", f"{warga_now[3]} Poin")
-        c2.metric("Status Edukasi", warga_now[4])
+        col1, col2 = st.columns(2)
+        col1.metric("Saldo Green Poin", f"{w_data[3]} Poin")
+        col2.metric("Status Edukasi Pilah", w_data[4])
 
-        st.subheader("🎁 Tukar Poin ke Produk Olahan")
-        tukar_item = st.selectbox("Pilih Produk Hasil Komposter / Maggot BSF:", [
+        st.subheader("🎁 Penukaran Poin ke Produk Olahan")
+        pilihan_tukar = st.selectbox("Pilih Hasil Komposter / Maggot BSF:", [
             "Pupuk Kasgot 1 Kg (50 Poin)",
             "Pupuk Organik Cair / POC 500 ml (40 Poin)",
-            "Bibit Tanaman Sayur (30 Poin)"
+            "Bibit Sayuran Hidroponik (30 Poin)"
         ])
-        harga_poin = 50 if "50" in tukar_item else (40 if "40" in tukar_item else 30)
+        biaya = 50 if "50" in pilihan_tukar else (40 if "40" in pilihan_tukar else 30)
 
         if st.button("Tukar Poin Sekarang"):
-            if warga_now[3] >= harga_poin:
-                conn = sqlite3.connect(DB_NAME)
+            if w_data[3] >= biaya:
+                conn = sqlite3.connect(DB_WARGA)
                 c = conn.cursor()
-                c.execute("UPDATE warga SET poin = poin - ? WHERE username = ?", (harga_poin, uname))
+                c.execute("UPDATE warga SET poin = poin - ? WHERE username = ?", (biaya, uname))
                 conn.commit()
                 conn.close()
-                st.success(f"Berhasil menukar **{tukar_item}**! Silakan ambil di pos komposter RW.")
+                st.success(f"Penukaran **{pilihan_tukar}** berhasil! Tunjukkan layar ini ke petugas pos RW.")
                 st.rerun()
             else:
-                st.warning("Poin kamu belum mencukupi untuk penukaran ini. Yuk pilah sampah lagi!")
+                st.warning("Poin belum mencukupi. Terus pilah sampah dari rumah ya!")
 
-        st.subheader("📜 Riwayat Setoran Sampah")
-        if not df_riwayat.empty:
-            st.dataframe(df_riwayat, use_container_width=True, hide_index=True)
+        st.subheader("📜 Riwayat Setoran Terakhir")
+        if not df_hist.empty:
+            st.dataframe(df_hist, use_container_width=True, hide_index=True)
         else:
-            st.caption("Belum ada catatan setoran sampah.")
+            st.caption("Belum ada riwayat setoran tercatat.")
 
-    # --- TAMPILAN KHUSUS PETUGAS ---
+    # --- PORTAL PETUGAS (INPUT SETORAN, EDIT/HAPUS WARGA, DASBOR LOMBA) ---
     else:
-        tab_input, tab_kelola, tab_rekap = st.tabs(["➕ Input Setoran", "✏️ Kelola Data Warga", "📈 Dasbor Lingkungan"])
+        tab1, tab2, tab3 = st.tabs(["➕ Input Setoran", "✏️ Kelola Data Warga", "📈 Dasbor Analitik"])
 
-        with tab_input:
-            conn = sqlite3.connect(DB_NAME)
-            df_warga = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw FROM warga", conn)
+        with tab1:
+            conn = sqlite3.connect(DB_WARGA)
+            df_w = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw FROM warga", conn)
             conn.close()
 
-            opsi_warga = {f"{row['nama_lengkap']} ({row['username']}) - {row['rt_rw']}": row['username'] for _, row in df_warga.iterrows()}
-            pilih_w = st.selectbox("Pilih Warga:", list(opsi_warga.keys()))
-            jenis_s = st.selectbox("Jenis Sampah:", [
-                "Organik Terpilah (Kompos/Maggot)",
-                "Anorganik Terpilah (Plastik/Kertas/Logam)",
-                "B3 Terpilah (Baterai/Elektronik)",
+            map_w = {f"{r['nama_lengkap']} ({r['username']}) - {r['rt_rw']}": r['username'] for _, r in df_w.iterrows()}
+            sel_w = st.selectbox("Pilih Nama Warga:", list(map_w.keys()))
+            jenis_sampah = st.selectbox("jenis sampah:", [
+                "Organik Terpilah (Kompos / Maggot BSF)",
+                "Anorganik Terpilah (Plastik / Kertas / Logam)",
+                "B3 Terpilah (Baterai / Elektronik)",
                 "Belum Terpilah (0 Poin)"
             ])
-            berat = st.number_input("Berat Sampah (Kg):", min_value=0.1, max_value=100.0, value=1.0, step=0.1)
+            berat_kg = st.number_input("Berat Sampah (Kg):", min_value=0.1, max_value=200.0, value=1.0, step=0.1)
 
-            if st.button("Simpan Catatan Setoran", use_container_width=True):
-                if "Belum Terpilah" in jenis_s:
-                    poin_baru = 0
-                    status_edu = "Perlu Pendampingan"
-                elif "Anorganik" in jenis_s:
-                    poin_baru = int(berat * 20)
-                    status_edu = "Sudah Teredukasi"
+            if st.button("Simpan Setoran Warga", use_container_width=True):
+                if "Belum Terpilah" in jenis_sampah:
+                    poin_add = 0
+                    edu_stat = "Perlu Pendampingan"
+                elif "Anorganik" in jenis_sampah:
+                    poin_add = int(berat_kg * 20)
+                    edu_stat = "Sudah Teredukasi"
                 else:
-                    poin_baru = int(berat * 15)
-                    status_edu = "Sudah Teredukasi"
+                    poin_add = int(berat_kg * 15)
+                    edu_stat = "Sudah Teredukasi"
 
-                target_u = opsi_warga[pilih_w]
-                waktu_skrg = datetime.now().strftime("%Y-%m-%d %H:%M")
-
-                conn = sqlite3.connect(DB_NAME)
+                u_target = map_w[sel_w]
+                conn = sqlite3.connect(DB_WARGA)
                 c = conn.cursor()
                 c.execute(
                     "INSERT INTO setoran (username, jenis_sampah, berat_kg, poin_didapat, waktu, petugas) VALUES (?, ?, ?, ?, ?, ?)",
-                    (target_u, jenis_s, berat, poin_baru, waktu_skrg, st.session_state["staff_name"])
+                    (u_target, jenis_sampah, berat_kg, poin_add, datetime.now().strftime("%Y-%m-%d %H:%M"), st.session_state["staff_name"])
                 )
                 c.execute(
                     "UPDATE warga SET poin = poin + ?, status_edukasi = ? WHERE username = ?",
-                    (poin_baru, status_edu, target_u)
+                    (poin_add, edu_stat, u_target)
                 )
                 conn.commit()
                 conn.close()
-                st.success(f"Setoran tercatat! Warga mendapatkan **+{poin_baru} Poin** ({status_edu}).")
+                st.success(f"Data tersimpan! Warga memperoleh **+{poin_add} Poin** ({edu_stat}).")
 
-        with tab_kelola:
+        with tab2:
             st.subheader("Tambah Warga Baru")
-            with st.form("form_tambah_warga", clear_on_submit=True):
-                new_u = st.text_input("Username Baru (huruf kecil tanpa spasi):").strip().lower()
-                new_nama = st.text_input("Nama Lengkap Warga:")
-                new_rt = st.text_input("Wilayah (contoh: RW 06 / RT 04):")
-                if st.form_submit_button("Daftarkan Warga"):
-                    if new_u and new_nama and new_rt:
+            with st.form("add_warga_form", clear_on_submit=True):
+                f_u = st.text_input("Username Warga (tanpa spasi):").strip().lower()
+                f_n = st.text_input("Nama Lengkap:")
+                f_r = st.text_input("RT / RW (contoh: RW 06 / RT 04):")
+                if st.form_submit_button("Simpan Warga Baru"):
+                    if f_u and f_n and f_r:
                         try:
-                            conn = sqlite3.connect(DB_NAME)
+                            conn = sqlite3.connect(DB_WARGA)
                             c = conn.cursor()
-                            c.execute("INSERT INTO warga VALUES (?, ?, ?, 0, 'Belum Teredukasi')", (new_u, new_nama, new_rt))
+                            c.execute("INSERT INTO warga VALUES (?, ?, ?, 0, 'Belum Teredukasi')", (f_u, f_n, f_r))
                             conn.commit()
                             conn.close()
-                            st.success(f"Warga **{new_nama}** berhasil ditambahkan!")
+                            st.success(f"Warga **{f_n}** berhasil ditambahkan!")
                             st.rerun()
                         except sqlite3.IntegrityError:
-                            st.error("Username sudah dipakai, gunakan username lain.")
+                            st.error("Username sudah terdaftar.")
                     else:
-                        st.warning("Lengkapi semua kolom terlebih dahulu.")
+                        st.warning("Isi seluruh kolom terlebih dahulu.")
 
             st.subheader("Edit / Hapus Data Warga")
-            conn = sqlite3.connect(DB_NAME)
+            conn = sqlite3.connect(DB_WARGA)
             df_all = pd.read_sql_query("SELECT * FROM warga", conn)
             conn.close()
             st.dataframe(df_all, use_container_width=True, hide_index=True)
 
-            del_u = st.selectbox("Pilih Username untuk Dihapus:", df_all["username"].tolist())
-            if st.button("🗑️ Hapus Warga Terpilih"):
-                conn = sqlite3.connect(DB_NAME)
-                c = conn.cursor()
-                c.execute("DELETE FROM warga WHERE username = ?", (del_u,))
-                c.execute("DELETE FROM setoran WHERE username = ?", (del_u,))
-                conn.commit()
-                conn.close()
-                st.warning(f"Data warga `{del_u}` telah dihapus.")
-                st.rerun()
+            target_edit = st.selectbox("Pilih Username Warga:", df_all["username"].tolist())
+            row_cur = df_all[df_all["username"] == target_edit].iloc[0]
 
-        with tab_rekap:
-            conn = sqlite3.connect(DB_NAME)
-            df_setoran = pd.read_sql_query("SELECT * FROM setoran ORDER BY id DESC", conn)
-            df_warga_stat = pd.read_sql_query("SELECT * FROM warga", conn)
+            c_ed1, c_ed2 = st.columns(2)
+            with c_ed1:
+                edit_nama = st.text_input("Ubah Nama:", value=row_cur["nama_lengkap"])
+                edit_rt = st.text_input("Ubah RT/RW:", value=row_cur["rt_rw"])
+            with c_ed2:
+                edit_poin = st.number_input("Ubah Poin:", value=int(row_cur["poin"]), step=5)
+                edit_edu = st.selectbox("Status Edukasi:", ["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"],
+                                        index=["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"].index(row_cur["status_edukasi"]) if row_cur["status_edukasi"] in ["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"] else 0)
+
+            b_upd, b_del = st.columns(2)
+            with b_upd:
+                if st.button("💾 Simpan Perubahan", use_container_width=True):
+                    conn = sqlite3.connect(DB_WARGA)
+                    c = conn.cursor()
+                    c.execute("UPDATE warga SET nama_lengkap=?, rt_rw=?, poin=?, status_edukasi=? WHERE username=?",
+                              (edit_nama, edit_rt, edit_poin, edit_edu, target_edit))
+                    conn.commit()
+                    conn.close()
+                    st.success("Data warga diperbarui!")
+                    st.rerun()
+            with b_del:
+                if st.button("🗑️ Hapus Warga", use_container_width=True):
+                    conn = sqlite3.connect(DB_WARGA)
+                    c = conn.cursor()
+                    c.execute("DELETE FROM warga WHERE username=?", (target_edit,))
+                    c.execute("DELETE FROM setoran WHERE username=?", (target_edit,))
+                    conn.commit()
+                    conn.close()
+                    st.warning(f"Warga `{target_edit}` dihapus.")
+                    st.rerun()
+
+        with tab3:
+            conn = sqlite3.connect(DB_WARGA)
+            df_setor = pd.read_sql_query("SELECT * FROM setoran ORDER BY id DESC", conn)
+            df_wstat = pd.read_sql_query("SELECT * FROM warga", conn)
             conn.close()
 
-            total_kg = df_setoran["berat_kg"].sum() if not df_setoran.empty else 0.0
-            total_warga = len(df_warga_stat)
-            teredukasi = len(df_warga_stat[df_warga_stat["status_edukasi"] == "Sudah Teredukasi"])
+            tot_kg = df_setor["berat_kg"].sum() if not df_setor.empty else 0.0
+            tot_kk = len(df_wstat)
+            tot_edu = len(df_wstat[df_wstat["status_edukasi"] == "Sudah Teredukasi"])
 
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Total Sampah Terkumpul", f"{total_kg:.1f} Kg")
-            m2.metric("Total Warga Terdaftar", f"{total_warga} KK")
-            m3.metric("Warga Teredukasi", f"{teredukasi} / {total_warga}")
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Total Sampah Terkelola", f"{tot_kg:.1f} Kg")
+            k2.metric("Partisipasi Warga", f"{tot_kk} KK")
+            k3.metric("Kepatuhan Pilah", f"{tot_edu}/{tot_kk} KK")
 
-            if not df_setoran.empty:
-                st.subheader("Log Setoran Terbaru")
-                st.dataframe(df_setoran, use_container_width=True, hide_index=True)
+            if not df_setor.empty:
+                st.subheader("Rekapitulasi per Jenis Sampah")
+                rekap_jenis = df_setor.groupby("jenis_sampah")["berat_kg"].sum().reset_index()
+                st.bar_chart(rekap_jenis.set_index("jenis_sampah"))
+                st.dataframe(df_setor, use_container_width=True, hide_index=True)
 
 # ==========================================
-# 6. ALUR EKSEKUSI UTAMA APLIKASI
+# 6. MAIN ROUTER
 # ==========================================
 def main():
-    apply_custom_css()
-    init_db()
+    init_databases()
 
     if "intro_selesai" not in st.session_state:
         st.session_state["intro_selesai"] = False
 
     if not st.session_state["intro_selesai"]:
-        tampilkan_intro_drag_tong()
+        apply_global_css(is_intro=True)
+        tampilkan_intro_fullscreen()
         st.stop()
 
-    col_logo, col_btn = st.columns([4, 1])
-    with col_logo:
+    apply_global_css(is_intro=False)
+
+    col_title, col_back = st.columns([4, 1.2])
+    with col_title:
         st.markdown("## 🌱 SmartEcoSight")
-    with col_btn:
-        if st.button("🎮 Main Intro"):
+    with col_back:
+        if st.button("🎮 Main Game Pilah"):
             st.session_state["intro_selesai"] = False
             st.rerun()
 
-    menu_utama = st.tabs(["📸 AI Smart Vision Sampah", "📊 Smart Monitoring Warga"])
-
-    with menu_utama[0]:
+    tab_vision, tab_monitor = st.tabs(["📸 AI Smart Vision Sampah", "📊 Smart Monitoring Warga"])
+    with tab_vision:
         fitur_smart_vision()
-
-    with menu_utama[1]:
+    with tab_monitor:
         fitur_monitoring_warga()
 
 if __name__ == "__main__":

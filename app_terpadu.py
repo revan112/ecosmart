@@ -51,7 +51,7 @@ def get_base64_asset(base_names):
 @st.cache_data(show_spinner=False)
 def get_transparent_chibi_b64(path):
     """
-    Menghapus background hitam murni pada setiap frame GIF/gambar menjadi transparan
+    Menghapus background hitam pada setiap frame GIF/gambar menjadi transparan
     dan memotong (crop) ruang kosong di sekeliling karakter agar karakternya saja yang tampil.
     """
     if not path or not os.path.exists(path):
@@ -65,7 +65,6 @@ def get_transparent_chibi_b64(path):
     for frame in ImageSequence.Iterator(img):
         rgba = frame.convert("RGBA")
         arr = np.array(rgba)
-        # Deteksi piksel hitam pekat (background) -> ubah alpha menjadi 0 (transparan)
         r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
         black_mask = (r < 18) & (g < 18) & (b < 18)
         arr[black_mask, 3] = 0
@@ -77,7 +76,6 @@ def get_transparent_chibi_b64(path):
         frames.append(clean_frame)
         durations.append(frame.info.get("duration", 90))
 
-    # Gabungkan bounding box semua frame agar animasi tidak goyang saat di-crop
     if bboxes:
         min_x = max(0, min(b[0] for b in bboxes) - 4)
         min_y = max(0, min(b[1] for b in bboxes) - 4)
@@ -106,13 +104,6 @@ def get_transparent_chibi_b64(path):
     return f"data:{mime};base64,{b64}"
 
 def render_chibi_gif(role="ready", height_px=135):
-    """
-    Merender karakternya saja (transparan tanpa kotak/border):
-    - 'ready'   -> Gambar 1 (miku 3_Think (Serious)) : sebelum menekan tombol analisis
-    - 'noted'   -> Gambar 2 (miku 3_Noted 1)         : saat hasil sudah ada
-    - 'tea'     -> Gambar 3 (miku 2_Tea 1)           : saat hasil sudah ada
-    - 'loading' -> Gambar 4 (miku 2_Loading (Mug))   : saat proses loading 7.5 detik
-    """
     mapping = {
         "ready": (
             ["miku 3_Think (Serious)_2026-12-03-13-41-18", "miku_think", "think"],
@@ -302,7 +293,7 @@ def apply_global_css(is_intro=False):
         """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. INISIALISASI & MIGRASI DATABASE SQLITE
+# 2. INISIALISASI & MIGRASI DATABASE SQLITE (ANTI-ERROR KOLOM LAMA)
 # ==========================================
 def init_databases():
     conn_w = sqlite3.connect(DB_WARGA)
@@ -321,23 +312,49 @@ def init_databases():
     cw.execute("PRAGMA table_info(warga)")
     kolom_warga = [row[1] for row in cw.fetchall()]
 
-    if "nama_lengkap" not in kolom_warga:
-        cw.execute("ALTER TABLE warga ADD COLUMN nama_lengkap TEXT DEFAULT 'Warga'")
-        if "nama" in kolom_warga:
-            cw.execute("UPDATE warga SET nama_lengkap = nama")
-
-    if "rt_rw" not in kolom_warga:
-        cw.execute("ALTER TABLE warga ADD COLUMN rt_rw TEXT DEFAULT 'RW 06'")
-        if "rw" in kolom_warga:
-            cw.execute("UPDATE warga SET rt_rw = rw")
-        elif "alamat" in kolom_warga:
-            cw.execute("UPDATE warga SET rt_rw = alamat")
-
-    if "poin" not in kolom_warga:
-        cw.execute("ALTER TABLE warga ADD COLUMN poin INTEGER DEFAULT 0")
-
-    if "status_edukasi" not in kolom_warga:
-        cw.execute("ALTER TABLE warga ADD COLUMN status_edukasi TEXT DEFAULT 'Belum Teredukasi'")
+    # Jika tabel warga versi lama tidak punya kolom 'username', migrasi atau bangun ulang tabelnya
+    if "username" not in kolom_warga:
+        cw.execute("ALTER TABLE warga RENAME TO warga_lama")
+        cw.execute("""
+            CREATE TABLE warga (
+                username TEXT PRIMARY KEY,
+                nama_lengkap TEXT NOT NULL,
+                rt_rw TEXT NOT NULL,
+                poin INTEGER DEFAULT 0,
+                status_edukasi TEXT DEFAULT 'Belum Teredukasi'
+            )
+        """)
+        try:
+            cw.execute("SELECT * FROM warga_lama")
+            old_rows = cw.fetchall()
+            for idx, r in enumerate(old_rows, start=1):
+                nama_val = str(r[1]) if len(r) > 1 and r[1] else f"Warga {idx}"
+                uname_val = nama_val.lower().replace(" ", "")[:10] + f"{idx:02d}"
+                rt_val = str(r[2]) if len(r) > 2 and r[2] else "RW 06"
+                poin_val = int(r[3]) if len(r) > 3 and isinstance(r[3], (int, float)) else 0
+                edu_val = str(r[4]) if len(r) > 4 and r[4] else "Belum Teredukasi"
+                cw.execute(
+                    "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
+                    (uname_val, nama_val, rt_val, poin_val, edu_val)
+                )
+        except Exception:
+            pass
+        cw.execute("DROP TABLE IF EXISTS warga_lama")
+    else:
+        if "nama_lengkap" not in kolom_warga:
+            cw.execute("ALTER TABLE warga ADD COLUMN nama_lengkap TEXT DEFAULT 'Warga'")
+            if "nama" in kolom_warga:
+                cw.execute("UPDATE warga SET nama_lengkap = nama")
+        if "rt_rw" not in kolom_warga:
+            cw.execute("ALTER TABLE warga ADD COLUMN rt_rw TEXT DEFAULT 'RW 06'")
+            if "rw" in kolom_warga:
+                cw.execute("UPDATE warga SET rt_rw = rw")
+            elif "alamat" in kolom_warga:
+                cw.execute("UPDATE warga SET rt_rw = alamat")
+        if "poin" not in kolom_warga:
+            cw.execute("ALTER TABLE warga ADD COLUMN poin INTEGER DEFAULT 0")
+        if "status_edukasi" not in kolom_warga:
+            cw.execute("ALTER TABLE warga ADD COLUMN status_edukasi TEXT DEFAULT 'Belum Teredukasi'")
 
     cw.execute("""
         CREATE TABLE IF NOT EXISTS setoran (
@@ -363,16 +380,15 @@ def init_databases():
         if col_name not in kolom_setoran:
             cw.execute(f"ALTER TABLE setoran ADD COLUMN {col_name} {col_def}")
 
-    cw.execute("SELECT COUNT(*) FROM warga")
-    if cw.fetchone()[0] == 0:
-        cw.executemany(
-            "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
-            [
-                ("budi01", "Budi Santoso", "RW 06 / RT 01", 120, "Sudah Teredukasi"),
-                ("siti02", "Siti Aminah", "RW 06 / RT 02", 85, "Sudah Teredukasi"),
-                ("dedi03", "Dedi Kurniawan", "RW 09 / RT 03", 10, "Perlu Pendampingan")
-            ]
-        )
+    # Pastikan 3 akun contoh selalu tersedia
+    cw.executemany(
+        "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
+        [
+            ("budi01", "Budi Santoso", "RW 06 / RT 01", 120, "Sudah Teredukasi"),
+            ("siti02", "Siti Aminah", "RW 06 / RT 02", 85, "Sudah Teredukasi"),
+            ("dedi03", "Dedi Kurniawan", "RW 09 / RT 03", 10, "Perlu Pendampingan")
+        ]
+    )
     conn_w.commit()
     conn_w.close()
 
@@ -1031,7 +1047,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH (KARAKTER TRANSPARAN TANPA KOTAK)
+# 4. COMPUTER SMART VISION SAMPAH
 # ==========================================
 @st.cache_resource
 def load_vision_model():
@@ -1068,7 +1084,6 @@ def fitur_smart_vision():
             st.image(img, caption="Sampah yang Dipindai", use_container_width=True)
 
         with col_act:
-            # --- GAMBAR 1: KARAKTER SAJA TANPA BACKGROUND/KOTAK SEBELUM ANALISIS ---
             gif_gambar_1 = render_chibi_gif(role="ready", height_px=135)
             st.markdown(f"""
                 <div class="chibi-clean-wrap">
@@ -1103,7 +1118,6 @@ def fitur_smart_vision():
                 else:
                     kategori, conf = "B3", 87.5
 
-            # --- GAMBAR 4 (TERAKHIR): KARAKTER SAJA SAAT LOADING 7.5 DETIK ---
             placeholder_load = st.empty()
             gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
 
@@ -1119,12 +1133,11 @@ def fitur_smart_vision():
                 prog = st.progress(0)
                 total_steps = 15
                 for step_i in range(1, total_steps + 1):
-                    time.sleep(0.5)  # 7.5 detik penuh
+                    time.sleep(0.5)
                     prog.progress(int(step_i * 100 / total_steps))
 
             placeholder_load.empty()
 
-            # --- GAMBAR 2 & 3: KARAKTER SAJA BERDAMPINGAN SAAT HASIL SUDAH ADA ---
             gif_gambar_2 = render_chibi_gif(role="noted", height_px=145)
             gif_gambar_3 = render_chibi_gif(role="tea", height_px=145)
 

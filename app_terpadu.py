@@ -23,15 +23,59 @@ DB_WARGA = "sampah_warga.db"
 DB_VISION = "smart_vision_sampah.db"
 
 def get_base64_asset(candidates):
-    for fname in candidates:
-        if os.path.exists(fname):
-            with open(fname, "rb") as f:
-                data = base64.b64encode(f.read()).decode()
-            ext = fname.split(".")[-1].lower()
-            if ext == "jpg":
-                ext = "jpeg"
-            return f"data:image/{ext};base64,{data}"
+    """Mencari file aset di root repo maupun subfolder assets/images/gif."""
+    search_dirs = ["", "assets/", "images/", "gif/", "media/"]
+    for folder in search_dirs:
+        for fname in candidates:
+            path = os.path.join(folder, fname)
+            if os.path.exists(path):
+                with open(path, "rb") as f:
+                    data = base64.b64encode(f.read()).decode()
+                ext = fname.split(".")[-1].lower()
+                if ext == "jpg":
+                    ext = "jpeg"
+                return f"data:image/{ext};base64,{data}"
     return None
+
+def render_linneaus_gif(stage="thinking"):
+    """
+    Merender GIF karakter Linneaus sesuai tahap:
+    - stage='thinking': saat analisis berjalan
+    - stage='organik' / 'anorganik' / 'b3': saat hasil keluar
+    """
+    if stage == "thinking":
+        gif_src = get_base64_asset([
+            "linneaus_thinking.gif", "thinking.gif", "loading.gif",
+            "linneaus.gif", "Linneaus.gif", "linneaus.png"
+        ])
+        anim_class = "linneaus-pulse"
+        fallback_emoji = "🤖💭"
+    elif stage == "organik":
+        gif_src = get_base64_asset([
+            "linneaus_organik.gif", "linneaus_happy.gif", "happy.gif",
+            "organik.gif", "linneaus.gif", "Linneaus.gif", "linneaus.png"
+        ])
+        anim_class = "linneaus-bounce"
+        fallback_emoji = "🤖🌿✨"
+    elif stage == "anorganik":
+        gif_src = get_base64_asset([
+            "linneaus_anorganik.gif", "linneaus_cool.gif", "anorganik.gif",
+            "happy.gif", "linneaus.gif", "Linneaus.gif", "linneaus.png"
+        ])
+        anim_class = "linneaus-bounce"
+        fallback_emoji = "🤖♻️✨"
+    else:  # b3
+        gif_src = get_base64_asset([
+            "linneaus_b3.gif", "linneaus_alert.gif", "b3.gif",
+            "alert.gif", "linneaus.gif", "Linneaus.gif", "linneaus.png"
+        ])
+        anim_class = "linneaus-shake"
+        fallback_emoji = "🤖⚠️☣️"
+
+    if gif_src:
+        return f'<img src="{gif_src}" class="{anim_class}" style="width:130px;height:130px;border-radius:50%;border:3px solid #10b981;object-fit:cover;background:white;box-shadow:0 6px 16px rgba(16,185,129,0.25);">'
+    else:
+        return f'<div class="{anim_class}" style="font-size:68px;line-height:1.1;">{fallback_emoji}</div>'
 
 def apply_global_css(is_intro=False):
     if is_intro:
@@ -145,24 +189,48 @@ def apply_global_css(is_intro=False):
                 }
                 .linneaus-loading-box {
                     background: linear-gradient(180deg, #f0f9ff 0%, #ecfdf5 100%);
-                    border: 2px solid #10b981;
+                    border: 2.5px solid #10b981;
                     border-radius: 18px;
                     padding: 24px;
                     text-align: center;
                     margin: 16px 0;
                     box-shadow: 0 8px 20px rgba(16, 185, 129, 0.15);
                 }
+                .linneaus-result-card {
+                    background: #ffffff;
+                    border: 2px solid #38bdf8;
+                    border-radius: 18px;
+                    padding: 18px;
+                    text-align: center;
+                    margin: 14px 0;
+                    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.12);
+                }
+                @keyframes pulseAnim {
+                    0%, 100% { transform: scale(1); }
+                    50% { transform: scale(1.07); }
+                }
+                @keyframes bounceAnim {
+                    0%, 100% { transform: translateY(0); }
+                    50% { transform: translateY(-10px); }
+                }
+                @keyframes shakeAnim {
+                    0%, 100% { transform: rotate(0deg); }
+                    25% { transform: rotate(-6deg); }
+                    75% { transform: rotate(6deg); }
+                }
+                .linneaus-pulse { display: inline-block; animation: pulseAnim 1.4s infinite ease-in-out; }
+                .linneaus-bounce { display: inline-block; animation: bounceAnim 1.6s infinite ease-in-out; }
+                .linneaus-shake { display: inline-block; animation: shakeAnim 0.8s infinite ease-in-out; }
             </style>
         """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. INISIALISASI & MIGRASI DATABASE SQLITE (ANTI OPERATIONAL ERROR)
+# 2. INISIALISASI & MIGRASI DATABASE SQLITE
 # ==========================================
 def init_databases():
     conn_w = sqlite3.connect(DB_WARGA)
     cw = conn_w.cursor()
 
-    # Pastikan tabel warga ada
     cw.execute("""
         CREATE TABLE IF NOT EXISTS warga (
             username TEXT PRIMARY KEY,
@@ -173,7 +241,6 @@ def init_databases():
         )
     """)
 
-    # Cek kolom eksisting di tabel warga jika DB lama terbawa dari repo GitHub
     cw.execute("PRAGMA table_info(warga)")
     kolom_warga = [row[1] for row in cw.fetchall()]
 
@@ -195,7 +262,6 @@ def init_databases():
     if "status_edukasi" not in kolom_warga:
         cw.execute("ALTER TABLE warga ADD COLUMN status_edukasi TEXT DEFAULT 'Belum Teredukasi'")
 
-    # Pastikan tabel setoran ada dan kolomnya lengkap
     cw.execute("""
         CREATE TABLE IF NOT EXISTS setoran (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -220,7 +286,6 @@ def init_databases():
         if col_name not in kolom_setoran:
             cw.execute(f"ALTER TABLE setoran ADD COLUMN {col_name} {col_def}")
 
-    # Seed data awal jika tabel warga kosong
     cw.execute("SELECT COUNT(*) FROM warga")
     if cw.fetchone()[0] == 0:
         cw.executemany(
@@ -234,7 +299,6 @@ def init_databases():
     conn_w.commit()
     conn_w.close()
 
-    # Database Riwayat Smart Vision
     conn_v = sqlite3.connect(DB_VISION)
     cv = conn_v.cursor()
     cv.execute("""
@@ -261,7 +325,7 @@ def init_databases():
     conn_v.close()
 
 # ==========================================
-# 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF (GERAK IKON PELAN & HALUS)
+# 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(["BG 1.png", "BG 1.jpg", "bg1.png", "bg.png"])
@@ -697,7 +761,6 @@ def tampilkan_intro_fullscreen():
           state.x = 12 + Math.random() * maxLeft;
           state.y = minTop + Math.random() * (maxTop - minTop);
 
-          // Kecepatan diperlambat agar melayang santai & mudah ditangkap
           const baseSpeed = mobile ? 0.22 : 0.35;
           const extraSpeed = mobile ? 0.18 : 0.25;
           state.vx = (Math.random() < 0.5 ? -1 : 1) * (baseSpeed + Math.random() * extraSpeed);
@@ -888,7 +951,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH
+# 4. COMPUTER SMART VISION SAMPAH (DENGAN GIF SAAT ANALISIS & GIF SAAT HASIL)
 # ==========================================
 @st.cache_resource
 def load_vision_model():
@@ -903,9 +966,8 @@ def load_vision_model():
 
 def fitur_smart_vision():
     logo_ub = get_base64_asset(["logo_ub.png", "Logo UB.png", "logo_universitas_bandung.png"])
-    linneaus_gif = get_base64_asset(["linneaus.gif", "linneaus.png", "Linneaus.gif"])
-
     logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">🌱</span>'
+
     st.markdown(f"""
         <div class="eco-banner">
             <div>
@@ -929,16 +991,17 @@ def fitur_smart_vision():
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
         if mulai_scan:
+            # 1. TAMPILKAN GIF SAAT PROSES ANALISIS BERLANGSUNG
             placeholder_load = st.empty()
-            mascot_tag = f'<img src="{linneaus_gif}" style="width:120px;height:120px;border-radius:50%;border:3px solid #10b981;margin-bottom:10px;">' if linneaus_gif else '<div style="font-size:64px;margin-bottom:8px;">🤖💭</div>'
+            gif_analisis_html = render_linneaus_gif(stage="thinking")
 
             with placeholder_load.container():
                 st.markdown(f"""
                     <div class="linneaus-loading-box">
-                        {mascot_tag}
-                        <h4 style="color:#0369a1;margin:0;">Linneaus sedang berpikir dulu...</h4>
-                        <p style="color:#15803d;font-size:13.5px;margin-top:6px;">
-                            Menganalisis tekstur, warna, dan potensi daur ulang sampahmu ✨
+                        {gif_analisis_html}
+                        <h4 style="color:#0369a1;margin:10px 0 4px 0;">Linneaus sedang berpikir dulu...</h4>
+                        <p style="color:#15803d;font-size:13.5px;margin:0;">
+                            Memindai bentuk, warna, dan potensi pemanfaatan ulang sampahmu ✨
                         </p>
                     </div>
                 """, unsafe_allow_html=True)
@@ -949,6 +1012,7 @@ def fitur_smart_vision():
 
             placeholder_load.empty()
 
+            # 2. PROSES KLASIFIKASI
             model = load_vision_model()
             if model is not None:
                 img_resized = img.resize((224, 224))
@@ -971,28 +1035,56 @@ def fitur_smart_vision():
                 else:
                     kategori, conf = "B3", 87.5
 
+            # 3. TAMPILKAN GIF SAAT ADA HASILNYA SESUAI KATEGORI
             if kategori == "Organik":
+                gif_hasil_html = render_linneaus_gif(stage="organik")
                 saran_judul = "🌿 Sampah ORGANIK (Tong Hijau)"
+                ucapan_linneaus = "Yeay! Ini sampah Organik, bisa diolah jadi Kasgot & Pupuk Cair!"
                 saran_detail = (
                     "- **Biokonversi Maggot BSF:** Cocok dijadikan pakan maggot untuk menghasilkan **Kasgot** (pupuk padat).\n"
                     "- **Komposter Ember Tumpuk:** Bisa diolah menjadi **Pupuk Organik Cair (POC)** untuk tanaman pekarangan."
                 )
+                st.markdown(f"""
+                    <div class="linneaus-result-card" style="border-color:#22c55e;">
+                        {gif_hasil_html}
+                        <h4 style="color:#15803d;margin:8px 0 2px 0;">{ucapan_linneaus}</h4>
+                    </div>
+                """, unsafe_allow_html=True)
                 st.success(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+
             elif kategori == "Anorganik":
+                gif_hasil_html = render_linneaus_gif(stage="anorganik")
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
+                ucapan_linneaus = "Keren! Ini sampah Anorganik, siap didaur ulang & ditukar poin!"
                 saran_detail = (
                     "- **Kreasi Upcycle:** Botol/kaleng bersih dapat disulap menjadi pot tanaman gantung atau ecobrick.\n"
                     "- **Setor Bank Sampah:** Timbang ke petugas RW untuk dikonversi menjadi **Saldo Green Poin**."
                 )
+                st.markdown(f"""
+                    <div class="linneaus-result-card" style="border-color:#0ea5e9;">
+                        {gif_hasil_html}
+                        <h4 style="color:#0369a1;margin:8px 0 2px 0;">{ucapan_linneaus}</h4>
+                    </div>
+                """, unsafe_allow_html=True)
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+
             else:
+                gif_hasil_html = render_linneaus_gif(stage="b3")
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"
+                ucapan_linneaus = "Hati-hati! Ini termasuk sampah B3, pisahkan di wadah khusus ya!"
                 saran_detail = (
                     "- **Isolasi Khusus:** Simpan baterai/lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah.\n"
                     "- **Drop-Box RW:** Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
                 )
+                st.markdown(f"""
+                    <div class="linneaus-result-card" style="border-color:#ef4444;">
+                        {gif_hasil_html}
+                        <h4 style="color:#b91c1c;margin:8px 0 2px 0;">{ucapan_linneaus}</h4>
+                    </div>
+                """, unsafe_allow_html=True)
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
 
+            # Simpan ke riwayat SQLite Vision
             conn_v = sqlite3.connect(DB_VISION)
             cv = conn_v.cursor()
             cv.execute(

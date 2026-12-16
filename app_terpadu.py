@@ -35,7 +35,6 @@ def get_base64_asset(candidates):
 
 def apply_global_css(is_intro=False):
     if is_intro:
-        # Kunci penuh 100vw x 100dvh tanpa sisa ruang kiri, tanpa scroll, dan sembunyikan bar bawah Streamlit Cloud
         st.markdown("""
             <style>
                 header[data-testid="stHeader"],
@@ -74,7 +73,6 @@ def apply_global_css(is_intro=False):
                     padding: 0 !important;
                     z-index: 1 !important;
                 }
-                /* Tombol Masuk Melayang di Pojok Kanan Atas */
                 div.stButton {
                     position: fixed !important;
                     top: 12px !important;
@@ -158,11 +156,13 @@ def apply_global_css(is_intro=False):
         """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. INISIALISASI DATABASE SQLITE
+# 2. INISIALISASI & MIGRASI DATABASE SQLITE (ANTI OPERATIONAL ERROR)
 # ==========================================
 def init_databases():
     conn_w = sqlite3.connect(DB_WARGA)
     cw = conn_w.cursor()
+
+    # Pastikan tabel warga ada
     cw.execute("""
         CREATE TABLE IF NOT EXISTS warga (
             username TEXT PRIMARY KEY,
@@ -172,6 +172,30 @@ def init_databases():
             status_edukasi TEXT DEFAULT 'Belum Teredukasi'
         )
     """)
+
+    # Cek kolom eksisting di tabel warga jika DB lama terbawa dari repo GitHub
+    cw.execute("PRAGMA table_info(warga)")
+    kolom_warga = [row[1] for row in cw.fetchall()]
+
+    if "nama_lengkap" not in kolom_warga:
+        cw.execute("ALTER TABLE warga ADD COLUMN nama_lengkap TEXT DEFAULT 'Warga'")
+        if "nama" in kolom_warga:
+            cw.execute("UPDATE warga SET nama_lengkap = nama")
+
+    if "rt_rw" not in kolom_warga:
+        cw.execute("ALTER TABLE warga ADD COLUMN rt_rw TEXT DEFAULT 'RW 06'")
+        if "rw" in kolom_warga:
+            cw.execute("UPDATE warga SET rt_rw = rw")
+        elif "alamat" in kolom_warga:
+            cw.execute("UPDATE warga SET rt_rw = alamat")
+
+    if "poin" not in kolom_warga:
+        cw.execute("ALTER TABLE warga ADD COLUMN poin INTEGER DEFAULT 0")
+
+    if "status_edukasi" not in kolom_warga:
+        cw.execute("ALTER TABLE warga ADD COLUMN status_edukasi TEXT DEFAULT 'Belum Teredukasi'")
+
+    # Pastikan tabel setoran ada dan kolomnya lengkap
     cw.execute("""
         CREATE TABLE IF NOT EXISTS setoran (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -183,16 +207,34 @@ def init_databases():
             petugas TEXT
         )
     """)
+    cw.execute("PRAGMA table_info(setoran)")
+    kolom_setoran = [row[1] for row in cw.fetchall()]
+    for col_name, col_def in [
+        ("username", "TEXT"),
+        ("jenis_sampah", "TEXT"),
+        ("berat_kg", "REAL DEFAULT 0"),
+        ("poin_didapat", "INTEGER DEFAULT 0"),
+        ("waktu", "TEXT"),
+        ("petugas", "TEXT")
+    ]:
+        if col_name not in kolom_setoran:
+            cw.execute(f"ALTER TABLE setoran ADD COLUMN {col_name} {col_def}")
+
+    # Seed data awal jika tabel warga kosong
     cw.execute("SELECT COUNT(*) FROM warga")
     if cw.fetchone()[0] == 0:
-        cw.executemany("INSERT INTO warga VALUES (?, ?, ?, ?, ?)", [
-            ("budi01", "Budi Santoso", "RW 06 / RT 01", 120, "Sudah Teredukasi"),
-            ("siti02", "Siti Aminah", "RW 06 / RT 02", 85, "Sudah Teredukasi"),
-            ("dedi03", "Dedi Kurniawan", "RW 09 / RT 03", 10, "Perlu Pendampingan")
-        ])
+        cw.executemany(
+            "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
+            [
+                ("budi01", "Budi Santoso", "RW 06 / RT 01", 120, "Sudah Teredukasi"),
+                ("siti02", "Siti Aminah", "RW 06 / RT 02", 85, "Sudah Teredukasi"),
+                ("dedi03", "Dedi Kurniawan", "RW 09 / RT 03", 10, "Perlu Pendampingan")
+            ]
+        )
     conn_w.commit()
     conn_w.close()
 
+    # Database Riwayat Smart Vision
     conn_v = sqlite3.connect(DB_VISION)
     cv = conn_v.cursor()
     cv.execute("""
@@ -204,11 +246,22 @@ def init_databases():
             saran_olah TEXT
         )
     """)
+    cv.execute("PRAGMA table_info(riwayat_vision)")
+    kolom_vision = [row[1] for row in cv.fetchall()]
+    for col_name, col_def in [
+        ("waktu", "TEXT"),
+        ("kategori", "TEXT"),
+        ("confidence", "REAL DEFAULT 0"),
+        ("saran_olah", "TEXT")
+    ]:
+        if col_name not in kolom_vision:
+            cv.execute(f"ALTER TABLE riwayat_vision ADD COLUMN {col_name} {col_def}")
+
     conn_v.commit()
     conn_v.close()
 
 # ==========================================
-# 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF (HP VS PC + 12 ICON + RESPAWN)
+# 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF (GERAK IKON PELAN & HALUS)
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(["BG 1.png", "BG 1.jpg", "bg1.png", "bg.png"])
@@ -245,7 +298,6 @@ def tampilkan_intro_fullscreen():
         overflow: hidden;
       }}
 
-      /* === HUD KIRI ATAS (UKURAN PC DEFAULT) === */
       .hud-top-left {{
         position: absolute;
         top: 12px;
@@ -290,7 +342,6 @@ def tampilkan_intro_fullscreen():
         border-radius: 12px;
       }}
 
-      /* BANNER INSTRUKSI / YEAY SELESAI */
       .hint-pill {{
         position: absolute;
         top: 76px;
@@ -323,7 +374,6 @@ def tampilkan_intro_fullscreen():
         box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
       }}
 
-      /* === IKON SAMPAH MELAYANG (UKURAN PC DEFAULT) === */
       .floating-trash {{
         position: absolute;
         width: 88px;
@@ -362,7 +412,6 @@ def tampilkan_intro_fullscreen():
         text-align: center;
       }}
 
-      /* === TONG SAMPAH SLIDE-UP DARI BAWAH (UKURAN PC DEFAULT) === */
       .bins-drawer {{
         position: fixed;
         bottom: 14px;
@@ -408,7 +457,6 @@ def tampilkan_intro_fullscreen():
       .bin-name {{ font-size: 11px; font-weight: 900; text-transform: uppercase; margin-top: 2px; }}
       .bin-desc {{ font-size: 9px; opacity: 0.92; text-align: center; }}
 
-      /* === PENYESUAIAN KHUSUS LAYAR HP (MAX-WIDTH: 600PX) === */
       @media (max-width: 600px) {{
         .hud-top-left {{
           top: 10px;
@@ -436,7 +484,6 @@ def tampilkan_intro_fullscreen():
           width: 86vw;
         }}
 
-        /* Ukuran ikon HP diperkecil agar proporsional & tidak bertumpuk */
         .floating-trash {{
           width: 62px;
           height: 68px;
@@ -446,7 +493,6 @@ def tampilkan_intro_fullscreen():
         .floating-trash .emoji {{ font-size: 31px; }}
         .floating-trash .lbl {{ font-size: 8.5px; margin-top: 2px; }}
 
-        /* Ukuran tong sampah HP ramping & pas di bawah layar tanpa scroll */
         .bins-drawer {{
           bottom: 10px;
           gap: 6px;
@@ -461,7 +507,6 @@ def tampilkan_intro_fullscreen():
         .bin-desc {{ font-size: 8px; }}
       }}
 
-      /* OVERLAY MUKA SEDIH */
       .sad-modal {{
         position: fixed;
         inset: 0;
@@ -512,7 +557,6 @@ def tampilkan_intro_fullscreen():
       <div id="arena">
         <canvas id="confetti-layer"></canvas>
 
-        <!-- HUD Kiri Atas -->
         <div class="hud-top-left">
           {mascot_img}
           <div>
@@ -526,7 +570,6 @@ def tampilkan_intro_fullscreen():
           👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!
         </div>
 
-        <!-- Drawer Tong Sampah dari Luar Frame Bawah -->
         <div class="bins-drawer" id="bins-drawer">
           <div class="bin-box bin-organik" data-bin="organik">
             <div class="bin-ico">🗑️</div>
@@ -545,7 +588,6 @@ def tampilkan_intro_fullscreen():
           </div>
         </div>
 
-        <!-- Overlay Muka Sedih -->
         <div class="sad-modal" id="sad-modal">
           <div class="sad-emoji">😢</div>
           <div class="sad-card" id="sad-text">Yah, salah tong sampah! Coba lagi ya!</div>
@@ -561,19 +603,15 @@ def tampilkan_intro_fullscreen():
         const sadModal = document.getElementById('sad-modal');
         const sadText = document.getElementById('sad-text');
 
-        // 12 Ikon Sampah (4 Organik, 4 Anorganik, 4 B3)
         const daftarSampah = [
-          // 4 Organik
           {{ emoji: '🍌', label: 'Kulit Pisang', type: 'organik' }},
           {{ emoji: '🍎', label: 'Sisa Apel', type: 'organik' }},
           {{ emoji: '🍂', label: 'Daun Kering', type: 'organik' }},
           {{ emoji: '🦴', label: 'Sisa Makanan', type: 'organik' }},
-          // 4 Anorganik
           {{ emoji: '🧴', label: 'Botol Plastik', type: 'anorganik' }},
           {{ emoji: '🥫', label: 'Kaleng Bekas', type: 'anorganik' }},
           {{ emoji: '📦', label: 'Kardus', type: 'anorganik' }},
           {{ emoji: '🛍️', label: 'Kantong Plastik', type: 'anorganik' }},
-          // 4 B3
           {{ emoji: '🔋', label: 'Baterai Bekas', type: 'b3' }},
           {{ emoji: '💡', label: 'Lampu Rusak', type: 'b3' }},
           {{ emoji: '🧪', label: 'Cairan Kimia', type: 'b3' }},
@@ -588,7 +626,6 @@ def tampilkan_intro_fullscreen():
           return window.innerWidth <= 600;
         }}
 
-        // --- WEB AUDIO SOUND ---
         function playFx(kind) {{
           try {{
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -620,7 +657,6 @@ def tampilkan_intro_fullscreen():
           }} catch(e) {{}}
         }}
 
-        // --- CONFETTI ---
         const cCanvas = document.getElementById('confetti-layer');
         const cCtx = cCanvas.getContext('2d');
         let confettis = [];
@@ -648,7 +684,6 @@ def tampilkan_intro_fullscreen():
           }}
         }}
 
-        // --- FUNGSI POSISI & RESPAWN SEMUA ICON ---
         function randomizePosition(state) {{
           const w = window.innerWidth;
           const h = window.innerHeight;
@@ -661,10 +696,13 @@ def tampilkan_intro_fullscreen():
 
           state.x = 12 + Math.random() * maxLeft;
           state.y = minTop + Math.random() * (maxTop - minTop);
-          const speed = mobile ? 0.65 : 0.95;
-          state.vx = (Math.random() < 0.5 ? -1 : 1) * (speed + Math.random() * 0.75);
-          state.vy = (Math.random() < 0.5 ? -1 : 1) * (speed + Math.random() * 0.75);
-          state.angle = (Math.random() - 0.5) * 12;
+
+          // Kecepatan diperlambat agar melayang santai & mudah ditangkap
+          const baseSpeed = mobile ? 0.22 : 0.35;
+          const extraSpeed = mobile ? 0.18 : 0.25;
+          state.vx = (Math.random() < 0.5 ? -1 : 1) * (baseSpeed + Math.random() * extraSpeed);
+          state.vy = (Math.random() < 0.5 ? -1 : 1) * (baseSpeed + Math.random() * extraSpeed);
+          state.angle = (Math.random() - 0.5) * 10;
           state.solved = false;
           state.isDragging = false;
           state.el.style.display = 'flex';
@@ -680,7 +718,6 @@ def tampilkan_intro_fullscreen():
           itemsState.forEach(s => randomizePosition(s));
         }}
 
-        // --- INISIALISASI 12 ELEMEN SAMPAH ---
         daftarSampah.forEach((data) => {{
           const el = document.createElement('div');
           el.className = 'floating-trash';
@@ -691,9 +728,9 @@ def tampilkan_intro_fullscreen():
             el: el,
             type: data.type,
             label: data.label,
-            x: 0, y: 0, vx: 1, vy: 1,
+            x: 0, y: 0, vx: 0.3, vy: 0.3,
             angle: 0,
-            vAngle: (Math.random() - 0.5) * 0.35,
+            vAngle: (Math.random() - 0.5) * 0.15,
             isDragging: false,
             solved: false
           }};
@@ -709,8 +746,6 @@ def tampilkan_intro_fullscreen():
             el.classList.add('dragging');
             offsetX = e.clientX - state.x;
             offsetY = e.clientY - state.y;
-
-            // Tong sampah muncul dari luar frame bawah ke dalam frame bawah
             binsDrawer.classList.add('active');
           }});
 
@@ -754,13 +789,11 @@ def tampilkan_intro_fullscreen():
               }}
             }});
 
-            // Sembunyikan kembali tong sampah ke luar frame bawah
             binsDrawer.classList.remove('active');
 
             if (targetBin) {{
               const binType = targetBin.getAttribute('data-bin');
               if (binType === state.type) {{
-                // BENAR -> CONFETTI
                 playFx('ok');
                 state.solved = true;
                 el.style.display = 'none';
@@ -769,7 +802,6 @@ def tampilkan_intro_fullscreen():
                 burstConfetti(cx, cy, 65);
 
                 if (terkumpul === totalSampah) {{
-                  // SEMUA HABIS -> TAMPILKAN PESAN YEAY & AUTO RESPAWN
                   playFx('winall');
                   burstConfetti(window.innerWidth * 0.3, window.innerHeight * 0.4, 70);
                   burstConfetti(window.innerWidth * 0.7, window.innerHeight * 0.4, 70);
@@ -782,7 +814,6 @@ def tampilkan_intro_fullscreen():
                   hintPill.innerHTML = `🎉 Benar! ${{state.label}} masuk tong ${{binType.toUpperCase()}}!`;
                 }}
               }} else {{
-                // SALAH -> MUKA SEDIH & IKON LANJUT MELAYANG
                 playFx('err');
                 sadText.innerText = `😢 Yah salah tong! "${{state.label}}" adalah sampah ${{state.type.toUpperCase()}}, bukan ${{binType.toUpperCase()}}!`;
                 sadModal.classList.add('show');
@@ -795,7 +826,6 @@ def tampilkan_intro_fullscreen():
           }});
         }});
 
-        // --- LOOP ANIMASI MELAYANG BEBAS ---
         function animateLoop() {{
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
@@ -815,14 +845,13 @@ def tampilkan_intro_fullscreen():
             if (s.x >= maxW) {{ s.x = maxW; s.vx *= -1; }}
             if (s.y <= minTop) {{ s.y = minTop; s.vy *= -1; }}
             if (s.y >= maxH) {{ s.y = maxH; s.vy *= -1; }}
-            if (s.angle > 10 || s.angle < -10) {{ s.vAngle *= -1; }}
+            if (s.angle > 8 || s.angle < -8) {{ s.vAngle *= -1; }}
 
             s.el.style.left = s.x + 'px';
             s.el.style.top = s.y + 'px';
             s.el.style.transform = `rotate(${{s.angle}}deg)`;
           }});
 
-          // Render Confetti
           cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
           for (let i = confettis.length - 1; i >= 0; i--) {{
             const p = confettis[i];
@@ -859,7 +888,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH (DENGAN LOADING LINNEAUS)
+# 4. COMPUTER SMART VISION SAMPAH
 # ==========================================
 @st.cache_resource
 def load_vision_model():
@@ -975,7 +1004,10 @@ def fitur_smart_vision():
 
     with st.expander("🕒 Riwayat Pemindaian Smart Vision"):
         conn_v = sqlite3.connect(DB_VISION)
-        df_v = pd.read_sql_query("SELECT waktu AS Waktu, kategori AS Kategori, confidence AS 'Keyakinan (%)', saran_olah AS Rekomendasi FROM riwayat_vision ORDER BY id DESC LIMIT 10", conn_v)
+        df_v = pd.read_sql_query(
+            "SELECT waktu AS Waktu, kategori AS Kategori, confidence AS 'Keyakinan (%)', saran_olah AS Rekomendasi FROM riwayat_vision ORDER BY id DESC LIMIT 10",
+            conn_v
+        )
         conn_v.close()
         if not df_v.empty:
             st.dataframe(df_v, use_container_width=True, hide_index=True)
@@ -1003,7 +1035,7 @@ def fitur_monitoring_warga():
     if query_warga and not st.session_state.get("logged_in"):
         conn = sqlite3.connect(DB_WARGA)
         c = conn.cursor()
-        c.execute("SELECT * FROM warga WHERE username = ?", (query_warga.lower(),))
+        c.execute("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?", (query_warga.lower(),))
         user_qr = c.fetchone()
         conn.close()
         if user_qr:
@@ -1019,7 +1051,7 @@ def fitur_monitoring_warga():
             if st.button("Cek Poin & Status Edukasi", use_container_width=True):
                 conn = sqlite3.connect(DB_WARGA)
                 c = conn.cursor()
-                c.execute("SELECT * FROM warga WHERE username = ?", (uname,))
+                c.execute("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?", (uname,))
                 user = c.fetchone()
                 conn.close()
                 if user:
@@ -1061,7 +1093,7 @@ def fitur_monitoring_warga():
         uname = st.session_state["user_data"][0]
         conn = sqlite3.connect(DB_WARGA)
         c = conn.cursor()
-        c.execute("SELECT * FROM warga WHERE username = ?", (uname,))
+        c.execute("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?", (uname,))
         w_data = c.fetchone()
         df_hist = pd.read_sql_query(
             "SELECT waktu AS Waktu, jenis_sampah AS 'Jenis Sampah', berat_kg AS 'Berat (Kg)', poin_didapat AS 'Poin' FROM setoran WHERE username = ? ORDER BY id DESC",
@@ -1107,41 +1139,44 @@ def fitur_monitoring_warga():
             df_w = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw FROM warga", conn)
             conn.close()
 
-            map_w = {f"{r['nama_lengkap']} ({r['username']}) - {r['rt_rw']}": r['username'] for _, r in df_w.iterrows()}
-            sel_w = st.selectbox("Pilih Nama Warga:", list(map_w.keys()))
-            jenis_sampah = st.selectbox("jenis sampah:", [
-                "Organik Terpilah (Kompos / Maggot BSF)",
-                "Anorganik Terpilah (Plastik / Kertas / Logam)",
-                "B3 Terpilah (Baterai / Elektronik)",
-                "Belum Terpilah (0 Poin)"
-            ])
-            berat_kg = st.number_input("Berat Sampah (Kg):", min_value=0.1, max_value=200.0, value=1.0, step=0.1)
+            if df_w.empty:
+                st.warning("Belum ada data warga. Tambahkan warga terlebih dahulu di tab Kelola Data Warga.")
+            else:
+                map_w = {f"{r['nama_lengkap']} ({r['username']}) - {r['rt_rw']}": r['username'] for _, r in df_w.iterrows()}
+                sel_w = st.selectbox("Pilih Nama Warga:", list(map_w.keys()))
+                jenis_sampah = st.selectbox("jenis sampah:", [
+                    "Organik Terpilah (Kompos / Maggot BSF)",
+                    "Anorganik Terpilah (Plastik / Kertas / Logam)",
+                    "B3 Terpilah (Baterai / Elektronik)",
+                    "Belum Terpilah (0 Poin)"
+                ])
+                berat_kg = st.number_input("Berat Sampah (Kg):", min_value=0.1, max_value=200.0, value=1.0, step=0.1)
 
-            if st.button("Simpan Setoran Warga", use_container_width=True):
-                if "Belum Terpilah" in jenis_sampah:
-                    poin_add = 0
-                    edu_stat = "Perlu Pendampingan"
-                elif "Anorganik" in jenis_sampah:
-                    poin_add = int(berat_kg * 20)
-                    edu_stat = "Sudah Teredukasi"
-                else:
-                    poin_add = int(berat_kg * 15)
-                    edu_stat = "Sudah Teredukasi"
+                if st.button("Simpan Setoran Warga", use_container_width=True):
+                    if "Belum Terpilah" in jenis_sampah:
+                        poin_add = 0
+                        edu_stat = "Perlu Pendampingan"
+                    elif "Anorganik" in jenis_sampah:
+                        poin_add = int(berat_kg * 20)
+                        edu_stat = "Sudah Teredukasi"
+                    else:
+                        poin_add = int(berat_kg * 15)
+                        edu_stat = "Sudah Teredukasi"
 
-                u_target = map_w[sel_w]
-                conn = sqlite3.connect(DB_WARGA)
-                c = conn.cursor()
-                c.execute(
-                    "INSERT INTO setoran (username, jenis_sampah, berat_kg, poin_didapat, waktu, petugas) VALUES (?, ?, ?, ?, ?, ?)",
-                    (u_target, jenis_sampah, berat_kg, poin_add, datetime.now().strftime("%Y-%m-%d %H:%M"), st.session_state["staff_name"])
-                )
-                c.execute(
-                    "UPDATE warga SET poin = poin + ?, status_edukasi = ? WHERE username = ?",
-                    (poin_add, edu_stat, u_target)
-                )
-                conn.commit()
-                conn.close()
-                st.success(f"Data tersimpan! Warga memperoleh **+{poin_add} Poin** ({edu_stat}).")
+                    u_target = map_w[sel_w]
+                    conn = sqlite3.connect(DB_WARGA)
+                    c = conn.cursor()
+                    c.execute(
+                        "INSERT INTO setoran (username, jenis_sampah, berat_kg, poin_didapat, waktu, petugas) VALUES (?, ?, ?, ?, ?, ?)",
+                        (u_target, jenis_sampah, berat_kg, poin_add, datetime.now().strftime("%Y-%m-%d %H:%M"), st.session_state["staff_name"])
+                    )
+                    c.execute(
+                        "UPDATE warga SET poin = poin + ?, status_edukasi = ? WHERE username = ?",
+                        (poin_add, edu_stat, u_target)
+                    )
+                    conn.commit()
+                    conn.close()
+                    st.success(f"Data tersimpan! Warga memperoleh **+{poin_add} Poin** ({edu_stat}).")
 
         with tab2:
             st.subheader("Tambah Warga Baru")
@@ -1154,7 +1189,10 @@ def fitur_monitoring_warga():
                         try:
                             conn = sqlite3.connect(DB_WARGA)
                             c = conn.cursor()
-                            c.execute("INSERT INTO warga VALUES (?, ?, ?, 0, 'Belum Teredukasi')", (f_u, f_n, f_r))
+                            c.execute(
+                                "INSERT INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, 0, 'Belum Teredukasi')",
+                                (f_u, f_n, f_r)
+                            )
                             conn.commit()
                             conn.close()
                             st.success(f"Warga **{f_n}** berhasil ditambahkan!")
@@ -1166,48 +1204,52 @@ def fitur_monitoring_warga():
 
             st.subheader("Edit / Hapus Data Warga")
             conn = sqlite3.connect(DB_WARGA)
-            df_all = pd.read_sql_query("SELECT * FROM warga", conn)
+            df_all = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga", conn)
             conn.close()
             st.dataframe(df_all, use_container_width=True, hide_index=True)
 
-            target_edit = st.selectbox("Pilih Username Warga:", df_all["username"].tolist())
-            row_cur = df_all[df_all["username"] == target_edit].iloc[0]
+            if not df_all.empty:
+                target_edit = st.selectbox("Pilih Username Warga:", df_all["username"].tolist())
+                row_cur = df_all[df_all["username"] == target_edit].iloc[0]
 
-            c_ed1, c_ed2 = st.columns(2)
-            with c_ed1:
-                edit_nama = st.text_input("Ubah Nama:", value=row_cur["nama_lengkap"])
-                edit_rt = st.text_input("Ubah RT/RW:", value=row_cur["rt_rw"])
-            with c_ed2:
-                edit_poin = st.number_input("Ubah Poin:", value=int(row_cur["poin"]), step=5)
-                edit_edu = st.selectbox("Status Edukasi:", ["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"],
-                                        index=["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"].index(row_cur["status_edukasi"]) if row_cur["status_edukasi"] in ["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"] else 0)
+                c_ed1, c_ed2 = st.columns(2)
+                with c_ed1:
+                    edit_nama = st.text_input("Ubah Nama:", value=str(row_cur["nama_lengkap"]))
+                    edit_rt = st.text_input("Ubah RT/RW:", value=str(row_cur["rt_rw"]))
+                with c_ed2:
+                    edit_poin = st.number_input("Ubah Poin:", value=int(row_cur["poin"] or 0), step=5)
+                    opsi_edu = ["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"]
+                    cur_edu = str(row_cur["status_edukasi"])
+                    edit_edu = st.selectbox("Status Edukasi:", opsi_edu, index=opsi_edu.index(cur_edu) if cur_edu in opsi_edu else 0)
 
-            b_upd, b_del = st.columns(2)
-            with b_upd:
-                if st.button("💾 Simpan Perubahan", use_container_width=True):
-                    conn = sqlite3.connect(DB_WARGA)
-                    c = conn.cursor()
-                    c.execute("UPDATE warga SET nama_lengkap=?, rt_rw=?, poin=?, status_edukasi=? WHERE username=?",
-                              (edit_nama, edit_rt, edit_poin, edit_edu, target_edit))
-                    conn.commit()
-                    conn.close()
-                    st.success("Data warga diperbarui!")
-                    st.rerun()
-            with b_del:
-                if st.button("🗑️ Hapus Warga", use_container_width=True):
-                    conn = sqlite3.connect(DB_WARGA)
-                    c = conn.cursor()
-                    c.execute("DELETE FROM warga WHERE username=?", (target_edit,))
-                    c.execute("DELETE FROM setoran WHERE username=?", (target_edit,))
-                    conn.commit()
-                    conn.close()
-                    st.warning(f"Warga `{target_edit}` dihapus.")
-                    st.rerun()
+                b_upd, b_del = st.columns(2)
+                with b_upd:
+                    if st.button("💾 Simpan Perubahan", use_container_width=True):
+                        conn = sqlite3.connect(DB_WARGA)
+                        c = conn.cursor()
+                        c.execute(
+                            "UPDATE warga SET nama_lengkap=?, rt_rw=?, poin=?, status_edukasi=? WHERE username=?",
+                            (edit_nama, edit_rt, edit_poin, edit_edu, target_edit)
+                        )
+                        conn.commit()
+                        conn.close()
+                        st.success("Data warga diperbarui!")
+                        st.rerun()
+                with b_del:
+                    if st.button("🗑️ Hapus Warga", use_container_width=True):
+                        conn = sqlite3.connect(DB_WARGA)
+                        c = conn.cursor()
+                        c.execute("DELETE FROM warga WHERE username=?", (target_edit,))
+                        c.execute("DELETE FROM setoran WHERE username=?", (target_edit,))
+                        conn.commit()
+                        conn.close()
+                        st.warning(f"Warga `{target_edit}` dihapus.")
+                        st.rerun()
 
         with tab3:
             conn = sqlite3.connect(DB_WARGA)
-            df_setor = pd.read_sql_query("SELECT * FROM setoran ORDER BY id DESC", conn)
-            df_wstat = pd.read_sql_query("SELECT * FROM warga", conn)
+            df_setor = pd.read_sql_query("SELECT id, username, jenis_sampah, berat_kg, poin_didapat, waktu, petugas FROM setoran ORDER BY id DESC", conn)
+            df_wstat = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga", conn)
             conn.close()
 
             tot_kg = df_setor["berat_kg"].sum() if not df_setor.empty else 0.0

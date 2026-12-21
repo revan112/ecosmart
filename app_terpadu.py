@@ -49,6 +49,36 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
+def generate_suara_bytes(teks):
+    """Membuat audio MP3 bahasa Indonesia dengan gTTS (di-cache agar cepat)."""
+    from gtts import gTTS
+    tts = gTTS(text=teks, lang="id")
+    buf = io.BytesIO()
+    tts.write_to_fp(buf)
+    buf.seek(0)
+    return buf.read()
+
+def putar_suara_hasil(teks, fallback_mp3=None):
+    """
+    Memutar suara hasil analisis:
+    1) Memakai file MP3 lokal (jika ada di repo), atau
+    2) Membuat suara otomatis dengan gTTS.
+    """
+    try:
+        if fallback_mp3:
+            mp3_path = find_asset_path([fallback_mp3])
+            if mp3_path and mp3_path.lower().endswith(".mp3"):
+                with open(mp3_path, "rb") as f:
+                    st.audio(f.read(), format="audio/mp3", autoplay=True)
+                return
+
+        audio_bytes = generate_suara_bytes(teks)
+        st.audio(audio_bytes, format="audio/mp3", autoplay=True)
+    except Exception:
+        # Tidak membuat aplikasi error jika gTTS belum terpasang atau sedang offline
+        st.caption("🔇 Suara belum bisa diputar (pastikan `gTTS` sudah ada di `requirements.txt`).")
+
+@st.cache_data(show_spinner=False)
 def get_transparent_chibi_b64(path):
     """
     Menghapus background hitam pada setiap frame GIF/gambar menjadi transparan
@@ -312,7 +342,6 @@ def init_databases():
     cw.execute("PRAGMA table_info(warga)")
     kolom_warga = [row[1] for row in cw.fetchall()]
 
-    # Jika tabel warga versi lama tidak punya kolom 'username', migrasi atau bangun ulang tabelnya
     if "username" not in kolom_warga:
         cw.execute("ALTER TABLE warga RENAME TO warga_lama")
         cw.execute("""
@@ -380,7 +409,6 @@ def init_databases():
         if col_name not in kolom_setoran:
             cw.execute(f"ALTER TABLE setoran ADD COLUMN {col_name} {col_def}")
 
-    # Pastikan 3 akun contoh selalu tersedia
     cw.executemany(
         "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
         [
@@ -1161,6 +1189,11 @@ def fitur_smart_vision():
                     "- **Komposter Ember Tumpuk:** Bisa diolah menjadi **Pupuk Organik Cair (POC)** untuk tanaman pekarangan."
                 )
                 st.success(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+                putar_suara_hasil(
+                    "Hasil analisis menunjukkan sampah organik. "
+                    "Buang ke tong hijau untuk diolah menjadi kompos atau pakan maggot.",
+                    fallback_mp3="organik.mp3"
+                )
             elif kategori == "Anorganik":
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
                 saran_detail = (
@@ -1168,6 +1201,11 @@ def fitur_smart_vision():
                     "- **Setor Bank Sampah:** Timbang ke petugas RW untuk dikonversi menjadi **Saldo Green Poin**."
                 )
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+                putar_suara_hasil(
+                    "Hasil analisis menunjukkan sampah anorganik. "
+                    "Buang ke tong biru untuk didaur ulang atau ditukar menjadi poin.",
+                    fallback_mp3="anorganik.mp3"
+                )
             else:
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"
                 saran_detail = (
@@ -1175,6 +1213,11 @@ def fitur_smart_vision():
                     "- **Drop-Box RW:** Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
                 )
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
+                putar_suara_hasil(
+                    "Perhatian, ini termasuk sampah B3 berbahaya. "
+                    "Pisahkan di tong merah atau wadah khusus agar tidak mencemari lingkungan.",
+                    fallback_mp3="b3.mp3"
+                )
 
             conn_v = sqlite3.connect(DB_VISION)
             cv = conn_v.cursor()

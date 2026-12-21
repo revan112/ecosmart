@@ -1231,13 +1231,12 @@ def fitur_smart_vision():
                     "- **Komposter Ember Tumpuk:** Bisa diolah menjadi **Pupuk Organik Cair (POC)** untuk tanaman pekarangan."
                 )
                 st.success(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-                edukasi_default = (
-                    "Sampah organik bisa diolah lewat komposter ember tumpuk menjadi pupuk organik cair, "
-                    "atau dijadikan pakan maggot untuk menghasilkan kasgot."
+                teks_poin = (
+                    "Pertama, Biokonversi Maggot BSF: Cocok dijadikan pakan maggot untuk menghasilkan Kasgot atau pupuk padat. "
+                    "Kedua, Komposter Ember Tumpuk: Bisa diolah menjadi Pupuk Organik Cair atau POC untuk tanaman pekarangan."
                 )
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah organik. " if nama_benda else "Hasil analisis menunjukkan sampah organik. "
-                info_edukasi = f"{saran_ai} " if saran_ai else f"{edukasi_default} "
-                putar_suara_hasil(f"{info_objek}Buang ke tong hijau. {info_edukasi}")
+                putar_suara_hasil(f"{info_objek}Buang ke tong hijau. {teks_poin}")
 
             elif kategori == "Anorganik":
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
@@ -1246,13 +1245,12 @@ def fitur_smart_vision():
                     "- **Setor Bank Sampah:** Timbang ke petugas RW untuk dikonversi menjadi **Saldo Green Poin**."
                 )
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-                edukasi_default = (
-                    "Sampah anorganik sebaiknya dibersihkan dulu sebelum didaur ulang, "
-                    "atau disetorkan ke bank sampah untuk ditukar menjadi saldo Green Poin."
+                teks_poin = (
+                    "Pertama, Kreasi Upcycle: Botol atau kaleng bersih dapat disulap menjadi pot tanaman gantung atau ecobrick. "
+                    "Kedua, Setor Bank Sampah: Timbang ke petugas RW untuk dikonversi menjadi Saldo Green Poin."
                 )
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah anorganik. " if nama_benda else "Hasil analisis menunjukkan sampah anorganik. "
-                info_edukasi = f"{saran_ai} " if saran_ai else f"{edukasi_default} "
-                putar_suara_hasil(f"{info_objek}Buang ke tong biru. {info_edukasi}")
+                putar_suara_hasil(f"{info_objek}Buang ke tong biru. {teks_poin}")
 
             else:
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"
@@ -1261,13 +1259,12 @@ def fitur_smart_vision():
                     "- **Drop-Box RW:** Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
                 )
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-                edukasi_default = (
-                    "Sampah B3 mengandung zat berbahaya yang bisa mencemari tanah dan air, "
-                    "jadi simpan di wadah kering terpisah lalu serahkan ke titik kumpul limbah khusus."
+                teks_poin = (
+                    "Pertama, Isolasi Khusus: Simpan baterai atau lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah. "
+                    "Kedua, Drop-Box RW: Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
                 )
                 info_objek = f"Perhatian, ini terdeteksi sebagai {nama_benda}, termasuk sampah B3 berbahaya. " if nama_benda else "Perhatian, ini termasuk sampah B3 berbahaya. "
-                info_edukasi = f"{saran_ai} " if saran_ai else f"{edukasi_default} "
-                putar_suara_hasil(f"{info_objek}Pisahkan ke tong merah. {info_edukasi}")
+                putar_suara_hasil(f"{info_objek}Pisahkan ke tong merah. {teks_poin}")
 
             if nama_benda:
                 st.caption(f"🔎 Objek terdeteksi: **{nama_benda}** — {saran_ai}")

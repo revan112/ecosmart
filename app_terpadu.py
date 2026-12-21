@@ -1089,7 +1089,7 @@ def tampilkan_intro_fullscreen():
 def analisis_dengan_gemini(img):
     """
     Mengirim foto sampah ke Gemini Vision API dan mengembalikan
-    (kategori, nama_benda, confidence, saran_singkat).
+    (kategori, nama_benda, confidence, saran_singkat, kreasi_upcycle).
     """
     try:
         from google import genai
@@ -1105,11 +1105,12 @@ def analisis_dengan_gemini(img):
             "Identifikasi benda utama pada foto ini sebagai jenis sampah rumah tangga.\n"
             "Pilih kategori HANYA salah satu dari: Organik, Anorganik, atau B3.\n"
             "- Organik: sisa makanan, buah, sayur, daun, tulang, ampas kopi/teh.\n"
-            "- Anorganik: gelas kaca, gelas plastik, botol, kaleng, kardus, kertas, kantong plastik.\n"
+            "- Anorganik: gelas kaca, gelas plastik, botol, kaleng, kardus, kertas, karet, gelang karet, kantong plastik.\n"
             "- B3: baterai, lampu rusak, elektronik, bahan kimia, cat, obat kedaluwarsa.\n"
             "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
             '{"kategori": "Organik|Anorganik|B3", "nama_benda": "nama benda singkat", '
-            '"confidence": 95, "saran_singkat": "1 kalimat cara buang/olah"}'
+            '"confidence": 95, "saran_singkat": "1 kalimat cara buang/olah", '
+            '"kreasi_upcycle": "1 kalimat ide kreasi atau pemanfaatan ulang yang spesifik untuk benda pada foto"}'
         )
 
         response = client.models.generate_content(
@@ -1117,7 +1118,7 @@ def analisis_dengan_gemini(img):
             contents=[prompt, img],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                temperature=0.1
+                temperature=0.2
             )
         )
 
@@ -1129,7 +1130,8 @@ def analisis_dengan_gemini(img):
         nama_benda = hasil.get("nama_benda", "Benda terdeteksi")
         conf = float(hasil.get("confidence", 90.0))
         saran_singkat = hasil.get("saran_singkat", "")
-        return kategori, nama_benda, conf, saran_singkat
+        kreasi_upcycle = hasil.get("kreasi_upcycle", "")
+        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle
     except Exception:
         return None
 
@@ -1171,6 +1173,7 @@ def fitur_smart_vision():
         if mulai_scan:
             nama_benda = None
             saran_ai = ""
+            kreasi_ai = ""
 
             placeholder_load = st.empty()
             gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
@@ -1188,7 +1191,7 @@ def fitur_smart_vision():
 
                 hasil_ai = analisis_dengan_gemini(img)
                 if hasil_ai is not None:
-                    kategori, nama_benda, conf, saran_ai = hasil_ai
+                    kategori, nama_benda, conf, saran_ai, kreasi_ai = hasil_ai
                 else:
                     img_small = img.resize((60, 60))
                     px = list(img_small.getdata())
@@ -1240,17 +1243,15 @@ def fitur_smart_vision():
 
             elif kategori == "Anorganik":
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
-                saran_detail = (
-                    "- **Kreasi Upcycle:** Botol/kaleng bersih dapat disulap menjadi pot tanaman gantung atau ecobrick.\n"
-                    "- **Setor Bank Sampah:** Timbang ke petugas RW untuk dikonversi menjadi **Saldo Green Poin**."
+                teks_kreasi = (
+                    kreasi_ai
+                    if kreasi_ai
+                    else "Bersihkan benda ini lalu manfaatkan kembali sesuai bentuk dan fungsinya."
                 )
+                saran_detail = f"- **Kreasi Upcycle:** {teks_kreasi}"
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-                teks_poin = (
-                    "Pertama, Kreasi Upcycle: Botol atau kaleng bersih dapat disulap menjadi pot tanaman gantung atau ecobrick. "
-                    "Kedua, Setor Bank Sampah: Timbang ke petugas RW untuk dikonversi menjadi Saldo Green Poin."
-                )
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah anorganik. " if nama_benda else "Hasil analisis menunjukkan sampah anorganik. "
-                putar_suara_hasil(f"{info_objek}Buang ke tong biru. {teks_poin}")
+                putar_suara_hasil(f"{info_objek}Buang ke tong biru. Kreasi Upcycle: {teks_kreasi}")
 
             else:
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"

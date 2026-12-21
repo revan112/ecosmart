@@ -6,6 +6,7 @@ from datetime import datetime
 import base64
 import os
 import io
+import json
 import time
 from PIL import Image, ImageSequence
 import numpy as np
@@ -60,8 +61,8 @@ def generate_suara_bytes(teks):
 
 def putar_suara_hasil(teks, fallback_mp3=None):
     """
-    Memutar suara hasil analisis otomatis tanpa menampilkan
-    bar/pemutar audio di layar.
+    Memutar suara hasil analisis secara otomatis
+    TANPA menampilkan bar pemutar audio di layar.
     """
     try:
         audio_bytes = None
@@ -1083,18 +1084,54 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH
+# 4. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
-@st.cache_resource
-def load_vision_model():
-    for model_file in ["model_sampah.h5", "mobilenetv2_sampah.h5", "keras_model.h5"]:
-        if os.path.exists(model_file):
-            try:
-                import tensorflow as tf
-                return tf.keras.models.load_model(model_file)
-            except Exception:
-                return None
-    return None
+def analisis_dengan_gemini(img):
+    """
+    Mengirim foto sampah ke Gemini Vision API dan mengembalikan
+    (kategori, nama_benda, confidence, saran_singkat).
+    """
+    try:
+        from google import genai
+        from google.genai import types
+
+        api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            return None
+
+        client = genai.Client(api_key=api_key)
+
+        prompt = (
+            "Identifikasi benda utama pada foto ini sebagai jenis sampah rumah tangga.\n"
+            "Pilih kategori HANYA salah satu dari: Organik, Anorganik, atau B3.\n"
+            "- Organik: sisa makanan, buah, sayur, daun, tulang, ampas kopi/teh.\n"
+            "- Anorganik: gelas kaca, gelas plastik, botol, kaleng, kardus, kertas, kantong plastik.\n"
+            "- B3: baterai, lampu rusak, elektronik, bahan kimia, cat, obat kedaluwarsa.\n"
+            "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
+            '{"kategori": "Organik|Anorganik|B3", "nama_benda": "nama benda singkat", '
+            '"confidence": 95, "saran_singkat": "1 kalimat cara buang/olah"}'
+        )
+
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=[prompt, img],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.1
+            )
+        )
+
+        hasil = json.loads(response.text.strip())
+        kategori = hasil.get("kategori", "Anorganik")
+        if kategori not in ["Organik", "Anorganik", "B3"]:
+            kategori = "Anorganik"
+
+        nama_benda = hasil.get("nama_benda", "Benda terdeteksi")
+        conf = float(hasil.get("confidence", 90.0))
+        saran_singkat = hasil.get("saran_singkat", "")
+        return kategori, nama_benda, conf, saran_singkat
+    except Exception:
+        return None
 
 def fitur_smart_vision():
     logo_ub = get_base64_asset(["logo_ub", "Logo UB", "logo_universitas_bandung"])
@@ -1132,27 +1169,8 @@ def fitur_smart_vision():
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
         if mulai_scan:
-            model = load_vision_model()
-            if model is not None:
-                img_resized = img.resize((224, 224))
-                arr = np.expand_dims(np.array(img_resized) / 255.0, axis=0)
-                preds = model.predict(arr)[0]
-                labels = ["Organik", "Anorganik", "B3"]
-                idx = int(np.argmax(preds))
-                kategori = labels[idx]
-                conf = float(preds[idx]) * 100
-            else:
-                img_small = img.resize((60, 60))
-                px = list(img_small.getdata())
-                r = sum(p[0] for p in px) / len(px)
-                g = sum(p[1] for p in px) / len(px)
-                b = sum(p[2] for p in px) / len(px)
-                if g >= r and g >= b:
-                    kategori, conf = "Organik", 92.4
-                elif b >= r:
-                    kategori, conf = "Anorganik", 89.7
-                else:
-                    kategori, conf = "B3", 87.5
+            nama_benda = None
+            saran_ai = ""
 
             placeholder_load = st.empty()
             gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
@@ -1167,10 +1185,26 @@ def fitur_smart_vision():
                     </div>
                 """, unsafe_allow_html=True)
                 prog = st.progress(0)
-                total_steps = 15
-                for step_i in range(1, total_steps + 1):
-                    time.sleep(0.5)
-                    prog.progress(int(step_i * 100 / total_steps))
+
+                hasil_ai = analisis_dengan_gemini(img)
+                if hasil_ai is not None:
+                    kategori, nama_benda, conf, saran_ai = hasil_ai
+                else:
+                    img_small = img.resize((60, 60))
+                    px = list(img_small.getdata())
+                    r = sum(p[0] for p in px) / len(px)
+                    g = sum(p[1] for p in px) / len(px)
+                    b = sum(p[2] for p in px) / len(px)
+                    if g >= r and g >= b:
+                        kategori, conf = "Organik", 70.0
+                    elif b >= r:
+                        kategori, conf = "Anorganik", 70.0
+                    else:
+                        kategori, conf = "B3", 70.0
+
+                for step_i in range(1, 11):
+                    time.sleep(0.25)
+                    prog.progress(step_i * 10)
 
             placeholder_load.empty()
 
@@ -1226,6 +1260,9 @@ def fitur_smart_vision():
                     "Pisahkan di tong merah atau wadah khusus agar tidak mencemari lingkungan.",
                     fallback_mp3="b3.mp3"
                 )
+
+            if nama_benda:
+                st.caption(f"🔎 Objek terdeteksi: **{nama_benda}** — {saran_ai}")
 
             conn_v = sqlite3.connect(DB_VISION)
             cv = conn_v.cursor()
@@ -1532,4 +1569,4 @@ def main():
         fitur_monitoring_warga()
 
 if __name__ == "__main__":
-    main()
+    main() 

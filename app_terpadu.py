@@ -60,23 +60,31 @@ def generate_suara_bytes(teks):
 
 def putar_suara_hasil(teks, fallback_mp3=None):
     """
-    Memutar suara hasil analisis:
-    1) Memakai file MP3 lokal (jika ada di repo), atau
-    2) Membuat suara otomatis dengan gTTS.
+    Memutar suara hasil analisis otomatis tanpa menampilkan
+    bar/pemutar audio di layar.
     """
     try:
+        audio_bytes = None
         if fallback_mp3:
             mp3_path = find_asset_path([fallback_mp3])
             if mp3_path and mp3_path.lower().endswith(".mp3"):
                 with open(mp3_path, "rb") as f:
-                    st.audio(f.read(), format="audio/mp3", autoplay=True)
-                return
+                    audio_bytes = f.read()
 
-        audio_bytes = generate_suara_bytes(teks)
-        st.audio(audio_bytes, format="audio/mp3", autoplay=True)
+        if audio_bytes is None:
+            audio_bytes = generate_suara_bytes(teks)
+
+        b64 = base64.b64encode(audio_bytes).decode()
+        st.markdown(
+            f"""
+            <audio autoplay style="display:none;">
+                <source src="data:audio/mp3;base64,{b64}" type="audio/mp3">
+            </audio>
+            """,
+            unsafe_allow_html=True
+        )
     except Exception:
-        # Tidak membuat aplikasi error jika gTTS belum terpasang atau sedang offline
-        st.caption("🔇 Suara belum bisa diputar (pastikan `gTTS` sudah ada di `requirements.txt`).")
+        pass
 
 @st.cache_data(show_spinner=False)
 def get_transparent_chibi_b64(path):

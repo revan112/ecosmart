@@ -15,7 +15,7 @@ import numpy as np
 # 1. KONFIGURASI HALAMAN & TEMA BIRU-HIJAU
 # ==========================================
 st.set_page_config(
-    page_title="SmartEcoSight - Edukasi & Monitoring Sampah",
+    page_title="SIGHT - Edukasi & Monitoring Sampah",
     page_icon="🌱",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -23,6 +23,10 @@ st.set_page_config(
 
 DB_WARGA = "sampah_warga.db"
 DB_VISION = "smart_vision_sampah.db"
+
+LOGO_TIM_NAMES = [
+    "logo tim.jpg", "logo tim", "logo_tim.jpg", "logo_tim.png", "logo_tim"
+]
 
 def find_asset_path(base_names):
     """Mencari path file aset di root repo maupun subfolder."""
@@ -48,6 +52,31 @@ def get_base64_asset(base_names):
             file_ext = "jpeg"
         return f"data:image/{file_ext};base64,{data}"
     return None
+
+@st.cache_data(show_spinner=False)
+def get_cropped_logo_b64(path):
+    """Memotong ruang putih berlebih di sekeliling logo agar tampil proporsional."""
+    if not path or not os.path.exists(path):
+        return None
+    img = Image.open(path).convert("RGBA")
+    arr = np.array(img)
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    # Jadikan background putih murni transparan agar menyatu dengan gradien
+    white_mask = (r > 245) & (g > 245) & (b > 245)
+    arr[white_mask, 3] = 0
+    clean = Image.fromarray(arr, mode="RGBA")
+    bbox = clean.getbbox()
+    if bbox:
+        pad = 12
+        min_x = max(0, bbox[0] - pad)
+        min_y = max(0, bbox[1] - pad)
+        max_x = min(clean.width, bbox[2] + pad)
+        max_y = min(clean.height, bbox[3] + pad)
+        clean = clean.crop((min_x, min_y, max_x, max_y))
+    buf = io.BytesIO()
+    clean.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return f"data:image/png;base64,{b64}"
 
 @st.cache_data(show_spinner=False)
 def generate_suara_bytes(teks):
@@ -177,8 +206,8 @@ def render_chibi_gif(role="ready", height_px=135):
         )
     return f'<div class="{anim_cls}" style="font-size:64px;line-height:1.1;">{fallback}</div>'
 
-def apply_global_css(is_intro=False):
-    if is_intro:
+def apply_global_css(mode="app"):
+    if mode in ("loading", "intro"):
         st.markdown("""
             <style>
                 header[data-testid="stHeader"],
@@ -196,7 +225,7 @@ def apply_global_css(is_intro=False):
                     width: 100vw !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
-                    background: #e0f2fe !important;
+                    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #dcfce7 100%) !important;
                 }
                 section.main, .main .block-container {
                     margin: 0 !important;
@@ -332,7 +361,111 @@ def apply_global_css(is_intro=False):
         """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. INISIALISASI & MIGRASI DATABASE SQLITE (ANTI-ERROR KOLOM LAMA)
+# 2. LOADING SCREEN DENGAN LOGO TIM
+# ==========================================
+def tampilkan_loading_screen():
+    logo_path = find_asset_path(LOGO_TIM_NAMES)
+    logo_b64 = get_cropped_logo_b64(logo_path) if logo_path else None
+    logo_img_html = (
+        f'<img src="{logo_b64}" class="loader-logo" alt="SIGHT Logo">'
+        if logo_b64
+        else '<div class="loader-fallback">🌱📸 SIGHT</div>'
+    )
+
+    st.markdown(f"""
+        <style>
+            .sight-loader-overlay {{
+                position: fixed;
+                inset: 0;
+                z-index: 999999;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                background: radial-gradient(circle at 30% 25%, #ffffff 0%, #e0f2fe 55%, #dcfce7 100%);
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                padding: 20px;
+                text-align: center;
+            }}
+            .loader-logo {{
+                width: min(340px, 76vw);
+                height: auto;
+                object-fit: contain;
+                animation: logoPop 1.6s ease-in-out infinite;
+                filter: drop-shadow(0 10px 22px rgba(2, 132, 199, 0.16));
+            }}
+            .loader-fallback {{
+                font-size: 46px;
+                font-weight: 900;
+                color: #0369a1;
+                letter-spacing: 3px;
+                animation: logoPop 1.6s ease-in-out infinite;
+            }}
+            .loader-brand {{
+                margin-top: 14px;
+                font-size: 32px;
+                font-weight: 900;
+                letter-spacing: 6px;
+                background: linear-gradient(90deg, #10b981, #0284c7);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }}
+            .loader-sub {{
+                margin-top: 4px;
+                font-size: 13.5px;
+                font-weight: 700;
+                color: #0f766e;
+            }}
+            .loader-bar-wrap {{
+                width: min(280px, 72vw);
+                height: 8px;
+                background: rgba(2, 132, 199, 0.16);
+                border-radius: 999px;
+                overflow: hidden;
+                margin-top: 22px;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+            }}
+            .loader-bar-fill {{
+                height: 100%;
+                width: 0%;
+                border-radius: 999px;
+                background: linear-gradient(90deg, #22c55e, #0ea5e9, #10b981);
+                animation: fillProgress 2.6s ease-out forwards;
+            }}
+            .loader-status {{
+                margin-top: 10px;
+                font-size: 12px;
+                font-weight: 600;
+                color: #334155;
+            }}
+            @keyframes logoPop {{
+                0%, 100% {{ transform: translateY(0px) scale(1); opacity: 0.96; }}
+                50% {{ transform: translateY(-6px) scale(1.03); opacity: 1; }}
+            }}
+            @keyframes fillProgress {{
+                0% {{ width: 0%; }}
+                40% {{ width: 48%; }}
+                75% {{ width: 82%; }}
+                100% {{ width: 100%; }}
+            }}
+        </style>
+        <div class="sight-loader-overlay">
+            {logo_img_html}
+            <div class="loader-brand">SIGHT</div>
+            <div class="loader-sub">Edukasi & Monitoring Sampah Cerdas</div>
+            <div class="loader-bar-wrap">
+                <div class="loader-bar-fill"></div>
+            </div>
+            <div class="loader-status">Memuat aplikasi...</div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    time.sleep(2.8)
+    st.session_state["loading_selesai"] = True
+    st.rerun()
+
+# ==========================================
+# 3. INISIALISASI & MIGRASI DATABASE SQLITE (ANTI-ERROR KOLOM LAMA)
 # ==========================================
 def init_databases():
     conn_w = sqlite3.connect(DB_WARGA)
@@ -455,7 +588,7 @@ def init_databases():
     conn_v.close()
 
 # ==========================================
-# 3. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF
+# 4. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(["BG 1", "bg1", "bg"])
@@ -523,6 +656,7 @@ def tampilkan_intro_fullscreen():
         font-weight: 900;
         color: #0369a1;
         line-height: 1.1;
+        letter-spacing: 1px;
       }}
       .hud-sub {{
         font-size: 12px;
@@ -757,7 +891,7 @@ def tampilkan_intro_fullscreen():
         <div class="hud-top-left">
           {mascot_img}
           <div>
-            <div class="hud-title">SmartEcoSight</div>
+            <div class="hud-title">SIGHT</div>
             <div class="hud-sub">Tangkap & Pilah Sampah Melayang!</div>
           </div>
           <div class="score-badge" id="score-badge">0 / 12</div>
@@ -1084,7 +1218,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=600, scrolling=False)
 
 # ==========================================
-# 4. COMPUTER SMART VISION SAMPAH (GEMINI AI)
+# 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
 def analisis_dengan_gemini(img):
     """
@@ -1292,7 +1426,7 @@ def fitur_smart_vision():
             st.caption("Belum ada riwayat pemindaian kamera.")
 
 # ==========================================
-# 5. SMART MONITORING SAMPAH WARGA
+# 6. SMART MONITORING SAMPAH WARGA
 # ==========================================
 def fitur_monitoring_warga():
     logo_ub = get_base64_asset(["logo_ub", "Logo UB", "logo_universitas_bandung"])
@@ -1545,24 +1679,42 @@ def fitur_monitoring_warga():
                 st.dataframe(df_setor, use_container_width=True, hide_index=True)
 
 # ==========================================
-# 6. MAIN ROUTER
+# 7. MAIN ROUTER
 # ==========================================
 def main():
     init_databases()
 
+    if "loading_selesai" not in st.session_state:
+        st.session_state["loading_selesai"] = False
     if "intro_selesai" not in st.session_state:
         st.session_state["intro_selesai"] = False
 
+    if not st.session_state["loading_selesai"]:
+        apply_global_css(mode="loading")
+        tampilkan_loading_screen()
+        st.stop()
+
     if not st.session_state["intro_selesai"]:
-        apply_global_css(is_intro=True)
+        apply_global_css(mode="intro")
         tampilkan_intro_fullscreen()
         st.stop()
 
-    apply_global_css(is_intro=False)
+    apply_global_css(mode="app")
 
     col_title, col_back = st.columns([4, 1.2])
     with col_title:
-        st.markdown("## 🌱 SmartEcoSight")
+        logo_path = find_asset_path(LOGO_TIM_NAMES)
+        logo_b64 = get_cropped_logo_b64(logo_path) if logo_path else None
+        if logo_b64:
+            st.markdown(
+                f'<div style="display:flex;align-items:center;gap:12px;">'
+                f'<img src="{logo_b64}" style="height:42px;width:auto;">'
+                f'<h2 style="margin:0;color:#0369a1;font-weight:900;letter-spacing:2px;">SIGHT</h2>'
+                f'</div>',
+                unsafe_allow_html=True
+            )
+        else:
+            st.markdown("## 🌱 SIGHT")
     with col_back:
         if st.button("🎮 Main Game Pilah"):
             st.session_state["intro_selesai"] = False

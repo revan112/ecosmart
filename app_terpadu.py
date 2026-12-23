@@ -998,7 +998,7 @@ def tampilkan_intro_fullscreen():
         .floating-trash .lbl {{ font-size: 9px; margin-top: 2px; }}
 
         .bins-drawer {{
-          bottom: 10px;
+          bottom: calc(76px + env(safe-area-inset-bottom));
           gap: 6px;
           width: 95vw;
         }}
@@ -1196,7 +1196,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const minTop = mobile ? 96 : 122;
-          const maxTop = Math.max(minTop + 40, h - itemH - 25);
+          const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
           state.x = 12 + Math.random() * maxLeft;
@@ -1336,7 +1336,7 @@ def tampilkan_intro_fullscreen():
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
           const minTop = mobile ? 94 : 118;
-          const maxH = window.innerHeight - itemH - 12;
+          const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{
             if (s.solved || s.isDragging) return;
@@ -1492,7 +1492,6 @@ def fitur_smart_vision():
             """, unsafe_allow_html=True)
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
 
-            # Ruang di bawah tombol diisi panduan cepat 3 tong & tips scan
             st.markdown("""
                 <div class="tips-card">
                     <div class="tips-title">💡 Panduan Cepat & Tips Scan</div>

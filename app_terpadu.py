@@ -817,7 +817,6 @@ def init_databases():
         if col_name not in kolom_setoran:
             cw.execute(f"ALTER TABLE setoran ADD COLUMN {col_name} {col_def}")
 
-    # Migrasi username lama agar semuanya pakai '@'
     cw.execute("SELECT username, rt_rw FROM warga")
     for old_u, old_rtrw in cw.fetchall():
         new_u = format_username(old_u)
@@ -1514,7 +1513,7 @@ def tampilkan_intro_fullscreen():
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
 def analisis_dengan_gemini(img):
-    """Mengirim foto ke Gemini Vision API."""
+    """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai."""
     try:
         from google import genai
         from google.genai import types
@@ -1533,10 +1532,15 @@ def analisis_dengan_gemini(img):
             "- B3: baterai bekas, lampu rusak, limbah elektronik rusak, bahan kimia, cat, obat kedaluwarsa.\n"
             "- Bukan Sampah: hewan (kucing, anjing, dll.), manusia/wajah, gedung, rumah, pohon hidup, kendaraan, "
             "pemandangan, makanan/minuman yang masih layak, atau benda normal lainnya yang bukan sampah.\n"
+            "Sertakan juga estimasi kasar lama waktu terurai secara alami di lingkungan (contoh: '±2–4 minggu', '±450 tahun', atau '±100–1.000 tahun'). "
+            "Jika Bukan Sampah, isi lama_terurai dengan '-'.\n"
             "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
-            '{"kategori": "Organik|Anorganik|B3|Bukan Sampah", "nama_benda": "nama benda singkat dalam bahasa Indonesia", '
-            '"confidence": 95, "saran_singkat": "1 kalimat penjelasan singkat", '
-            '"kreasi_upcycle": "1 kalimat ide pemanfaatan ulang jika Anorganik, atau kosongkan jika Bukan Sampah"}'
+            '{"kategori": "Organik|Anorganik|B3|Bukan Sampah", '
+            '"nama_benda": "nama benda singkat dalam bahasa Indonesia", '
+            '"confidence": 95, '
+            '"saran_singkat": "1 kalimat penjelasan singkat", '
+            '"kreasi_upcycle": "1 kalimat ide pemanfaatan ulang jika Anorganik, atau kosongkan jika Bukan Sampah", '
+            '"lama_terurai": "contoh: ±450 tahun"}'
         )
 
         response = client.models.generate_content(
@@ -1557,7 +1561,8 @@ def analisis_dengan_gemini(img):
         conf = float(hasil.get("confidence", 90.0))
         saran_singkat = hasil.get("saran_singkat", "")
         kreasi_upcycle = hasil.get("kreasi_upcycle", "")
-        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle
+        lama_terurai = hasil.get("lama_terurai", "-")
+        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_terurai
     except Exception:
         return None
 
@@ -1684,6 +1689,7 @@ def fitur_smart_vision():
             nama_benda = None
             saran_ai = ""
             kreasi_ai = ""
+            lama_urai = "-"
 
             placeholder_load = st.empty()
             gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
@@ -1701,7 +1707,7 @@ def fitur_smart_vision():
 
                 hasil_ai = analisis_dengan_gemini(img)
                 if hasil_ai is not None:
-                    kategori, nama_benda, conf, saran_ai, kreasi_ai = hasil_ai
+                    kategori, nama_benda, conf, saran_ai, kreasi_ai, lama_urai = hasil_ai
                 else:
                     img_small = img.resize((60, 60))
                     px = list(img_small.getdata())
@@ -1709,11 +1715,11 @@ def fitur_smart_vision():
                     g = sum(p[1] for p in px) / len(px)
                     b = sum(p[2] for p in px) / len(px)
                     if g >= r and g >= b:
-                        kategori, conf = "Organik", 70.0
+                        kategori, conf, lama_urai = "Organik", 70.0, "±2 minggu – 6 bulan"
                     elif b >= r:
-                        kategori, conf = "Anorganik", 70.0
+                        kategori, conf, lama_urai = "Anorganik", 70.0, "±50 – 450 tahun"
                     else:
-                        kategori, conf = "B3", 70.0
+                        kategori, conf, lama_urai = "B3", 70.0, "±100 – 1.000 tahun"
 
                 for step_i in range(1, 11):
                     time.sleep(0.25)
@@ -1749,7 +1755,8 @@ def fitur_smart_vision():
                     "Kedua, Komposter Ember Tumpuk: Bisa diolah menjadi Pupuk Organik Cair atau POC untuk tanaman pekarangan."
                 )
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah organik. " if nama_benda else "Hasil analisis menunjukkan sampah organik. "
-                putar_suara_hasil(f"{info_objek}Buang ke tong hijau. {teks_poin}")
+                info_urai = f"Estimasi lama terurai secara alami: {lama_urai}. " if lama_urai != "-" else ""
+                putar_suara_hasil(f"{info_objek}Buang ke tong hijau. {info_urai}{teks_poin}")
 
             elif kategori == "Anorganik":
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
@@ -1761,7 +1768,8 @@ def fitur_smart_vision():
                 saran_detail = f"- **Kreasi Upcycle:** {teks_kreasi}"
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah anorganik. " if nama_benda else "Hasil analisis menunjukkan sampah anorganik. "
-                putar_suara_hasil(f"{info_objek}Buang ke tong biru. Kreasi Upcycle: {teks_kreasi}")
+                info_urai = f"Estimasi lama terurai secara alami: {lama_urai}. " if lama_urai != "-" else ""
+                putar_suara_hasil(f"{info_objek}Buang ke tong biru. {info_urai}Kreasi Upcycle: {teks_kreasi}")
 
             elif kategori == "Bukan Sampah":
                 nama_tampil = nama_benda if nama_benda else "objek lain"
@@ -1788,7 +1796,30 @@ def fitur_smart_vision():
                     "Kedua, Drop-Box RW: Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
                 )
                 info_objek = f"Perhatian, ini terdeteksi sebagai {nama_benda}, termasuk sampah B3 berbahaya. " if nama_benda else "Perhatian, ini termasuk sampah B3 berbahaya. "
-                putar_suara_hasil(f"{info_objek}Pisahkan ke tong merah. {teks_poin}")
+                info_urai = f"Estimasi lama terurai secara alami: {lama_urai}. " if lama_urai != "-" else ""
+                putar_suara_hasil(f"{info_objek}Pisahkan ke tong merah. {info_urai}{teks_poin}")
+
+            if kategori != "Bukan Sampah":
+                st.markdown(f"""
+                    <div style="
+                        background: rgba(14, 165, 233, 0.08);
+                        border: 1.5px solid rgba(56, 189, 248, 0.45);
+                        border-radius: 14px;
+                        padding: 12px 16px;
+                        margin-top: 8px;
+                        margin-bottom: 6px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 12px;
+                    ">
+                        <div>
+                            <div style="font-size:12.5px;font-weight:700;opacity:0.85;">⏳ Estimasi Lama Terurai Alami (AI)</div>
+                            <div style="font-family:'Nunito',sans-serif;font-size:20px;font-weight:900;color:#0ea5e9;">{lama_urai}</div>
+                        </div>
+                        <div style="font-size:11.5px;opacity:0.75;text-align:right;">Perkiraan edukatif<br>berdasarkan jenis material</div>
+                    </div>
+                """, unsafe_allow_html=True)
 
             if nama_benda:
                 st.caption(f"🔎 Objek terdeteksi: **{nama_benda}** — {saran_ai}")
@@ -1838,14 +1869,12 @@ def tampilkan_profil_warga(uname):
     u_name, nama_pemilik, rw_val, rt_val, rt_rw_val, total_poin, status_edu, _ = w_data
     wilayah_str = f"RW {rw_val} / RT {rt_val}" if rw_val and rt_val else rt_rw_val
 
-    # Tentukan apakah warga sudah memilah atau belum
     if not df_hist.empty:
         mask_tidak_pilah = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
         sudah_memilah = bool((~mask_tidak_pilah).any()) and (status_edu == "Sudah Teredukasi")
     else:
         sudah_memilah = (status_edu == "Sudah Teredukasi")
 
-    # Ambil pesan random AI (disimpan per sesi agar tidak berkedip ganti-ganti saat klik tombol)
     session_msg_key = f"ai_msg_{u_name}_{sudah_memilah}_{total_poin}"
     if session_msg_key not in st.session_state:
         st.session_state[session_msg_key] = generate_pesan_warga_ai(
@@ -1853,7 +1882,6 @@ def tampilkan_profil_warga(uname):
         )
     info_teks = st.session_state[session_msg_key]
 
-    # 1. NAMA PEMILIK RUMAH & 2. INFORMASI AI SINGKAT
     st.markdown(f"""
         <div class="owner-card">
             <div class="owner-label">🏠 Kartu Digital Pemilik Rumah</div>
@@ -1865,7 +1893,6 @@ def tampilkan_profil_warga(uname):
         </div>
     """, unsafe_allow_html=True)
 
-    # 3. POIN YANG SUDAH DIKUMPULKAN
     col1, col2 = st.columns(2)
     col1.metric("💰 Total Poin Terkumpul", f"{total_poin} Poin")
     col2.metric("📋 Status Edukasi Pilah", status_edu)
@@ -2238,7 +2265,6 @@ def fitur_monitoring_warga():
 def main():
     init_databases()
 
-    # Jika URL berisi ?warga=@username (dari scan QR rumah), langsung loncat ke profil warga
     query_warga = st.query_params.get("warga", None)
     if query_warga:
         st.session_state["loading_selesai"] = True

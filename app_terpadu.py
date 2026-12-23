@@ -8,6 +8,7 @@ import os
 import io
 import json
 import time
+import urllib.parse
 from PIL import Image, ImageSequence
 import numpy as np
 
@@ -21,12 +22,46 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
+APP_BASE_URL = "https://ecosmart-ub.streamlit.app"
 DB_WARGA = "sampah_warga.db"
 DB_VISION = "smart_vision_sampah.db"
 
 LOGO_TIM_NAMES = [
     "logo tim.jpg", "logo tim", "logo_tim.jpg", "logo_tim.png", "logo_tim"
 ]
+
+def format_username(raw_u):
+    """Merapikan username ala Instagram: huruf kecil, tanpa spasi, diawali '@'."""
+    if not raw_u:
+        return ""
+    bersih = str(raw_u).strip().lower().replace(" ", "")
+    bersih = bersih.lstrip("@")
+    return f"@{bersih}" if bersih else ""
+
+def build_qr_url(username):
+    """Membuat URL unik untuk stiker QR tiap rumah warga."""
+    uname_fmt = format_username(username)
+    encoded = urllib.parse.quote(uname_fmt, safe="@")
+    return f"{APP_BASE_URL}/?warga={encoded}"
+
+def generate_qr_png_bytes(url):
+    """Menghasilkan gambar QR code dalam format bytes PNG."""
+    try:
+        import qrcode
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_H,
+            box_size=10,
+            border=3
+        )
+        qr.add_data(url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="#0369a1", back_color="white")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+    except ImportError:
+        return None
 
 def find_asset_path(base_names):
     """Mencari path file aset di root repo maupun subfolder."""
@@ -88,10 +123,7 @@ def generate_suara_bytes(teks):
     return buf.read()
 
 def putar_suara_hasil(teks, fallback_mp3=None):
-    """
-    Memutar suara hasil analisis secara otomatis
-    TANPA menampilkan bar pemutar audio di layar.
-    """
+    """Memutar suara hasil analisis otomatis tanpa menampilkan bar audio."""
     try:
         audio_bytes = None
         if fallback_mp3:
@@ -117,10 +149,7 @@ def putar_suara_hasil(teks, fallback_mp3=None):
 
 @st.cache_data(show_spinner=False)
 def get_transparent_chibi_b64(path):
-    """
-    Menghapus background hitam pada setiap frame GIF/gambar menjadi transparan
-    dan memotong (crop) ruang kosong di sekeliling karakter agar karakternya saja yang tampil.
-    """
+    """Menghapus background hitam pada setiap frame GIF/gambar menjadi transparan."""
     if not path or not os.path.exists(path):
         return None
 
@@ -304,7 +333,6 @@ def apply_global_css(mode="app"):
                     padding-bottom: 2.5rem;
                 }}
 
-                /* ---- TAB UTAMA LEBIH BESAR & JELAS ---- */
                 button[data-baseweb="tab"] p {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     font-size: 18px !important;
@@ -315,7 +343,6 @@ def apply_global_css(mode="app"):
                     padding: 12px 22px !important;
                 }}
 
-                /* ---- RADIO PILIHAN JADI KARTU KOTAK MODERN (BUKAN BULAT) ---- */
                 div[data-testid="stRadio"] > label p {{
                     font-size: 16px !important;
                     font-weight: 700 !important;
@@ -358,7 +385,6 @@ def apply_global_css(mode="app"):
                     color: #ffffff !important;
                 }}
 
-                /* ---- KOTAK UNGGAH FOTO UKURAN SEDANG ---- */
                 div[data-testid="stFileUploader"] > label p {{
                     font-size: 16px !important;
                     font-weight: 700 !important;
@@ -387,7 +413,6 @@ def apply_global_css(mode="app"):
                     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
                 }}
 
-                /* ---- BANNER JUDUL & SUBJUDUL DIPERBESAR ---- */
                 .eco-banner {{
                     background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
                     border: 1.5px solid #38bdf8;
@@ -411,6 +436,43 @@ def apply_global_css(mode="app"):
                     color: #15803d;
                     font-size: 15.5px;
                     font-weight: 700;
+                }}
+
+                .owner-card {{
+                    background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #10b981 100%);
+                    color: #ffffff;
+                    border-radius: 18px;
+                    padding: 20px 22px;
+                    margin-bottom: 16px;
+                    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
+                }}
+                .owner-card .owner-label {{
+                    font-size: 12px;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 1px;
+                    opacity: 0.9;
+                }}
+                .owner-card .owner-name {{
+                    font-family: 'Nunito', sans-serif;
+                    font-size: 26px;
+                    font-weight: 900;
+                    margin: 4px 0 2px 0;
+                    line-height: 1.2;
+                }}
+                .owner-card .owner-meta {{
+                    font-size: 14px;
+                    font-weight: 600;
+                    opacity: 0.95;
+                }}
+                .owner-info-box {{
+                    background: rgba(255, 255, 255, 0.16);
+                    border: 1px solid rgba(255, 255, 255, 0.3);
+                    border-radius: 12px;
+                    padding: 10px 14px;
+                    margin-top: 12px;
+                    font-size: 13.5px;
+                    font-weight: 600;
                 }}
 
                 .chibi-clean-wrap {{
@@ -513,6 +575,9 @@ def apply_global_css(mode="app"):
                     }}
                     .eco-banner p {{
                         font-size: 13.5px;
+                    }}
+                    .owner-card .owner-name {{
+                        font-size: 22px;
                     }}
                 }}
             </style>
@@ -625,7 +690,7 @@ def tampilkan_loading_screen():
     st.rerun()
 
 # ==========================================
-# 3. INISIALISASI & MIGRASI DATABASE SQLITE (ANTI-ERROR KOLOM LAMA)
+# 3. INISIALISASI & MIGRASI DATABASE SQLITE
 # ==========================================
 def init_databases():
     conn_w = sqlite3.connect(DB_WARGA)
@@ -635,9 +700,12 @@ def init_databases():
         CREATE TABLE IF NOT EXISTS warga (
             username TEXT PRIMARY KEY,
             nama_lengkap TEXT NOT NULL,
-            rt_rw TEXT NOT NULL,
+            rw TEXT NOT NULL DEFAULT '06',
+            rt TEXT NOT NULL DEFAULT '01',
+            rt_rw TEXT NOT NULL DEFAULT 'RW 06 / RT 01',
             poin INTEGER DEFAULT 0,
-            status_edukasi TEXT DEFAULT 'Belum Teredukasi'
+            status_edukasi TEXT DEFAULT 'Belum Teredukasi',
+            info_pemilik TEXT DEFAULT 'Terima kasih sudah berpartisipasi memilah sampah dari rumah!'
         )
     """)
 
@@ -650,9 +718,12 @@ def init_databases():
             CREATE TABLE warga (
                 username TEXT PRIMARY KEY,
                 nama_lengkap TEXT NOT NULL,
-                rt_rw TEXT NOT NULL,
+                rw TEXT NOT NULL DEFAULT '06',
+                rt TEXT NOT NULL DEFAULT '01',
+                rt_rw TEXT NOT NULL DEFAULT 'RW 06 / RT 01',
                 poin INTEGER DEFAULT 0,
-                status_edukasi TEXT DEFAULT 'Belum Teredukasi'
+                status_edukasi TEXT DEFAULT 'Belum Teredukasi',
+                info_pemilik TEXT DEFAULT 'Terima kasih sudah berpartisipasi memilah sampah dari rumah!'
             )
         """)
         try:
@@ -660,32 +731,29 @@ def init_databases():
             old_rows = cw.fetchall()
             for idx, r in enumerate(old_rows, start=1):
                 nama_val = str(r[1]) if len(r) > 1 and r[1] else f"Warga {idx}"
-                uname_val = nama_val.lower().replace(" ", "")[:10] + f"{idx:02d}"
-                rt_val = str(r[2]) if len(r) > 2 and r[2] else "RW 06"
+                uname_val = format_username(nama_val[:10] + f"{idx:02d}")
+                rt_val = str(r[2]) if len(r) > 2 and r[2] else "RW 06 / RT 01"
                 poin_val = int(r[3]) if len(r) > 3 and isinstance(r[3], (int, float)) else 0
                 edu_val = str(r[4]) if len(r) > 4 and r[4] else "Belum Teredukasi"
                 cw.execute(
-                    "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
-                    (uname_val, nama_val, rt_val, poin_val, edu_val)
+                    "INSERT OR IGNORE INTO warga (username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (uname_val, nama_val, "06", "01", rt_val, poin_val, edu_val, "Terima kasih sudah berpartisipasi memilah sampah dari rumah!")
                 )
         except Exception:
             pass
         cw.execute("DROP TABLE IF EXISTS warga_lama")
     else:
-        if "nama_lengkap" not in kolom_warga:
-            cw.execute("ALTER TABLE warga ADD COLUMN nama_lengkap TEXT DEFAULT 'Warga'")
-            if "nama" in kolom_warga:
-                cw.execute("UPDATE warga SET nama_lengkap = nama")
-        if "rt_rw" not in kolom_warga:
-            cw.execute("ALTER TABLE warga ADD COLUMN rt_rw TEXT DEFAULT 'RW 06'")
-            if "rw" in kolom_warga:
-                cw.execute("UPDATE warga SET rt_rw = rw")
-            elif "alamat" in kolom_warga:
-                cw.execute("UPDATE warga SET rt_rw = alamat")
-        if "poin" not in kolom_warga:
-            cw.execute("ALTER TABLE warga ADD COLUMN poin INTEGER DEFAULT 0")
-        if "status_edukasi" not in kolom_warga:
-            cw.execute("ALTER TABLE warga ADD COLUMN status_edukasi TEXT DEFAULT 'Belum Teredukasi'")
+        for col_name, col_def in [
+            ("nama_lengkap", "TEXT DEFAULT 'Warga'"),
+            ("rw", "TEXT DEFAULT '06'"),
+            ("rt", "TEXT DEFAULT '01'"),
+            ("rt_rw", "TEXT DEFAULT 'RW 06 / RT 01'"),
+            ("poin", "INTEGER DEFAULT 0"),
+            ("status_edukasi", "TEXT DEFAULT 'Belum Teredukasi'"),
+            ("info_pemilik", "TEXT DEFAULT 'Terima kasih sudah berpartisipasi memilah sampah dari rumah!'")
+        ]:
+            if col_name not in kolom_warga:
+                cw.execute(f"ALTER TABLE warga ADD COLUMN {col_name} {col_def}")
 
     cw.execute("""
         CREATE TABLE IF NOT EXISTS setoran (
@@ -711,12 +779,25 @@ def init_databases():
         if col_name not in kolom_setoran:
             cw.execute(f"ALTER TABLE setoran ADD COLUMN {col_name} {col_def}")
 
+    # Migrasi username lama agar semuanya pakai '@'
+    cw.execute("SELECT username, rt_rw FROM warga")
+    for old_u, old_rtrw in cw.fetchall():
+        new_u = format_username(old_u)
+        if new_u and old_u != new_u:
+            try:
+                cw.execute("UPDATE warga SET username = ? WHERE username = ?", (new_u, old_u))
+                cw.execute("UPDATE setoran SET username = ? WHERE username = ?", (new_u, old_u))
+            except sqlite3.IntegrityError:
+                pass
+
     cw.executemany(
-        "INSERT OR IGNORE INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, ?, ?)",
+        """INSERT OR IGNORE INTO warga
+           (username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
         [
-            ("budi01", "Budi Santoso", "RW 06 / RT 01", 120, "Sudah Teredukasi"),
-            ("siti02", "Siti Aminah", "RW 06 / RT 02", 85, "Sudah Teredukasi"),
-            ("dedi03", "Dedi Kurniawan", "RW 09 / RT 03", 10, "Perlu Pendampingan")
+            ("@budi01", "Budi Santoso", "06", "01", "RW 06 / RT 01", 120, "Sudah Teredukasi", "Terima kasih sudah rutin memilah sampah organik dan anorganik dari rumah!"),
+            ("@siti02", "Siti Aminah", "06", "02", "RW 06 / RT 02", 85, "Sudah Teredukasi", "Pertahankan kebiasaan baik memilah sampah setiap hari!"),
+            ("@dedi03", "Dedi Kurniawan", "09", "03", "RW 09 / RT 03", 10, "Perlu Pendampingan", "Yuk mulai pisahkan sampah organik, anorganik, dan B3 agar poin bertambah.")
         ]
     )
     conn_w.commit()
@@ -1395,10 +1476,7 @@ def tampilkan_intro_fullscreen():
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
 def analisis_dengan_gemini(img):
-    """
-    Mengirim foto ke Gemini Vision API dan mengembalikan
-    (kategori, nama_benda, confidence, saran_singkat, kreasi_upcycle).
-    """
+    """Mengirim foto ke Gemini Vision API."""
     try:
         from google import genai
         from google.genai import types
@@ -1645,7 +1723,99 @@ def fitur_smart_vision():
             st.caption("Belum ada riwayat pemindaian kamera.")
 
 # ==========================================
-# 6. SMART MONITORING SAMPAH WARGA
+# 6. TAMPILAN KHUSUS WARGA (SCAN QR / LOGIN)
+# ==========================================
+def tampilkan_profil_warga(uname):
+    conn = sqlite3.connect(DB_WARGA)
+    c = conn.cursor()
+    c.execute(
+        "SELECT username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik FROM warga WHERE username = ?",
+        (uname,)
+    )
+    w_data = c.fetchone()
+    df_hist = pd.read_sql_query(
+        "SELECT waktu AS Waktu, jenis_sampah AS 'Jenis Sampah', berat_kg AS 'Berat (Kg)', poin_didapat AS 'Poin' FROM setoran WHERE username = ? ORDER BY id DESC",
+        conn, params=(uname,)
+    )
+    conn.close()
+
+    if not w_data:
+        st.error(f"Data warga `{uname}` tidak ditemukan.")
+        return
+
+    u_name, nama_pemilik, rw_val, rt_val, rt_rw_val, total_poin, status_edu, info_pemilik = w_data
+    wilayah_str = f"RW {rw_val} / RT {rt_val}" if rw_val and rt_val else rt_rw_val
+    info_teks = info_pemilik if info_pemilik else "Terima kasih sudah berpartisipasi memilah sampah dari rumah!"
+
+    # 1. NAMA PEMILIK RUMAH & 2. INFORMASI UNTUK PEMILIK RUMAH
+    st.markdown(f"""
+        <div class="owner-card">
+            <div class="owner-label">🏠 Kartu Digital Pemilik Rumah</div>
+            <div class="owner-name">{nama_pemilik}</div>
+            <div class="owner-meta">{u_name} &nbsp;•&nbsp; {wilayah_str} &nbsp;•&nbsp; {status_edu}</div>
+            <div class="owner-info-box">
+                📢 <strong>Informasi untuk Pemilik Rumah:</strong><br>{info_teks}
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    # 3. POIN YANG SUDAH DIKUMPULKAN
+    col1, col2 = st.columns(2)
+    col1.metric("💰 Total Poin Terkumpul", f"{total_poin} Poin")
+    col2.metric("📋 Status Edukasi Pilah", status_edu)
+
+    # 4. GRAFIK PENDAPATAN POIN: SUDAH MEMILAH vs TIDAK MEMILAH
+    st.subheader("📊 Grafik Pendapatan Poin (Sudah Memilah vs Tidak Memilah)")
+    if not df_hist.empty:
+        mask_tidak_pilah = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
+        poin_pilah = int(df_hist.loc[~mask_tidak_pilah, "Poin"].sum())
+        poin_tidak_pilah = int(df_hist.loc[mask_tidak_pilah, "Poin"].sum())
+        kali_pilah = int((~mask_tidak_pilah).sum())
+        kali_tidak_pilah = int(mask_tidak_pilah.sum())
+    else:
+        poin_pilah = int(total_poin) if total_poin else 0
+        poin_tidak_pilah = 0
+        kali_pilah = 0
+        kali_tidak_pilah = 0
+
+    df_grafik_poin = pd.DataFrame({
+        "Kategori": ["Sudah Memilah", "Tidak Memilah"],
+        "Total Poin": [poin_pilah, poin_tidak_pilah]
+    }).set_index("Kategori")
+    st.bar_chart(df_grafik_poin, color="#10b981")
+
+    g1, g2 = st.columns(2)
+    g1.info(f"✅ **Sudah Memilah:** {poin_pilah} Poin ({kali_pilah}x setoran)")
+    g2.warning(f"⚠️ **Tidak Memilah:** {poin_tidak_pilah} Poin ({kali_tidak_pilah}x setoran)")
+
+    st.subheader("🎁 Penukaran Poin ke Produk Olahan")
+    pilihan_tukar = st.selectbox("Pilih Hasil Komposter / Maggot BSF:", [
+        "Pupuk Kasgot 1 Kg (50 Poin)",
+        "Pupuk Organik Cair / POC 500 ml (40 Poin)",
+        "Bibit Sayuran Hidroponik (30 Poin)"
+    ])
+    biaya = 50 if "50" in pilihan_tukar else (40 if "40" in pilihan_tukar else 30)
+
+    if st.button("Tukar Poin Sekarang"):
+        if total_poin >= biaya:
+            conn = sqlite3.connect(DB_WARGA)
+            c = conn.cursor()
+            c.execute("UPDATE warga SET poin = poin - ? WHERE username = ?", (biaya, u_name))
+            conn.commit()
+            conn.close()
+            st.success(f"Penukaran **{pilihan_tukar}** berhasil! Tunjukkan layar ini ke petugas pos RW.")
+            st.rerun()
+        else:
+            st.warning("Poin belum mencukupi. Terus pilah sampah dari rumah ya!")
+
+    st.subheader("📜 Riwayat Setoran Terakhir")
+    if not df_hist.empty:
+        st.dataframe(df_hist, use_container_width=True, hide_index=True)
+    else:
+        st.caption("Belum ada riwayat setoran tercatat.")
+
+# ==========================================
+# 7. SMART MONITORING SAMPAH WARGA
 # ==========================================
 def fitur_monitoring_warga():
     logo_html = get_logo_tim_html(height_px=54)
@@ -1662,9 +1832,13 @@ def fitur_monitoring_warga():
 
     query_warga = st.query_params.get("warga", None)
     if query_warga and not st.session_state.get("logged_in"):
+        q_fmt = format_username(query_warga)
         conn = sqlite3.connect(DB_WARGA)
         c = conn.cursor()
-        c.execute("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?", (query_warga.lower(),))
+        c.execute(
+            "SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?",
+            (q_fmt,)
+        )
         user_qr = c.fetchone()
         conn.close()
         if user_qr:
@@ -1680,11 +1854,15 @@ def fitur_monitoring_warga():
         )
 
         if "Warga" in mode_login:
-            uname = st.text_input("Masukkan Username Warga (contoh: `budi01`, `siti02`, `dedi03`):").strip().lower()
+            uname_raw = st.text_input("Masukkan Username Warga (contoh: `@budi01`, `@siti02`, `@dedi03`):")
+            uname = format_username(uname_raw)
             if st.button("Cek Poin & Status Edukasi", use_container_width=True):
                 conn = sqlite3.connect(DB_WARGA)
                 c = conn.cursor()
-                c.execute("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?", (uname,))
+                c.execute(
+                    "SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?",
+                    (uname,)
+                )
                 user = c.fetchone()
                 conn.close()
                 if user:
@@ -1693,7 +1871,7 @@ def fitur_monitoring_warga():
                     st.session_state["user_data"] = user
                     st.rerun()
                 else:
-                    st.error("Username warga tidak ditemukan.")
+                    st.error(f"Username `{uname}` tidak ditemukan.")
         else:
             st.caption("Login Petugas default: Username `agus` | Password `1234`")
             u_staff = st.text_input("Username Petugas:").strip().lower()
@@ -1711,7 +1889,7 @@ def fitur_monitoring_warga():
     c_info, c_out = st.columns([3.5, 1])
     with c_info:
         if st.session_state["role"] == "warga":
-            st.write(f"👤 Warga: **{st.session_state['user_data'][1]}** — Wilayah **{st.session_state['user_data'][2]}**")
+            st.write(f"👤 Warga: **{st.session_state['user_data'][1]}** (`{st.session_state['user_data'][0]}`)")
         else:
             st.write(f"🛡️ Petugas Aktif: **{st.session_state['staff_name']}**")
     with c_out:
@@ -1723,59 +1901,23 @@ def fitur_monitoring_warga():
     st.divider()
 
     if st.session_state["role"] == "warga":
-        uname = st.session_state["user_data"][0]
-        conn = sqlite3.connect(DB_WARGA)
-        c = conn.cursor()
-        c.execute("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?", (uname,))
-        w_data = c.fetchone()
-        df_hist = pd.read_sql_query(
-            "SELECT waktu AS Waktu, jenis_sampah AS 'Jenis Sampah', berat_kg AS 'Berat (Kg)', poin_didapat AS 'Poin' FROM setoran WHERE username = ? ORDER BY id DESC",
-            conn, params=(uname,)
-        )
-        conn.close()
-
-        col1, col2 = st.columns(2)
-        col1.metric("Saldo Green Poin", f"{w_data[3]} Poin")
-        col2.metric("Status Edukasi Pilah", w_data[4])
-
-        st.subheader("🎁 Penukaran Poin ke Produk Olahan")
-        pilihan_tukar = st.selectbox("Pilih Hasil Komposter / Maggot BSF:", [
-            "Pupuk Kasgot 1 Kg (50 Poin)",
-            "Pupuk Organik Cair / POC 500 ml (40 Poin)",
-            "Bibit Sayuran Hidroponik (30 Poin)"
-        ])
-        biaya = 50 if "50" in pilihan_tukar else (40 if "40" in pilihan_tukar else 30)
-
-        if st.button("Tukar Poin Sekarang"):
-            if w_data[3] >= biaya:
-                conn = sqlite3.connect(DB_WARGA)
-                c = conn.cursor()
-                c.execute("UPDATE warga SET poin = poin - ? WHERE username = ?", (biaya, uname))
-                conn.commit()
-                conn.close()
-                st.success(f"Penukaran **{pilihan_tukar}** berhasil! Tunjukkan layar ini ke petugas pos RW.")
-                st.rerun()
-            else:
-                st.warning("Poin belum mencukupi. Terus pilah sampah dari rumah ya!")
-
-        st.subheader("📜 Riwayat Setoran Terakhir")
-        if not df_hist.empty:
-            st.dataframe(df_hist, use_container_width=True, hide_index=True)
-        else:
-            st.caption("Belum ada riwayat setoran tercatat.")
+        tampilkan_profil_warga(st.session_state["user_data"][0])
 
     else:
         tab1, tab2, tab3 = st.tabs(["➕ Input Setoran", "✏️ Kelola Data Warga", "📈 Dasbor Analitik"])
 
         with tab1:
             conn = sqlite3.connect(DB_WARGA)
-            df_w = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw FROM warga", conn)
+            df_w = pd.read_sql_query("SELECT username, nama_lengkap, rw, rt, rt_rw FROM warga", conn)
             conn.close()
 
             if df_w.empty:
                 st.warning("Belum ada data warga. Tambahkan warga terlebih dahulu di tab Kelola Data Warga.")
             else:
-                map_w = {f"{r['nama_lengkap']} ({r['username']}) - {r['rt_rw']}": r['username'] for _, r in df_w.iterrows()}
+                map_w = {
+                    f"{r['nama_lengkap']} ({r['username']}) - RW {r['rw']} / RT {r['rt']}": r['username']
+                    for _, r in df_w.iterrows()
+                }
                 sel_w = st.selectbox("Pilih Nama Warga:", list(map_w.keys()))
                 jenis_sampah = st.selectbox("jenis sampah:", [
                     "Organik Terpilah (Kompos / Maggot BSF)",
@@ -1814,55 +1956,124 @@ def fitur_monitoring_warga():
         with tab2:
             st.subheader("Tambah Warga Baru")
             with st.form("add_warga_form", clear_on_submit=True):
-                f_u = st.text_input("Username Warga (tanpa spasi):").strip().lower()
-                f_n = st.text_input("Nama Lengkap:")
-                f_r = st.text_input("RT / RW (contoh: RW 06 / RT 04):")
+                f_u_raw = st.text_input("Username Warga (otomatis diawali '@', contoh: @budi01):")
+                f_n = st.text_input("Nama Lengkap Pemilik Rumah:")
+                c_rw, c_rt = st.columns(2)
+                with c_rw:
+                    f_rw = st.text_input("RW (contoh: 06):")
+                with c_rt:
+                    f_rt = st.text_input("RT (contoh: 04):")
+                f_info = st.text_area(
+                    "Informasi untuk Pemilik Rumah (tampil saat QR di-scan):",
+                    value="Terima kasih sudah berpartisipasi memilah sampah dari rumah!"
+                )
                 if st.form_submit_button("Simpan Warga Baru"):
-                    if f_u and f_n and f_r:
+                    f_u = format_username(f_u_raw)
+                    rw_clean = f_rw.strip()
+                    rt_clean = f_rt.strip()
+                    if f_u and f_n.strip() and rw_clean and rt_clean:
+                        gabung_rtrw = f"RW {rw_clean} / RT {rt_clean}"
                         try:
                             conn = sqlite3.connect(DB_WARGA)
                             c = conn.cursor()
                             c.execute(
-                                "INSERT INTO warga (username, nama_lengkap, rt_rw, poin, status_edukasi) VALUES (?, ?, ?, 0, 'Belum Teredukasi')",
-                                (f_u, f_n, f_r)
+                                """INSERT INTO warga
+                                   (username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik)
+                                   VALUES (?, ?, ?, ?, ?, 0, 'Belum Teredukasi', ?)""",
+                                (f_u, f_n.strip(), rw_clean, rt_clean, gabung_rtrw, f_info.strip())
                             )
                             conn.commit()
                             conn.close()
-                            st.success(f"Warga **{f_n}** berhasil ditambahkan!")
+                            st.success(f"Warga **{f_n.strip()}** (`{f_u}`) di **{gabung_rtrw}** berhasil ditambahkan! QR Code stiker rumah sudah siap di bawah.")
                             st.rerun()
                         except sqlite3.IntegrityError:
-                            st.error("Username sudah terdaftar.")
+                            st.error(f"Username `{f_u}` sudah terdaftar.")
                     else:
-                        st.warning("Isi seluruh kolom terlebih dahulu.")
+                        st.warning("Isi Username, Nama Lengkap, RW, dan RT terlebih dahulu.")
 
-            st.subheader("Edit / Hapus Data Warga")
+            st.subheader("🏷️ Stiker Kode QR Rumah Warga")
             conn = sqlite3.connect(DB_WARGA)
-            df_all = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga", conn)
+            df_all = pd.read_sql_query(
+                "SELECT username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik FROM warga",
+                conn
+            )
             conn.close()
-            st.dataframe(df_all, use_container_width=True, hide_index=True)
 
             if not df_all.empty:
-                target_edit = st.selectbox("Pilih Username Warga:", df_all["username"].tolist())
+                target_qr = st.selectbox(
+                    "Pilih Warga untuk Lihat / Unduh QR Stiker Rumah:",
+                    df_all["username"].tolist(),
+                    key="pilih_qr_warga"
+                )
+                row_qr = df_all[df_all["username"] == target_qr].iloc[0]
+                qr_url = build_qr_url(target_qr)
+                qr_bytes = generate_qr_png_bytes(qr_url)
+
+                cq1, cq2 = st.columns([1, 1.8])
+                with cq1:
+                    if qr_bytes:
+                        st.image(qr_bytes, caption=f"QR {row_qr['username']}", use_container_width=True)
+                        safe_fname = row_qr['username'].lstrip('@')
+                        st.download_button(
+                            label="⬇️ Download QR Stiker (PNG)",
+                            data=qr_bytes,
+                            file_name=f"QR_SIGHT_{safe_fname}.png",
+                            mime="image/png",
+                            use_container_width=True
+                        )
+                    else:
+                        st.warning("Tambahkan `qrcode` ke `requirements.txt` agar gambar QR muncul otomatis.")
+                with cq2:
+                    st.markdown(f"""
+                        **Nama Pemilik:** {row_qr['nama_lengkap']}  
+                        **Username:** `{row_qr['username']}`  
+                        **Wilayah:** RW {row_qr['rw']} / RT {row_qr['rt']}  
+                        **Link Scan:** `{qr_url}`
+                    """)
+                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, informasi, total poin, dan grafik pemilahan akan langsung terbuka.")
+
+            st.divider()
+            st.subheader("Edit / Hapus Data Warga")
+            st.dataframe(
+                df_all[["username", "nama_lengkap", "rw", "rt", "poin", "status_edukasi"]],
+                use_container_width=True,
+                hide_index=True
+            )
+
+            if not df_all.empty:
+                target_edit = st.selectbox("Pilih Username Warga untuk Diedit:", df_all["username"].tolist())
                 row_cur = df_all[df_all["username"] == target_edit].iloc[0]
 
                 c_ed1, c_ed2 = st.columns(2)
                 with c_ed1:
                     edit_nama = st.text_input("Ubah Nama:", value=str(row_cur["nama_lengkap"]))
-                    edit_rt = st.text_input("Ubah RT/RW:", value=str(row_cur["rt_rw"]))
+                    edit_rw = st.text_input("Ubah RW:", value=str(row_cur["rw"]))
+                    edit_rt = st.text_input("Ubah RT:", value=str(row_cur["rt"]))
                 with c_ed2:
                     edit_poin = st.number_input("Ubah Poin:", value=int(row_cur["poin"] or 0), step=5)
                     opsi_edu = ["Sudah Teredukasi", "Belum Teredukasi", "Perlu Pendampingan"]
                     cur_edu = str(row_cur["status_edukasi"])
-                    edit_edu = st.selectbox("Status Edukasi:", opsi_edu, index=opsi_edu.index(cur_edu) if cur_edu in opsi_edu else 0)
+                    edit_edu = st.selectbox(
+                        "Status Edukasi:",
+                        opsi_edu,
+                        index=opsi_edu.index(cur_edu) if cur_edu in opsi_edu else 0
+                    )
+                    edit_info = st.text_area(
+                        "Ubah Informasi untuk Pemilik Rumah:",
+                        value=str(row_cur["info_pemilik"] or "")
+                    )
 
                 b_upd, b_del = st.columns(2)
                 with b_upd:
                     if st.button("💾 Simpan Perubahan", use_container_width=True):
+                        gabung_baru = f"RW {edit_rw.strip()} / RT {edit_rt.strip()}"
                         conn = sqlite3.connect(DB_WARGA)
                         c = conn.cursor()
                         c.execute(
-                            "UPDATE warga SET nama_lengkap=?, rt_rw=?, poin=?, status_edukasi=? WHERE username=?",
-                            (edit_nama, edit_rt, edit_poin, edit_edu, target_edit)
+                            """UPDATE warga
+                               SET nama_lengkap=?, rw=?, rt=?, rt_rw=?, poin=?, status_edukasi=?, info_pemilik=?
+                               WHERE username=?""",
+                            (edit_nama.strip(), edit_rw.strip(), edit_rt.strip(), gabung_baru, edit_poin, edit_edu, edit_info.strip(), target_edit)
                         )
                         conn.commit()
                         conn.close()
@@ -1881,8 +2092,14 @@ def fitur_monitoring_warga():
 
         with tab3:
             conn = sqlite3.connect(DB_WARGA)
-            df_setor = pd.read_sql_query("SELECT id, username, jenis_sampah, berat_kg, poin_didapat, waktu, petugas FROM setoran ORDER BY id DESC", conn)
-            df_wstat = pd.read_sql_query("SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga", conn)
+            df_setor = pd.read_sql_query(
+                "SELECT id, username, jenis_sampah, berat_kg, poin_didapat, waktu, petugas FROM setoran ORDER BY id DESC",
+                conn
+            )
+            df_wstat = pd.read_sql_query(
+                "SELECT username, nama_lengkap, rw, rt, poin, status_edukasi FROM warga",
+                conn
+            )
             conn.close()
 
             tot_kg = df_setor["berat_kg"].sum() if not df_setor.empty else 0.0
@@ -1901,10 +2118,19 @@ def fitur_monitoring_warga():
                 st.dataframe(df_setor, use_container_width=True, hide_index=True)
 
 # ==========================================
-# 7. MAIN ROUTER
+# 8. MAIN ROUTER
 # ==========================================
 def main():
     init_databases()
+
+    # Jika URL berisi ?warga=@username (dari scan QR rumah), langsung loncat ke profil warga
+    query_warga = st.query_params.get("warga", None)
+    if query_warga:
+        st.session_state["loading_selesai"] = True
+        st.session_state["intro_selesai"] = True
+        apply_global_css(mode="app")
+        fitur_monitoring_warga()
+        return
 
     if "loading_selesai" not in st.session_state:
         st.session_state["loading_selesai"] = False

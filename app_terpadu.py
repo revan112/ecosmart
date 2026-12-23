@@ -124,7 +124,10 @@ def generate_suara_bytes(teks):
     return buf.read()
 
 def putar_suara_hasil(teks, fallback_mp3=None):
-    """Memutar suara hasil analisis otomatis tanpa menampilkan bar audio."""
+    """Memutar suara hasil analisis jika aktif, lengkap dengan tombol hentikan/putar ulang suara."""
+    if not st.session_state.get("suara_aktif", True):
+        return
+
     try:
         audio_bytes = None
         if fallback_mp3:
@@ -137,13 +140,47 @@ def putar_suara_hasil(teks, fallback_mp3=None):
             audio_bytes = generate_suara_bytes(teks)
 
         b64 = base64.b64encode(audio_bytes).decode()
-        st.markdown(
+        components.html(
             f"""
-            <audio autoplay style="display:none;">
-                <source src="data:audio/mp3;base64,{b64}" type="audio/mp3">
-            </audio>
+            <div style="display:flex;align-items:center;gap:10px;font-family:'Plus Jakarta Sans',sans-serif;padding:2px 0;">
+                <audio id="sightVoice" autoplay>
+                    <source src="data:audio/mp3;base64,{b64}" type="audio/mp3">
+                </audio>
+                <button id="btnStopVoice" onclick="toggleVoice()" style="
+                    background: linear-gradient(90deg, #ef4444, #f97316);
+                    color: #ffffff;
+                    border: none;
+                    border-radius: 10px;
+                    padding: 8px 16px;
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    cursor: pointer;
+                    box-shadow: 0 3px 8px rgba(239,68,68,0.28);
+                ">🔇 Hentikan Suara</button>
+            </div>
+            <script>
+                const audioEl = document.getElementById('sightVoice');
+                const btnEl = document.getElementById('btnStopVoice');
+                function toggleVoice() {{
+                    if (!audioEl.paused) {{
+                        audioEl.pause();
+                        audioEl.currentTime = 0;
+                        btnEl.innerText = '🔊 Putar Ulang Suara';
+                        btnEl.style.background = 'linear-gradient(90deg, #10b981, #0284c7)';
+                    }} else {{
+                        audioEl.play();
+                        btnEl.innerText = '🔇 Hentikan Suara';
+                        btnEl.style.background = 'linear-gradient(90deg, #ef4444, #f97316)';
+                    }}
+                }}
+                audioEl.onended = () => {{
+                    btnEl.innerText = '🔊 Putar Ulang Suara';
+                    btnEl.style.background = 'linear-gradient(90deg, #10b981, #0284c7)';
+                }};
+            </script>
             """,
-            unsafe_allow_html=True
+            height=48,
+            scrolling=False
         )
     except Exception:
         pass
@@ -1596,6 +1633,8 @@ def fitur_smart_vision():
         </div>
     """, unsafe_allow_html=True)
 
+    st.toggle("🔊 Aktifkan Suara Hasil Analisis", value=True, key="suara_aktif")
+
     metode = st.radio(
         "Pilih Sumber Gambar Sampah:",
         ["📷 Ambil Foto Kamera", "🖼️ Unggah Gambar dari Galeri"],
@@ -1832,7 +1871,7 @@ def tampilkan_profil_warga(uname):
     col2.metric("📋 Status Edukasi Pilah", status_edu)
 
     # 4. GRAFIK HORIZONTAL (KE PINGGIR) PENDAPATAN POIN
-    st.subheader("📊 Perbandingan Poin")
+    st.subheader("📊 Perbandingan Poin (Ke Pinggir)")
     if not df_hist.empty:
         mask_tidak = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
         poin_pilah = int(df_hist.loc[~mask_tidak, "Poin"].fillna(0).sum())

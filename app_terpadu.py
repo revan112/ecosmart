@@ -61,7 +61,6 @@ def get_cropped_logo_b64(path):
     img = Image.open(path).convert("RGBA")
     arr = np.array(img)
     r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-    # Jadikan background putih murni transparan agar menyatu dengan gradien
     white_mask = (r > 245) & (g > 245) & (b > 245)
     arr[white_mask, 3] = 0
     clean = Image.fromarray(arr, mode="RGBA")
@@ -207,35 +206,43 @@ def render_chibi_gif(role="ready", height_px=135):
     return f'<div class="{anim_cls}" style="font-size:64px;line-height:1.1;">{fallback}</div>'
 
 def apply_global_css(mode="app"):
+    font_import = (
+        "@import url('https://fonts.googleapis.com/css2?"
+        "family=Nunito:wght@600;700;800;900&"
+        "family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');"
+    )
+
     if mode in ("loading", "intro"):
-        st.markdown("""
+        st.markdown(f"""
             <style>
+                {font_import}
                 header[data-testid="stHeader"],
                 footer,
                 #MainMenu,
                 div[data-testid="stStatusWidget"],
                 .stDeployButton,
-                div[class*="viewerBadge"] {
+                div[class*="viewerBadge"] {{
                     display: none !important;
                     visibility: hidden !important;
-                }
-                html, body, .stApp {
+                }}
+                html, body, .stApp {{
                     margin: 0 !important;
                     padding: 0 !important;
                     width: 100vw !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
+                    font-family: 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #dcfce7 100%) !important;
-                }
-                section.main, .main .block-container {
+                }}
+                section.main, .main .block-container {{
                     margin: 0 !important;
                     padding: 0 !important;
                     max-width: 100vw !important;
                     width: 100vw !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
-                }
-                iframe {
+                }}
+                iframe {{
                     position: fixed !important;
                     top: 0 !important;
                     left: 0 !important;
@@ -245,56 +252,69 @@ def apply_global_css(mode="app"):
                     margin: 0 !important;
                     padding: 0 !important;
                     z-index: 1 !important;
-                }
-                div.stButton {
+                }}
+                div.stButton {{
                     position: fixed !important;
                     top: 12px !important;
                     right: 12px !important;
                     z-index: 99999 !important;
                     width: auto !important;
                     margin: 0 !important;
-                }
-                div.stButton > button {
+                }}
+                div.stButton > button {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7) !important;
                     color: #ffffff !important;
                     font-weight: 800 !important;
-                    font-size: 13px !important;
+                    font-size: 13.5px !important;
                     border-radius: 999px !important;
-                    padding: 0.48rem 1rem !important;
+                    padding: 0.48rem 1.05rem !important;
                     border: 2px solid #ffffff !important;
                     box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
                     white-space: nowrap !important;
-                }
-                @media (max-width: 600px) {
-                    div.stButton {
+                }}
+                @media (max-width: 600px) {{
+                    div.stButton {{
                         top: 10px !important;
                         right: 10px !important;
-                    }
-                    div.stButton > button {
+                    }}
+                    div.stButton > button {{
                         font-size: 11.5px !important;
-                        padding: 0.4rem 0.8rem !important;
-                    }
-                }
+                        padding: 0.4rem 0.85rem !important;
+                    }}
+                }}
             </style>
         """, unsafe_allow_html=True)
     else:
-        st.markdown("""
+        st.markdown(f"""
             <style>
-                .main .block-container {
+                {font_import}
+                html, body, .stApp, [class*="css"] {{
+                    font-family: 'Plus Jakarta Sans', sans-serif !important;
+                }}
+                p, li, label, span, div {{
+                    line-height: 1.5;
+                }}
+                h1, h2, h3, h4, .eco-banner h3, .result-duo-caption, .sight-brand-title {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                }}
+                .main .block-container {{
                     max-width: 820px;
                     padding-top: 1.5rem;
                     padding-bottom: 2.5rem;
-                }
-                div.stButton > button {
+                }}
+                div.stButton > button {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
                     color: white !important;
-                    font-weight: 700;
+                    font-weight: 800;
+                    letter-spacing: 0.2px;
                     border-radius: 12px;
                     border: none;
                     padding: 0.65rem 1.2rem;
                     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
-                }
-                .eco-banner {
+                }}
+                .eco-banner {{
                     background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
                     border: 1.5px solid #38bdf8;
                     border-radius: 16px;
@@ -303,25 +323,25 @@ def apply_global_css(mode="app"):
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                }
-                .eco-banner h3 {
+                }}
+                .eco-banner h3 {{
                     margin: 0;
                     color: #0369a1;
-                    font-size: 20px;
-                    font-weight: 800;
-                }
-                .eco-banner p {
+                    font-size: 21px;
+                    font-weight: 900;
+                }}
+                .eco-banner p {{
                     margin: 4px 0 0 0;
                     color: #15803d;
                     font-size: 13.5px;
                     font-weight: 600;
-                }
-                .chibi-clean-wrap {
+                }}
+                .chibi-clean-wrap {{
                     text-align: center;
                     padding: 6px 0;
                     background: transparent;
-                }
-                .result-duo-row {
+                }}
+                .result-duo-row {{
                     display: flex;
                     justify-content: center;
                     align-items: flex-end;
@@ -329,34 +349,34 @@ def apply_global_css(mode="app"):
                     flex-wrap: wrap;
                     margin: 10px 0 14px 0;
                     background: transparent;
-                }
-                .result-duo-item {
+                }}
+                .result-duo-item {{
                     display: flex;
                     flex-direction: column;
                     align-items: center;
                     background: transparent;
-                }
-                .result-duo-caption {
-                    font-size: 12.5px;
+                }}
+                .result-duo-caption {{
+                    font-size: 13px;
                     font-weight: 800;
                     color: #0284c7;
                     margin-top: 4px;
-                }
-                @keyframes chibiFloat {
-                    0%, 100% { transform: translateY(0px); }
-                    50% { transform: translateY(-6px); }
-                }
-                @keyframes chibiBounce {
-                    0%, 100% { transform: scale(1); }
-                    50% { transform: scale(1.05); }
-                }
-                @keyframes chibiPulse {
-                    0%, 100% { transform: scale(1); }
-                    50% { transform: scale(1.05); }
-                }
-                .chibi-float { animation: chibiFloat 2.2s infinite ease-in-out; }
-                .chibi-bounce { animation: chibiBounce 1.8s infinite ease-in-out; }
-                .chibi-pulse { animation: chibiPulse 1.5s infinite ease-in-out; }
+                }}
+                @keyframes chibiFloat {{
+                    0%, 100% {{ transform: translateY(0px); }}
+                    50% {{ transform: translateY(-6px); }}
+                }}
+                @keyframes chibiBounce {{
+                    0%, 100% {{ transform: scale(1); }}
+                    50% {{ transform: scale(1.05); }}
+                }}
+                @keyframes chibiPulse {{
+                    0%, 100% {{ transform: scale(1); }}
+                    50% {{ transform: scale(1.05); }}
+                }}
+                .chibi-float {{ animation: chibiFloat 2.2s infinite ease-in-out; }}
+                .chibi-bounce {{ animation: chibiBounce 1.8s infinite ease-in-out; }}
+                .chibi-pulse {{ animation: chibiPulse 1.5s infinite ease-in-out; }}
             </style>
         """, unsafe_allow_html=True)
 
@@ -383,7 +403,7 @@ def tampilkan_loading_screen():
                 align-items: center;
                 justify-content: center;
                 background: radial-gradient(circle at 30% 25%, #ffffff 0%, #e0f2fe 55%, #dcfce7 100%);
-                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                font-family: 'Plus Jakarta Sans', sans-serif;
                 padding: 20px;
                 text-align: center;
             }}
@@ -395,6 +415,7 @@ def tampilkan_loading_screen():
                 filter: drop-shadow(0 10px 22px rgba(2, 132, 199, 0.16));
             }}
             .loader-fallback {{
+                font-family: 'Nunito', sans-serif;
                 font-size: 46px;
                 font-weight: 900;
                 color: #0369a1;
@@ -402,8 +423,9 @@ def tampilkan_loading_screen():
                 animation: logoPop 1.6s ease-in-out infinite;
             }}
             .loader-brand {{
+                font-family: 'Nunito', sans-serif;
                 margin-top: 14px;
-                font-size: 32px;
+                font-size: 34px;
                 font-weight: 900;
                 letter-spacing: 6px;
                 background: linear-gradient(90deg, #10b981, #0284c7);
@@ -412,7 +434,7 @@ def tampilkan_loading_screen():
             }}
             .loader-sub {{
                 margin-top: 4px;
-                font-size: 13.5px;
+                font-size: 14px;
                 font-weight: 700;
                 color: #0f766e;
             }}
@@ -434,7 +456,7 @@ def tampilkan_loading_screen():
             }}
             .loader-status {{
                 margin-top: 10px;
-                font-size: 12px;
+                font-size: 12.5px;
                 font-weight: 600;
                 color: #334155;
             }}
@@ -606,6 +628,9 @@ def tampilkan_intro_fullscreen():
     <html>
     <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
       * {{
         box-sizing: border-box;
@@ -618,7 +643,7 @@ def tampilkan_intro_fullscreen():
         width: 100%;
         height: 100%;
         overflow: hidden;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-family: 'Plus Jakarta Sans', sans-serif;
         background: {bg_css};
         touch-action: none;
       }}
@@ -652,7 +677,8 @@ def tampilkan_intro_fullscreen():
       }}
       .hud-emoji {{ font-size: 30px; }}
       .hud-title {{
-        font-size: 16px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 17px;
         font-weight: 900;
         color: #0369a1;
         line-height: 1.1;
@@ -664,11 +690,12 @@ def tampilkan_intro_fullscreen():
         color: #15803d;
       }}
       .score-badge {{
+        font-family: 'Nunito', sans-serif;
         background: #dcfce7;
         border: 1.5px solid #10b981;
         color: #047857;
         font-weight: 900;
-        font-size: 13px;
+        font-size: 13.5px;
         padding: 4px 10px;
         border-radius: 12px;
       }}
@@ -682,8 +709,9 @@ def tampilkan_intro_fullscreen():
         background: rgba(255, 255, 255, 0.94);
         border: 2px solid #7dd3fc;
         color: #1e293b;
-        font-size: 13.5px;
-        font-weight: 700;
+        font-family: 'Nunito', sans-serif;
+        font-size: 14px;
+        font-weight: 800;
         padding: 7px 18px;
         border-radius: 999px;
         text-align: center;
@@ -735,7 +763,8 @@ def tampilkan_intro_fullscreen():
         pointer-events: none;
       }}
       .floating-trash .lbl {{
-        font-size: 10.5px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 11px;
         font-weight: 800;
         color: #334155;
         margin-top: 3px;
@@ -785,8 +814,14 @@ def tampilkan_intro_fullscreen():
       .bin-b3 {{ background: linear-gradient(180deg, #ef4444, #b91c1c); }}
 
       .bin-ico {{ font-size: 24px; }}
-      .bin-name {{ font-size: 11px; font-weight: 900; text-transform: uppercase; margin-top: 2px; }}
-      .bin-desc {{ font-size: 9px; opacity: 0.92; text-align: center; }}
+      .bin-name {{
+        font-family: 'Nunito', sans-serif;
+        font-size: 11.5px;
+        font-weight: 900;
+        text-transform: uppercase;
+        margin-top: 2px;
+      }}
+      .bin-desc {{ font-size: 9.5px; opacity: 0.94; text-align: center; }}
 
       @media (max-width: 600px) {{
         .hud-top-left {{
@@ -799,13 +834,13 @@ def tampilkan_intro_fullscreen():
         }}
         .hud-mascot {{ width: 28px; height: 28px; }}
         .hud-emoji {{ font-size: 22px; }}
-        .hud-title {{ font-size: 12.5px; }}
+        .hud-title {{ font-size: 13px; }}
         .hud-sub {{ display: none; }}
-        .score-badge {{ font-size: 11px; padding: 3px 7px; }}
+        .score-badge {{ font-size: 11.5px; padding: 3px 7px; }}
 
         .hint-pill {{
           top: 56px;
-          font-size: 11.5px;
+          font-size: 12px;
           padding: 5px 12px;
           width: 92vw;
         }}
@@ -822,7 +857,7 @@ def tampilkan_intro_fullscreen():
           border-width: 2px;
         }}
         .floating-trash .emoji {{ font-size: 31px; }}
-        .floating-trash .lbl {{ font-size: 8.5px; margin-top: 2px; }}
+        .floating-trash .lbl {{ font-size: 9px; margin-top: 2px; }}
 
         .bins-drawer {{
           bottom: 10px;
@@ -834,8 +869,8 @@ def tampilkan_intro_fullscreen():
           border-top-width: 5px;
         }}
         .bin-ico {{ font-size: 20px; }}
-        .bin-name {{ font-size: 10px; }}
-        .bin-desc {{ font-size: 8px; }}
+        .bin-name {{ font-size: 10.5px; }}
+        .bin-desc {{ font-size: 8.5px; }}
       }}
 
       .sad-modal {{
@@ -861,13 +896,14 @@ def tampilkan_intro_fullscreen():
         to {{ transform: rotate(10deg) scale(1.06); }}
       }}
       .sad-card {{
+        font-family: 'Nunito', sans-serif;
         background: #ffffff;
         color: #b91c1c;
         border: 2.5px solid #ef4444;
         border-radius: 16px;
         padding: 12px 18px;
         font-weight: 800;
-        font-size: 14px;
+        font-size: 14.5px;
         margin-top: 10px;
         text-align: center;
         max-width: 85vw;
@@ -1709,12 +1745,12 @@ def main():
             st.markdown(
                 f'<div style="display:flex;align-items:center;gap:12px;">'
                 f'<img src="{logo_b64}" style="height:42px;width:auto;">'
-                f'<h2 style="margin:0;color:#0369a1;font-weight:900;letter-spacing:2px;">SIGHT</h2>'
+                f'<h2 class="sight-brand-title" style="margin:0;color:#0369a1;font-weight:900;letter-spacing:2px;">SIGHT</h2>'
                 f'</div>',
                 unsafe_allow_html=True
             )
         else:
-            st.markdown("## 🌱 SIGHT")
+            st.markdown('<h2 class="sight-brand-title" style="margin:0;color:#0369a1;font-weight:900;">🌱 SIGHT</h2>', unsafe_allow_html=True)
     with col_back:
         if st.button("🎮 Main Game Pilah"):
             st.session_state["intro_selesai"] = False

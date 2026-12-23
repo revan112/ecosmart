@@ -1831,35 +1831,46 @@ def tampilkan_profil_warga(uname):
     col1.metric("💰 Total Poin Terkumpul", f"{total_poin} Poin")
     col2.metric("📋 Status Edukasi Pilah", status_edu)
 
-    # 4. GRAFIK LINE PENDAPATAN POIN (SUDAH MEMILAH vs TIDAK MEMILAH)
-    st.subheader("📈 Tren Poin (Memilah vs Tidak Memilah)")
+    # 4. GRAFIK HORIZONTAL (KE PINGGIR) PENDAPATAN POIN
+    st.subheader("📊 Perbandingan Poin (Ke Pinggir)")
     if not df_hist.empty:
         mask_tidak = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
-        df_line = pd.DataFrame({
-            "Ke-": [f"#{i+1}" for i in range(len(df_hist))],
-            "Sudah Memilah": np.where(~mask_tidak, df_hist["Poin"].fillna(0), 0),
-            "Tidak Memilah": np.where(mask_tidak, df_hist["Poin"].fillna(0), 0)
-        }).set_index("Ke-")
-        poin_pilah = int(df_line["Sudah Memilah"].sum())
-        poin_tidak_pilah = int(df_line["Tidak Memilah"].sum())
+        poin_pilah = int(df_hist.loc[~mask_tidak, "Poin"].fillna(0).sum())
+        poin_tidak_pilah = int(df_hist.loc[mask_tidak, "Poin"].fillna(0).sum())
         kali_pilah = int((~mask_tidak).sum())
         kali_tidak_pilah = int(mask_tidak.sum())
     else:
-        df_line = pd.DataFrame({
-            "Ke-": ["Awal", "Saat Ini"],
-            "Sudah Memilah": [0, int(total_poin) if sudah_memilah else 0],
-            "Tidak Memilah": [0, 0]
-        }).set_index("Ke-")
         poin_pilah = int(total_poin) if sudah_memilah else 0
         poin_tidak_pilah = 0
         kali_pilah = 0
         kali_tidak_pilah = 0
 
-    st.line_chart(df_line, color=["#10b981", "#ef4444"], height=230)
+    total_bar = max(poin_pilah + poin_tidak_pilah, 1)
+    pct_pilah = (poin_pilah / total_bar) * 100
+    pct_tidak = (poin_tidak_pilah / total_bar) * 100
 
-    g1, g2 = st.columns(2)
-    g1.info(f"✅ **Memilah:** {poin_pilah} Poin ({kali_pilah}x)")
-    g2.warning(f"⚠️ **Tidak Memilah:** {poin_tidak_pilah} Poin ({kali_tidak_pilah}x)")
+    st.markdown(f"""
+        <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(56,189,248,0.35);border-radius:14px;padding:14px 16px;margin-bottom:14px;">
+            <div style="margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;margin-bottom:5px;">
+                    <span>✅ Sudah Memilah ({kali_pilah}x)</span>
+                    <span style="color:#10b981;">{poin_pilah} Poin</span>
+                </div>
+                <div style="width:100%;height:14px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+                    <div style="width:{pct_pilah:.1f}%;height:100%;background:linear-gradient(90deg,#10b981,#22c55e);border-radius:999px;"></div>
+                </div>
+            </div>
+            <div>
+                <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;margin-bottom:5px;">
+                    <span>⚠️ Tidak Memilah ({kali_tidak_pilah}x)</span>
+                    <span style="color:#ef4444;">{poin_tidak_pilah} Poin</span>
+                </div>
+                <div style="width:100%;height:14px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+                    <div style="width:{pct_tidak:.1f}%;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);border-radius:999px;"></div>
+                </div>
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
 
     st.subheader("🎁 Penukaran Poin ke Produk Olahan")
     pilihan_tukar = st.selectbox("Pilih Hasil Komposter / Maggot BSF:", [
@@ -2099,7 +2110,7 @@ def fitur_monitoring_warga():
                         **Wilayah:** RW {row_qr['rw']} / RT {row_qr['rt']}  
                         **Link Scan:** `{qr_url}`
                     """)
-                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, pesan singkat acak dari AI, total poin, dan grafik garis pemilahan akan langsung terbuka.")
+                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, pesan singkat acak dari AI, total poin, dan grafik horizontal pemilahan akan langsung terbuka.")
 
             st.divider()
             st.subheader("Edit / Hapus Data Warga")

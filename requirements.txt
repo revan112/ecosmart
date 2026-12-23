@@ -6,3 +6,4 @@ qrcode[pil]
 tensorflow-cpu
 gTTS
 google-genai
+qrcode

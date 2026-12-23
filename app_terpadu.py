@@ -203,7 +203,7 @@ def render_chibi_gif(role="ready", height_px=135):
             f'<img src="{src}" class="{anim_cls}" '
             f'style="height:{height_px}px;width:auto;background:transparent;border:none;box-shadow:none;display:inline-block;">'
         )
-    return f'<div class="{anim_cls}" style="font-size:64px;line-height:1.1;">{fallback}</div>'
+    return f'<div class="{anim_cls}" style="font-size:76px;line-height:1.1;">{fallback}</div>'
 
 def apply_global_css(mode="app"):
     font_import = (
@@ -299,48 +299,174 @@ def apply_global_css(mode="app"):
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                 }}
                 .main .block-container {{
-                    max-width: 820px;
+                    max-width: 900px;
                     padding-top: 1.5rem;
                     padding-bottom: 2.5rem;
                 }}
+
+                /* ---- TAB UTAMA LEBIH BESAR & JELAS ---- */
+                button[data-baseweb="tab"] p {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-size: 18px !important;
+                    font-weight: 800 !important;
+                    letter-spacing: 0.2px;
+                }}
+                button[data-baseweb="tab"] {{
+                    padding: 12px 22px !important;
+                }}
+
+                /* ---- RADIO PILIHAN JADI KARTU KOTAK MODERN (BUKAN BULAT) ---- */
+                div[data-testid="stRadio"] > label p {{
+                    font-size: 16px !important;
+                    font-weight: 700 !important;
+                    margin-bottom: 6px !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] {{
+                    display: flex !important;
+                    flex-wrap: wrap !important;
+                    gap: 12px !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] label {{
+                    background: rgba(14, 165, 233, 0.08) !important;
+                    border: 2px solid #38bdf8 !important;
+                    border-radius: 14px !important;
+                    padding: 12px 20px !important;
+                    cursor: pointer !important;
+                    transition: all 0.2s ease !important;
+                    margin: 0 !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] label:hover {{
+                    border-color: #10b981 !important;
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 14px rgba(16, 185, 129, 0.2) !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] label > div:first-child {{
+                    display: none !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] label p {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-size: 16px !important;
+                    font-weight: 800 !important;
+                    margin: 0 !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {{
+                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
+                    border-color: #0ea5e9 !important;
+                    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35) !important;
+                }}
+                div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p {{
+                    color: #ffffff !important;
+                }}
+
+                /* ---- KOTAK UNGGAH FOTO UKURAN SEDANG ---- */
+                div[data-testid="stFileUploader"] > label p {{
+                    font-size: 16px !important;
+                    font-weight: 700 !important;
+                }}
+                section[data-testid="stFileUploaderDropzone"] {{
+                    min-height: 145px !important;
+                    padding: 24px 20px !important;
+                    border: 2px dashed #38bdf8 !important;
+                    border-radius: 16px !important;
+                    background: rgba(14, 165, 233, 0.06) !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                }}
+
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
                     color: white !important;
+                    font-size: 16px !important;
                     font-weight: 800;
                     letter-spacing: 0.2px;
                     border-radius: 12px;
                     border: none;
-                    padding: 0.65rem 1.2rem;
+                    padding: 0.72rem 1.3rem;
                     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
                 }}
+
+                /* ---- BANNER JUDUL & SUBJUDUL DIPERBESAR ---- */
                 .eco-banner {{
                     background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
                     border: 1.5px solid #38bdf8;
                     border-radius: 16px;
-                    padding: 16px 20px;
-                    margin-bottom: 16px;
+                    padding: 18px 24px;
+                    margin-bottom: 18px;
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
+                    gap: 16px;
                 }}
                 .eco-banner h3 {{
                     margin: 0;
                     color: #0369a1;
-                    font-size: 21px;
+                    font-size: 26px;
                     font-weight: 900;
+                    line-height: 1.2;
                 }}
                 .eco-banner p {{
-                    margin: 4px 0 0 0;
+                    margin: 6px 0 0 0;
                     color: #15803d;
-                    font-size: 13.5px;
-                    font-weight: 600;
+                    font-size: 15.5px;
+                    font-weight: 700;
                 }}
+
                 .chibi-clean-wrap {{
                     text-align: center;
                     padding: 6px 0;
                     background: transparent;
                 }}
+                .chibi-prompt-text {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-size: 16.5px;
+                    font-weight: 800;
+                    color: #0284c7;
+                    margin-top: 6px;
+                    margin-bottom: 10px;
+                    line-height: 1.35;
+                }}
+                .tips-card {{
+                    margin-top: 14px;
+                    background: linear-gradient(135deg, rgba(224, 242, 254, 0.14) 0%, rgba(220, 252, 231, 0.14) 100%);
+                    border: 1.5px solid rgba(56, 189, 248, 0.45);
+                    border-radius: 14px;
+                    padding: 14px 16px;
+                }}
+                .tips-title {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-size: 15px;
+                    font-weight: 900;
+                    color: #38bdf8;
+                    margin-bottom: 8px;
+                }}
+                .tips-badges {{
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 6px;
+                    margin-bottom: 8px;
+                }}
+                .tips-badge {{
+                    font-size: 12px;
+                    font-weight: 800;
+                    padding: 4px 10px;
+                    border-radius: 8px;
+                    color: #ffffff;
+                }}
+                .tb-org {{ background: #16a34a; }}
+                .tb-anorg {{ background: #0284c7; }}
+                .tb-b3 {{ background: #dc2626; }}
+                .tips-list {{
+                    margin: 0;
+                    padding-left: 18px;
+                    font-size: 13px;
+                    opacity: 0.9;
+                }}
+                .tips-list li {{
+                    margin-bottom: 3px;
+                }}
+
                 .result-duo-row {{
                     display: flex;
                     justify-content: center;
@@ -357,7 +483,7 @@ def apply_global_css(mode="app"):
                     background: transparent;
                 }}
                 .result-duo-caption {{
-                    font-size: 13px;
+                    font-size: 13.5px;
                     font-weight: 800;
                     color: #0284c7;
                     margin-top: 4px;
@@ -377,6 +503,18 @@ def apply_global_css(mode="app"):
                 .chibi-float {{ animation: chibiFloat 2.2s infinite ease-in-out; }}
                 .chibi-bounce {{ animation: chibiBounce 1.8s infinite ease-in-out; }}
                 .chibi-pulse {{ animation: chibiPulse 1.5s infinite ease-in-out; }}
+
+                @media (max-width: 600px) {{
+                    button[data-baseweb="tab"] p {{
+                        font-size: 14px !important;
+                    }}
+                    .eco-banner h3 {{
+                        font-size: 20px;
+                    }}
+                    .eco-banner p {{
+                        font-size: 13.5px;
+                    }}
+                }}
             </style>
         """, unsafe_allow_html=True)
 
@@ -1305,9 +1443,15 @@ def analisis_dengan_gemini(img):
     except Exception:
         return None
 
+def get_logo_tim_html(height_px=54):
+    logo_path = find_asset_path(LOGO_TIM_NAMES)
+    logo_b64 = get_cropped_logo_b64(logo_path) if logo_path else None
+    if logo_b64:
+        return f'<img src="{logo_b64}" style="height:{height_px}px;width:auto;object-fit:contain;">'
+    return '<span style="font-size:40px;">🌱</span>'
+
 def fitur_smart_vision():
-    logo_ub = get_base64_asset(["logo_ub", "Logo UB", "logo_universitas_bandung"])
-    logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">🌱</span>'
+    logo_html = get_logo_tim_html(height_px=54)
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -1319,8 +1463,16 @@ def fitur_smart_vision():
         </div>
     """, unsafe_allow_html=True)
 
-    metode = st.radio("Pilih Sumber Gambar Sampah:", ["Ambil Foto Kamera", "Unggah Gambar dari Galeri"], horizontal=True)
-    gambar_input = st.camera_input("Arahkan kamera ke sampah") if metode == "Ambil Foto Kamera" else st.file_uploader("Unggah foto (JPG/PNG)", type=["jpg", "jpeg", "png"])
+    metode = st.radio(
+        "Pilih Sumber Gambar Sampah:",
+        ["📷 Ambil Foto Kamera", "🖼️ Unggah Gambar dari Galeri"],
+        horizontal=True
+    )
+    gambar_input = (
+        st.camera_input("Arahkan kamera ke sampah")
+        if "Kamera" in metode
+        else st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
+    )
 
     if gambar_input is not None:
         img = Image.open(gambar_input).convert("RGB")
@@ -1329,16 +1481,33 @@ def fitur_smart_vision():
             st.image(img, caption="Sampah yang Dipindai", use_container_width=True)
 
         with col_act:
-            gif_gambar_1 = render_chibi_gif(role="ready", height_px=135)
+            gif_gambar_1 = render_chibi_gif(role="ready", height_px=190)
             st.markdown(f"""
                 <div class="chibi-clean-wrap">
                     {gif_gambar_1}
-                    <div style="font-size:13.5px;font-weight:700;color:#0284c7;margin-top:4px;">
+                    <div class="chibi-prompt-text">
                         Hmm... sampah apa ya ini? Klik tombol di bawah untuk analisis!
                     </div>
                 </div>
             """, unsafe_allow_html=True)
             mulai_scan = st.button("🔍 Analisis Sampah Sekarang", use_container_width=True)
+
+            # Ruang di bawah tombol diisi panduan cepat 3 tong & tips scan
+            st.markdown("""
+                <div class="tips-card">
+                    <div class="tips-title">💡 Panduan Cepat & Tips Scan</div>
+                    <div class="tips-badges">
+                        <span class="tips-badge tb-org">🌿 Organik · Tong Hijau</span>
+                        <span class="tips-badge tb-anorg">♻️ Anorganik · Tong Biru</span>
+                        <span class="tips-badge tb-b3">☣️ B3 · Tong Merah</span>
+                    </div>
+                    <ul class="tips-list">
+                        <li>Pastikan sampah terlihat jelas & cukup cahaya.</li>
+                        <li>Arahkan kamera dekat ke satu jenis benda utama.</li>
+                        <li>Aktifkan volume perangkat agar panduan suara terdengar.</li>
+                    </ul>
+                </div>
+            """, unsafe_allow_html=True)
 
         if mulai_scan:
             nama_benda = None
@@ -1465,8 +1634,7 @@ def fitur_smart_vision():
 # 6. SMART MONITORING SAMPAH WARGA
 # ==========================================
 def fitur_monitoring_warga():
-    logo_ub = get_base64_asset(["logo_ub", "Logo UB", "logo_universitas_bandung"])
-    logo_html = f'<img src="{logo_ub}" style="height:48px;">' if logo_ub else '<span style="font-size:36px;">📊</span>'
+    logo_html = get_logo_tim_html(height_px=54)
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -1491,9 +1659,13 @@ def fitur_monitoring_warga():
             st.session_state["user_data"] = user_qr
 
     if not st.session_state.get("logged_in"):
-        mode_login = st.radio("Pilih Akses Masuk:", ["Warga (Username / Scan QR)", "Petugas / Kader Lingkungan"], horizontal=True)
+        mode_login = st.radio(
+            "Pilih Akses Masuk:",
+            ["👤 Warga (Username / Scan QR)", "🛡️ Petugas / Kader Lingkungan"],
+            horizontal=True
+        )
 
-        if mode_login == "Warga (Username / Scan QR)":
+        if "Warga" in mode_login:
             uname = st.text_input("Masukkan Username Warga (contoh: `budi01`, `siti02`, `dedi03`):").strip().lower()
             if st.button("Cek Poin & Status Edukasi", use_container_width=True):
                 conn = sqlite3.connect(DB_WARGA)
@@ -1744,7 +1916,7 @@ def main():
         if logo_b64:
             st.markdown(
                 f'<div style="display:flex;align-items:center;gap:12px;">'
-                f'<img src="{logo_b64}" style="height:42px;width:auto;">'
+                f'<img src="{logo_b64}" style="height:46px;width:auto;">'
                 f'<h2 class="sight-brand-title" style="margin:0;color:#0369a1;font-weight:900;letter-spacing:2px;">SIGHT</h2>'
                 f'</div>',
                 unsafe_allow_html=True

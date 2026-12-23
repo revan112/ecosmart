@@ -1832,7 +1832,7 @@ def tampilkan_profil_warga(uname):
     col2.metric("📋 Status Edukasi Pilah", status_edu)
 
     # 4. GRAFIK HORIZONTAL (KE PINGGIR) PENDAPATAN POIN
-    st.subheader("📊 Perbandingan Poin (Ke Pinggir)")
+    st.subheader("📊 Perbandingan Poin")
     if not df_hist.empty:
         mask_tidak = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
         poin_pilah = int(df_hist.loc[~mask_tidak, "Poin"].fillna(0).sum())

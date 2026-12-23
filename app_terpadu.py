@@ -1396,7 +1396,7 @@ def tampilkan_intro_fullscreen():
 # ==========================================
 def analisis_dengan_gemini(img):
     """
-    Mengirim foto sampah ke Gemini Vision API dan mengembalikan
+    Mengirim foto ke Gemini Vision API dan mengembalikan
     (kategori, nama_benda, confidence, saran_singkat, kreasi_upcycle).
     """
     try:
@@ -1410,15 +1410,17 @@ def analisis_dengan_gemini(img):
         client = genai.Client(api_key=api_key)
 
         prompt = (
-            "Identifikasi benda utama pada foto ini sebagai jenis sampah rumah tangga.\n"
-            "Pilih kategori HANYA salah satu dari: Organik, Anorganik, atau B3.\n"
-            "- Organik: sisa makanan, buah, sayur, daun, tulang, ampas kopi/teh.\n"
-            "- Anorganik: gelas kaca, gelas plastik, botol, kaleng, kardus, kertas, karet, gelang karet, kantong plastik.\n"
-            "- B3: baterai, lampu rusak, elektronik, bahan kimia, cat, obat kedaluwarsa.\n"
+            "Periksa benda utama pada foto ini. Tentukan apakah ini SAMPAH atau BUKAN SAMPAH.\n"
+            "Pilih kategori HANYA salah satu dari: Organik, Anorganik, B3, atau Bukan Sampah.\n"
+            "- Organik: sisa makanan, buah, sayur, daun kering, tulang, ampas kopi/teh.\n"
+            "- Anorganik: sampah gelas/botol plastik, kaleng bekas, kardus, kertas, karet, kantong plastik.\n"
+            "- B3: baterai bekas, lampu rusak, limbah elektronik rusak, bahan kimia, cat, obat kedaluwarsa.\n"
+            "- Bukan Sampah: hewan (kucing, anjing, dll.), manusia/wajah, gedung, rumah, pohon hidup, kendaraan, "
+            "pemandangan, makanan/minuman yang masih layak, atau benda normal lainnya yang bukan sampah.\n"
             "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
-            '{"kategori": "Organik|Anorganik|B3", "nama_benda": "nama benda singkat", '
-            '"confidence": 95, "saran_singkat": "1 kalimat cara buang/olah", '
-            '"kreasi_upcycle": "1 kalimat ide kreasi atau pemanfaatan ulang yang spesifik untuk benda pada foto"}'
+            '{"kategori": "Organik|Anorganik|B3|Bukan Sampah", "nama_benda": "nama benda singkat dalam bahasa Indonesia", '
+            '"confidence": 95, "saran_singkat": "1 kalimat penjelasan singkat", '
+            '"kreasi_upcycle": "1 kalimat ide pemanfaatan ulang jika Anorganik, atau kosongkan jika Bukan Sampah"}'
         )
 
         response = client.models.generate_content(
@@ -1431,11 +1433,11 @@ def analisis_dengan_gemini(img):
         )
 
         hasil = json.loads(response.text.strip())
-        kategori = hasil.get("kategori", "Anorganik")
-        if kategori not in ["Organik", "Anorganik", "B3"]:
-            kategori = "Anorganik"
+        kategori = hasil.get("kategori", "Bukan Sampah")
+        if kategori not in ["Organik", "Anorganik", "B3", "Bukan Sampah"]:
+            kategori = "Bukan Sampah"
 
-        nama_benda = hasil.get("nama_benda", "Benda terdeteksi")
+        nama_benda = hasil.get("nama_benda", "Objek tidak dikenal")
         conf = float(hasil.get("confidence", 90.0))
         saran_singkat = hasil.get("saran_singkat", "")
         kreasi_upcycle = hasil.get("kreasi_upcycle", "")
@@ -1521,7 +1523,7 @@ def fitur_smart_vision():
                     <div class="chibi-clean-wrap">
                         {gif_gambar_4}
                         <h4 style="color:#0284c7;margin:8px 0 4px 0;font-weight:800;">
-                            ☕ Sebentar ya, sedang menganalisis sampahmu...
+                            ☕ Sebentar ya, sedang menganalisis gambarmu...
                         </h4>
                     </div>
                 """, unsafe_allow_html=True)
@@ -1590,6 +1592,19 @@ def fitur_smart_vision():
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah anorganik. " if nama_benda else "Hasil analisis menunjukkan sampah anorganik. "
                 putar_suara_hasil(f"{info_objek}Buang ke tong biru. Kreasi Upcycle: {teks_kreasi}")
+
+            elif kategori == "Bukan Sampah":
+                nama_tampil = nama_benda if nama_benda else "objek lain"
+                saran_judul = f"🚫 Bukan Sampah — Ini adalah {nama_tampil}"
+                saran_detail = (
+                    f"{saran_ai}"
+                    if saran_ai
+                    else f"Objek yang dipindai adalah **{nama_tampil}**, bukan termasuk kategori sampah."
+                )
+                st.warning(f"### {saran_judul} (Keyakinan: {conf:.1f}%)\n{saran_detail}")
+                putar_suara_hasil(
+                    f"Ini bukan sampah. Ini adalah {nama_tampil}. Silakan arahkan kamera ke foto sampah."
+                )
 
             else:
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"

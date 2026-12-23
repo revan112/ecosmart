@@ -8,6 +8,7 @@ import os
 import io
 import json
 import time
+import random
 import urllib.parse
 from PIL import Image, ImageSequence
 import numpy as np
@@ -1523,6 +1524,58 @@ def analisis_dengan_gemini(img):
     except Exception:
         return None
 
+def generate_pesan_warga_ai(nama_pemilik, sudah_memilah, total_poin):
+    """
+    Membuat kata-kata singkat & acak untuk pemilik rumah menggunakan Gemini AI.
+    Dibedakan antara warga yang sudah memilah vs belum/tidak memilah.
+    """
+    fallback_pilah = [
+        f"Keren, {nama_pemilik}! Sampahmu rapi terpilah, lingkungan makin asri!",
+        f"Mantap! Konsistensi {nama_pemilik} memilah sampah bantu bumi lebih sehat.",
+        f"Terima kasih, {nama_pemilik}! Terus pilah sampah & kumpulkan lebih banyak poin!",
+        f"Hebat! Rumah {nama_pemilik} jadi contoh baik pengelolaan sampah di lingkungan.",
+        f"Top banget! Poinmu sekarang {total_poin} berkat rajin memilah sampah."
+    ]
+    fallback_tidak = [
+        f"Yuk {nama_pemilik}, mulai pilah sampah dari rumah hari ini!",
+        f"Belum sempat memilah? Pisahkan organik & anorganik biar poinmu naik!",
+        f"Langkah kecil {nama_pemilik} memilah sampah sangat berarti bagi lingkungan.",
+        f"Ayo coba pilah sampah minggu ini dan kumpulkan poin pertamamu!",
+        f"Sampah terpilah = lingkungan bersih + poin bertambah. Yuk mulai, {nama_pemilik}!"
+    ]
+
+    try:
+        from google import genai
+        from google.genai import types
+
+        api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            return random.choice(fallback_pilah if sudah_memilah else fallback_tidak)
+
+        client = genai.Client(api_key=api_key)
+        kondisi = (
+            "SUDAH rajin memilah sampah (beri apresiasi singkat & penyemangat)"
+            if sudah_memilah
+            else "BELUM/TIDAK memilah sampah (beri ajakan ramah & motivasi tanpa menyalahkan)"
+        )
+        variasi = random.choice(["ceria", "hangat", "singkat padat", "santun"])
+
+        prompt = (
+            f"Buat 1 kalimat pesan singkat (maksimal 15 kata) berbahasa Indonesia dengan gaya {variasi} "
+            f"untuk pemilik rumah bernama {nama_pemilik} yang {kondisi}. "
+            f"Total poin saat ini: {total_poin}. Langsung tulis kalimatnya saja tanpa tanda kutip."
+        )
+
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=types.GenerateContentConfig(temperature=0.9)
+        )
+        pesan = (response.text or "").strip().strip('"')
+        return pesan if pesan else random.choice(fallback_pilah if sudah_memilah else fallback_tidak)
+    except Exception:
+        return random.choice(fallback_pilah if sudah_memilah else fallback_tidak)
+
 def get_logo_tim_html(height_px=54):
     logo_path = find_asset_path(LOGO_TIM_NAMES)
     logo_b64 = get_cropped_logo_b64(logo_path) if logo_path else None
@@ -1734,7 +1787,7 @@ def tampilkan_profil_warga(uname):
     )
     w_data = c.fetchone()
     df_hist = pd.read_sql_query(
-        "SELECT waktu AS Waktu, jenis_sampah AS 'Jenis Sampah', berat_kg AS 'Berat (Kg)', poin_didapat AS 'Poin' FROM setoran WHERE username = ? ORDER BY id DESC",
+        "SELECT waktu AS Waktu, jenis_sampah AS 'Jenis Sampah', berat_kg AS 'Berat (Kg)', poin_didapat AS 'Poin' FROM setoran WHERE username = ? ORDER BY id ASC",
         conn, params=(uname,)
     )
     conn.close()
@@ -1743,18 +1796,32 @@ def tampilkan_profil_warga(uname):
         st.error(f"Data warga `{uname}` tidak ditemukan.")
         return
 
-    u_name, nama_pemilik, rw_val, rt_val, rt_rw_val, total_poin, status_edu, info_pemilik = w_data
+    u_name, nama_pemilik, rw_val, rt_val, rt_rw_val, total_poin, status_edu, _ = w_data
     wilayah_str = f"RW {rw_val} / RT {rt_val}" if rw_val and rt_val else rt_rw_val
-    info_teks = info_pemilik if info_pemilik else "Terima kasih sudah berpartisipasi memilah sampah dari rumah!"
 
-    # 1. NAMA PEMILIK RUMAH & 2. INFORMASI UNTUK PEMILIK RUMAH
+    # Tentukan apakah warga sudah memilah atau belum
+    if not df_hist.empty:
+        mask_tidak_pilah = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
+        sudah_memilah = bool((~mask_tidak_pilah).any()) and (status_edu == "Sudah Teredukasi")
+    else:
+        sudah_memilah = (status_edu == "Sudah Teredukasi")
+
+    # Ambil pesan random AI (disimpan per sesi agar tidak berkedip ganti-ganti saat klik tombol)
+    session_msg_key = f"ai_msg_{u_name}_{sudah_memilah}_{total_poin}"
+    if session_msg_key not in st.session_state:
+        st.session_state[session_msg_key] = generate_pesan_warga_ai(
+            nama_pemilik, sudah_memilah, total_poin
+        )
+    info_teks = st.session_state[session_msg_key]
+
+    # 1. NAMA PEMILIK RUMAH & 2. INFORMASI AI SINGKAT
     st.markdown(f"""
         <div class="owner-card">
             <div class="owner-label">🏠 Kartu Digital Pemilik Rumah</div>
             <div class="owner-name">{nama_pemilik}</div>
             <div class="owner-meta">{u_name} &nbsp;•&nbsp; {wilayah_str} &nbsp;•&nbsp; {status_edu}</div>
             <div class="owner-info-box">
-                📢 <strong>Informasi untuk Pemilik Rumah:</strong><br>{info_teks}
+                💬 {info_teks}
             </div>
         </div>
     """, unsafe_allow_html=True)
@@ -1764,29 +1831,35 @@ def tampilkan_profil_warga(uname):
     col1.metric("💰 Total Poin Terkumpul", f"{total_poin} Poin")
     col2.metric("📋 Status Edukasi Pilah", status_edu)
 
-    # 4. GRAFIK PENDAPATAN POIN: SUDAH MEMILAH vs TIDAK MEMILAH
-    st.subheader("📊 Grafik Pendapatan Poin (Sudah Memilah vs Tidak Memilah)")
+    # 4. GRAFIK LINE PENDAPATAN POIN (SUDAH MEMILAH vs TIDAK MEMILAH)
+    st.subheader("📈 Tren Poin (Memilah vs Tidak Memilah)")
     if not df_hist.empty:
-        mask_tidak_pilah = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
-        poin_pilah = int(df_hist.loc[~mask_tidak_pilah, "Poin"].sum())
-        poin_tidak_pilah = int(df_hist.loc[mask_tidak_pilah, "Poin"].sum())
-        kali_pilah = int((~mask_tidak_pilah).sum())
-        kali_tidak_pilah = int(mask_tidak_pilah.sum())
+        mask_tidak = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
+        df_line = pd.DataFrame({
+            "Ke-": [f"#{i+1}" for i in range(len(df_hist))],
+            "Sudah Memilah": np.where(~mask_tidak, df_hist["Poin"].fillna(0), 0),
+            "Tidak Memilah": np.where(mask_tidak, df_hist["Poin"].fillna(0), 0)
+        }).set_index("Ke-")
+        poin_pilah = int(df_line["Sudah Memilah"].sum())
+        poin_tidak_pilah = int(df_line["Tidak Memilah"].sum())
+        kali_pilah = int((~mask_tidak).sum())
+        kali_tidak_pilah = int(mask_tidak.sum())
     else:
-        poin_pilah = int(total_poin) if total_poin else 0
+        df_line = pd.DataFrame({
+            "Ke-": ["Awal", "Saat Ini"],
+            "Sudah Memilah": [0, int(total_poin) if sudah_memilah else 0],
+            "Tidak Memilah": [0, 0]
+        }).set_index("Ke-")
+        poin_pilah = int(total_poin) if sudah_memilah else 0
         poin_tidak_pilah = 0
         kali_pilah = 0
         kali_tidak_pilah = 0
 
-    df_grafik_poin = pd.DataFrame({
-        "Kategori": ["Sudah Memilah", "Tidak Memilah"],
-        "Total Poin": [poin_pilah, poin_tidak_pilah]
-    }).set_index("Kategori")
-    st.bar_chart(df_grafik_poin, color="#10b981")
+    st.line_chart(df_line, color=["#10b981", "#ef4444"], height=230)
 
     g1, g2 = st.columns(2)
-    g1.info(f"✅ **Sudah Memilah:** {poin_pilah} Poin ({kali_pilah}x setoran)")
-    g2.warning(f"⚠️ **Tidak Memilah:** {poin_tidak_pilah} Poin ({kali_tidak_pilah}x setoran)")
+    g1.info(f"✅ **Memilah:** {poin_pilah} Poin ({kali_pilah}x)")
+    g2.warning(f"⚠️ **Tidak Memilah:** {poin_tidak_pilah} Poin ({kali_tidak_pilah}x)")
 
     st.subheader("🎁 Penukaran Poin ke Produk Olahan")
     pilihan_tukar = st.selectbox("Pilih Hasil Komposter / Maggot BSF:", [
@@ -1810,7 +1883,7 @@ def tampilkan_profil_warga(uname):
 
     st.subheader("📜 Riwayat Setoran Terakhir")
     if not df_hist.empty:
-        st.dataframe(df_hist, use_container_width=True, hide_index=True)
+        st.dataframe(df_hist.iloc[::-1], use_container_width=True, hide_index=True)
     else:
         st.caption("Belum ada riwayat setoran tercatat.")
 
@@ -1963,10 +2036,6 @@ def fitur_monitoring_warga():
                     f_rw = st.text_input("RW (contoh: 06):")
                 with c_rt:
                     f_rt = st.text_input("RT (contoh: 04):")
-                f_info = st.text_area(
-                    "Informasi untuk Pemilik Rumah (tampil saat QR di-scan):",
-                    value="Terima kasih sudah berpartisipasi memilah sampah dari rumah!"
-                )
                 if st.form_submit_button("Simpan Warga Baru"):
                     f_u = format_username(f_u_raw)
                     rw_clean = f_rw.strip()
@@ -1979,8 +2048,8 @@ def fitur_monitoring_warga():
                             c.execute(
                                 """INSERT INTO warga
                                    (username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik)
-                                   VALUES (?, ?, ?, ?, ?, 0, 'Belum Teredukasi', ?)""",
-                                (f_u, f_n.strip(), rw_clean, rt_clean, gabung_rtrw, f_info.strip())
+                                   VALUES (?, ?, ?, ?, ?, 0, 'Belum Teredukasi', '')""",
+                                (f_u, f_n.strip(), rw_clean, rt_clean, gabung_rtrw)
                             )
                             conn.commit()
                             conn.close()
@@ -2030,7 +2099,7 @@ def fitur_monitoring_warga():
                         **Wilayah:** RW {row_qr['rw']} / RT {row_qr['rt']}  
                         **Link Scan:** `{qr_url}`
                     """)
-                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, informasi, total poin, dan grafik pemilahan akan langsung terbuka.")
+                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, pesan singkat acak dari AI, total poin, dan grafik garis pemilahan akan langsung terbuka.")
 
             st.divider()
             st.subheader("Edit / Hapus Data Warga")
@@ -2058,10 +2127,6 @@ def fitur_monitoring_warga():
                         opsi_edu,
                         index=opsi_edu.index(cur_edu) if cur_edu in opsi_edu else 0
                     )
-                    edit_info = st.text_area(
-                        "Ubah Informasi untuk Pemilik Rumah:",
-                        value=str(row_cur["info_pemilik"] or "")
-                    )
 
                 b_upd, b_del = st.columns(2)
                 with b_upd:
@@ -2071,9 +2136,9 @@ def fitur_monitoring_warga():
                         c = conn.cursor()
                         c.execute(
                             """UPDATE warga
-                               SET nama_lengkap=?, rw=?, rt=?, rt_rw=?, poin=?, status_edukasi=?, info_pemilik=?
+                               SET nama_lengkap=?, rw=?, rt=?, rt_rw=?, poin=?, status_edukasi=?
                                WHERE username=?""",
-                            (edit_nama.strip(), edit_rw.strip(), edit_rt.strip(), gabung_baru, edit_poin, edit_edu, edit_info.strip(), target_edit)
+                            (edit_nama.strip(), edit_rw.strip(), edit_rt.strip(), gabung_baru, edit_poin, edit_edu, target_edit)
                         )
                         conn.commit()
                         conn.close()

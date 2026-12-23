@@ -9,6 +9,7 @@ import io
 import json
 import time
 import random
+import re
 import urllib.parse
 from PIL import Image, ImageSequence
 import numpy as np
@@ -112,6 +113,15 @@ def get_cropped_logo_b64(path):
     clean.save(buf, format="PNG")
     b64 = base64.b64encode(buf.getvalue()).decode()
     return f"data:image/png;base64,{b64}"
+
+def format_lama_urai_suara(teks):
+    """Ubah simbol ± dan tanda -/– agar dibaca natural oleh gTTS."""
+    if not teks or teks.strip() == "-":
+        return ""
+    bersih = teks.replace("±", "").strip()
+    bersih = re.sub(r"\s*[–—-]\s*", " hingga ", bersih)
+    bersih = re.sub(r"\s+", " ", bersih)
+    return f"kurang lebih {bersih}"
 
 @st.cache_data(show_spinner=False)
 def generate_suara_bytes(teks):
@@ -1595,7 +1605,7 @@ def tampilkan_menu_tengah():
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
 def analisis_dengan_gemini(img):
-    """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai."""
+    """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai dan poin pengolahan dinamis."""
     try:
         from google import genai
         from google.genai import types
@@ -1612,17 +1622,23 @@ def analisis_dengan_gemini(img):
             "- Organik: sisa makanan, buah, sayur, daun kering, tulang, ampas kopi/teh.\n"
             "- Anorganik: sampah gelas/botol plastik, kaleng bekas, kardus, kertas, karet, kantong plastik.\n"
             "- B3: baterai bekas, lampu rusak, limbah elektronik rusak, bahan kimia, cat, obat kedaluwarsa.\n"
-            "- Bukan Sampah: hewan (kucing, anjing, dll.), manusia/wajah, gedung, rumah, pohon hidup, kendaraan, "
+            "- Bukan Sampah: hewan, manusia/wajah, gedung, rumah, pohon hidup, kendaraan, "
             "pemandangan, makanan/minuman yang masih layak, atau benda normal lainnya yang bukan sampah.\n"
-            "Sertakan juga estimasi kasar lama waktu terurai secara alami di lingkungan (contoh: '±2–4 minggu', '±450 tahun', atau '±100–1.000 tahun'). "
+            "Berikan estimasi kasar lama waktu terurai alami (contoh: '±2 minggu – 6 bulan', '±450 tahun'). "
             "Jika Bukan Sampah, isi lama_terurai dengan '-'.\n"
+            "Berikan 2 poin pengolahan/pemanfaatan yang SPESIFIK, INFORMATIF, dan BERVARIASI sesuai bendanya "
+            "(jangan monoton selalu Maggot BSF & Ember Tumpuk; untuk Organik bisa divariasikan dengan "
+            "eco-enzyme, pupuk bokashi, vermikompos cacing tanah, kompos takakura, biochar, biopori, "
+            "pupuk cair kulit buah/sayur, atau pakan ternak/maggot sesuai jenis bahannya). "
+            "Jika Bukan Sampah, isi poin_olah dengan list kosong [].\n"
             "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
             '{"kategori": "Organik|Anorganik|B3|Bukan Sampah", '
             '"nama_benda": "nama benda singkat dalam bahasa Indonesia", '
             '"confidence": 95, '
             '"saran_singkat": "1 kalimat penjelasan singkat", '
             '"kreasi_upcycle": "1 kalimat ide pemanfaatan ulang jika Anorganik, atau kosongkan jika Bukan Sampah", '
-            '"lama_terurai": "contoh: ±450 tahun"}'
+            '"lama_terurai": "contoh: ±2 minggu – 6 bulan", '
+            '"poin_olah": ["Judul Metode 1: Penjelasan singkat padat.", "Judul Metode 2: Penjelasan singkat padat."]}'
         )
 
         response = client.models.generate_content(
@@ -1630,7 +1646,7 @@ def analisis_dengan_gemini(img):
             contents=[prompt, img],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                temperature=0.2
+                temperature=0.7
             )
         )
 
@@ -1644,7 +1660,10 @@ def analisis_dengan_gemini(img):
         saran_singkat = hasil.get("saran_singkat", "")
         kreasi_upcycle = hasil.get("kreasi_upcycle", "")
         lama_terurai = hasil.get("lama_terurai", "-")
-        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_terurai
+        poin_olah = hasil.get("poin_olah", [])
+        if not isinstance(poin_olah, list):
+            poin_olah = []
+        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_terurai, poin_olah
     except Exception:
         return None
 
@@ -1772,6 +1791,7 @@ def fitur_smart_vision():
             saran_ai = ""
             kreasi_ai = ""
             lama_urai = "-"
+            poin_olah_ai = []
 
             placeholder_load = st.empty()
             gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
@@ -1789,7 +1809,7 @@ def fitur_smart_vision():
 
                 hasil_ai = analisis_dengan_gemini(img)
                 if hasil_ai is not None:
-                    kategori, nama_benda, conf, saran_ai, kreasi_ai, lama_urai = hasil_ai
+                    kategori, nama_benda, conf, saran_ai, kreasi_ai, lama_urai, poin_olah_ai = hasil_ai
                 else:
                     img_small = img.resize((60, 60))
                     px = list(img_small.getdata())
@@ -1825,33 +1845,51 @@ def fitur_smart_vision():
                 </div>
             """, unsafe_allow_html=True)
 
+            lama_urai_suara = format_lama_urai_suara(lama_urai)
+            info_urai = f"Estimasi lama terurai secara alami: {lama_urai_suara}. " if lama_urai_suara else ""
+
             if kategori == "Organik":
                 saran_judul = "🌿 Sampah ORGANIK (Tong Hijau)"
-                saran_detail = (
-                    "- **Biokonversi Maggot BSF:** Cocok dijadikan pakan maggot untuk menghasilkan **Kasgot** (pupuk padat).\n"
-                    "- **Komposter Ember Tumpuk:** Bisa diolah menjadi **Pupuk Organik Cair (POC)** untuk tanaman pekarangan."
+                if poin_olah_ai:
+                    daftar_poin = poin_olah_ai
+                else:
+                    pool_organik = [
+                        "Eco-Enzyme: Fermentasikan dengan gula merah dan air selama 3 bulan untuk cairan pembersih serbaguna.",
+                        "Pupuk Bokashi: Campur dengan dedak dan EM4 di wadah kedap udara menjadi pupuk padat bernutrisi.",
+                        "Vermikompos (Cacing Tanah): Jadikan pakan cacing tanah untuk menghasilkan kascing berkualitas tinggi.",
+                        "Kompos Takakura: Olah di keranjang berlubang dengan bantalan sekam agar cepat menjadi humus.",
+                        "Biokonversi Maggot BSF: Cocok dijadikan pakan maggot untuk menghasilkan kasgot (pupuk padat).",
+                        "Komposter Ember Tumpuk: Bisa diolah menjadi Pupuk Organik Cair (POC) untuk tanaman pekarangan."
+                    ]
+                    daftar_poin = random.sample(pool_organik, 2)
+
+                saran_detail = "\n".join(
+                    f"- **{p.split(':', 1)[0].strip()}:** {p.split(':', 1)[1].strip()}" if ":" in p else f"- {p}"
+                    for p in daftar_poin
                 )
                 st.success(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-                teks_poin = (
-                    "Pertama, Biokonversi Maggot BSF: Cocok dijadikan pakan maggot untuk menghasilkan Kasgot atau pupuk padat. "
-                    "Kedua, Komposter Ember Tumpuk: Bisa diolah menjadi Pupuk Organik Cair atau POC untuk tanaman pekarangan."
-                )
+                teks_poin = " ".join(daftar_poin)
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah organik. " if nama_benda else "Hasil analisis menunjukkan sampah organik. "
-                info_urai = f"Estimasi lama terurai secara alami: {lama_urai}. " if lama_urai != "-" else ""
                 putar_suara_hasil(f"{info_objek}Buang ke tong hijau. {info_urai}{teks_poin}")
 
             elif kategori == "Anorganik":
                 saran_judul = "♻️ Sampah ANORGANIK (Tong Biru)"
-                teks_kreasi = (
-                    kreasi_ai
-                    if kreasi_ai
-                    else "Bersihkan benda ini lalu manfaatkan kembali sesuai bentuk dan fungsinya."
-                )
-                saran_detail = f"- **Kreasi Upcycle:** {teks_kreasi}"
+                if poin_olah_ai:
+                    saran_detail = "\n".join(
+                        f"- **{p.split(':', 1)[0].strip()}:** {p.split(':', 1)[1].strip()}" if ":" in p else f"- {p}"
+                        for p in poin_olah_ai
+                    )
+                    teks_kreasi = " ".join(poin_olah_ai)
+                else:
+                    teks_kreasi = (
+                        kreasi_ai
+                        if kreasi_ai
+                        else "Bersihkan benda ini lalu manfaatkan kembali sesuai bentuk dan fungsinya."
+                    )
+                    saran_detail = f"- **Kreasi Upcycle:** {teks_kreasi}"
                 st.info(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
                 info_objek = f"Ini terdeteksi sebagai {nama_benda}, termasuk sampah anorganik. " if nama_benda else "Hasil analisis menunjukkan sampah anorganik. "
-                info_urai = f"Estimasi lama terurai secara alami: {lama_urai}. " if lama_urai != "-" else ""
-                putar_suara_hasil(f"{info_objek}Buang ke tong biru. {info_urai}Kreasi Upcycle: {teks_kreasi}")
+                putar_suara_hasil(f"{info_objek}Buang ke tong biru. {info_urai}{teks_kreasi}")
 
             elif kategori == "Bukan Sampah":
                 nama_tampil = nama_benda if nama_benda else "objek lain"
@@ -1868,17 +1906,20 @@ def fitur_smart_vision():
 
             else:
                 saran_judul = "☣️ Sampah B3 / Berbahaya (Tong Merah)"
-                saran_detail = (
-                    "- **Isolasi Khusus:** Simpan baterai/lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah.\n"
-                    "- **Drop-Box RW:** Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
+                if poin_olah_ai:
+                    daftar_poin = poin_olah_ai
+                else:
+                    daftar_poin = [
+                        "Isolasi Khusus: Simpan baterai atau lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah.",
+                        "Drop-Box RW: Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
+                    ]
+                saran_detail = "\n".join(
+                    f"- **{p.split(':', 1)[0].strip()}:** {p.split(':', 1)[1].strip()}" if ":" in p else f"- {p}"
+                    for p in daftar_poin
                 )
                 st.warning(f"### {saran_judul} (Akurasi: {conf:.1f}%)\n{saran_detail}")
-                teks_poin = (
-                    "Pertama, Isolasi Khusus: Simpan baterai atau lampu rusak di kotak kering terpisah agar logam berat tidak mencemari air tanah. "
-                    "Kedua, Drop-Box RW: Serahkan ke titik kumpul khusus limbah elektronik kelurahan."
-                )
+                teks_poin = " ".join(daftar_poin)
                 info_objek = f"Perhatian, ini terdeteksi sebagai {nama_benda}, termasuk sampah B3 berbahaya. " if nama_benda else "Perhatian, ini termasuk sampah B3 berbahaya. "
-                info_urai = f"Estimasi lama terurai secara alami: {lama_urai}. " if lama_urai != "-" else ""
                 putar_suara_hasil(f"{info_objek}Pisahkan ke tong merah. {info_urai}{teks_poin}")
 
             if kategori != "Bukan Sampah":

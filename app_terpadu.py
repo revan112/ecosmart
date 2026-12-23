@@ -333,11 +333,11 @@ def apply_global_css(mode="app"):
                     background: linear-gradient(90deg, #10b981, #0284c7) !important;
                     color: #ffffff !important;
                     font-weight: 800 !important;
-                    font-size: 13.5px !important;
+                    font-size: 16.5px !important;
                     border-radius: 999px !important;
-                    padding: 0.48rem 1.05rem !important;
-                    border: 2px solid #ffffff !important;
-                    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+                    padding: 0.65rem 1.45rem !important;
+                    border: 2.5px solid #ffffff !important;
+                    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.38) !important;
                     white-space: nowrap !important;
                 }}
                 @media (max-width: 600px) {{
@@ -346,9 +346,65 @@ def apply_global_css(mode="app"):
                         right: 10px !important;
                     }}
                     div.stButton > button {{
-                        font-size: 11.5px !important;
-                        padding: 0.4rem 0.85rem !important;
+                        font-size: 13.5px !important;
+                        padding: 0.5rem 1.05rem !important;
                     }}
+                }}
+            </style>
+        """, unsafe_allow_html=True)
+    elif mode == "menu":
+        st.markdown(f"""
+            <style>
+                {font_import}
+                header[data-testid="stHeader"], footer, #MainMenu, .stDeployButton {{
+                    display: none !important;
+                }}
+                html, body, .stApp {{
+                    font-family: 'Plus Jakarta Sans', sans-serif !important;
+                    background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dcfce7 100%) !important;
+                }}
+                .main .block-container {{
+                    max-width: 520px;
+                    min-height: 92vh;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    padding-top: 2rem;
+                    padding-bottom: 2rem;
+                }}
+                .menu-card {{
+                    background: rgba(255, 255, 255, 0.92);
+                    border: 2px solid #38bdf8;
+                    border-radius: 22px;
+                    padding: 26px 24px 18px 24px;
+                    text-align: center;
+                    box-shadow: 0 12px 28px rgba(2, 132, 199, 0.16);
+                    margin-bottom: 16px;
+                }}
+                .menu-card h2 {{
+                    font-family: 'Nunito', sans-serif !important;
+                    color: #0369a1;
+                    font-weight: 900;
+                    margin: 6px 0 4px 0;
+                    font-size: 28px;
+                }}
+                .menu-card p {{
+                    color: #15803d;
+                    font-weight: 700;
+                    margin: 0;
+                    font-size: 14.5px;
+                }}
+                div.stButton > button {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
+                    color: #ffffff !important;
+                    font-size: 18px !important;
+                    font-weight: 800 !important;
+                    border-radius: 16px !important;
+                    border: none !important;
+                    padding: 0.95rem 1.2rem !important;
+                    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25) !important;
+                    margin-bottom: 6px;
                 }}
             </style>
         """, unsafe_allow_html=True)
@@ -866,7 +922,7 @@ def init_databases():
     conn_v.close()
 
 # ==========================================
-# 4. HALAMAN PEMBUKA FULL-SCREEN RESPONSIF
+# 4. HALAMAN PEMBUKA & MENU TENGAH
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(["BG 1", "bg1", "bg"])
@@ -1504,10 +1560,36 @@ def tampilkan_intro_fullscreen():
     """
 
     if st.button("🚀 Masuk Aplikasi"):
-        st.session_state["intro_selesai"] = True
+        st.session_state["tampil_menu_tengah"] = True
         st.rerun()
 
     components.html(html_fullscreen, height=600, scrolling=False)
+
+def tampilkan_menu_tengah():
+    logo_html = get_logo_tim_html(height_px=64)
+    st.markdown(f"""
+        <div class="menu-card">
+            {logo_html}
+            <h2>SIGHT</h2>
+            <p>Pilih fitur yang ingin dibuka</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+    if st.button("📸 AI Camera (Smart Vision)", use_container_width=True):
+        st.session_state["tampil_menu_tengah"] = False
+        st.session_state["intro_selesai"] = True
+        st.session_state["halaman_aktif"] = "vision"
+        st.rerun()
+
+    if st.button("📊 Smart Monitoring Warga", use_container_width=True):
+        st.session_state["tampil_menu_tengah"] = False
+        st.session_state["intro_selesai"] = True
+        st.session_state["halaman_aktif"] = "monitor"
+        st.rerun()
+
+    if st.button("🎮 Kembali ke Game Pilah", use_container_width=True):
+        st.session_state["tampil_menu_tengah"] = False
+        st.rerun()
 
 # ==========================================
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
@@ -1897,8 +1979,8 @@ def tampilkan_profil_warga(uname):
     col1.metric("💰 Total Poin Terkumpul", f"{total_poin} Poin")
     col2.metric("📋 Status Edukasi Pilah", status_edu)
 
-    # 4. GRAFIK HORIZONTAL (KE PINGGIR) PENDAPATAN POIN
-    st.subheader("📊 Perbandingan Poin (Ke Pinggir)")
+    # 4. GRAFIK HORIZONTAL PENDAPATAN POIN
+    st.subheader("📊 Perbandingan Poin")
     if not df_hist.empty:
         mask_tidak = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)
         poin_pilah = int(df_hist.loc[~mask_tidak, "Poin"].fillna(0).sum())
@@ -2176,7 +2258,7 @@ def fitur_monitoring_warga():
                         **Wilayah:** RW {row_qr['rw']} / RT {row_qr['rt']}  
                         **Link Scan:** `{qr_url}`
                     """)
-                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, pesan singkat acak dari AI, total poin, dan grafik horizontal pemilahan akan langsung terbuka.")
+                    st.caption("Saat warga scan QR ini dari HP, tampilan profil pemilik rumah, pesan singkat acak dari AI, total poin, dan grafik perbandingan poin akan langsung terbuka.")
 
             st.divider()
             st.subheader("Edit / Hapus Data Warga")
@@ -2269,6 +2351,8 @@ def main():
     if query_warga:
         st.session_state["loading_selesai"] = True
         st.session_state["intro_selesai"] = True
+        st.session_state["tampil_menu_tengah"] = False
+        st.session_state["halaman_aktif"] = "monitor"
         apply_global_css(mode="app")
         fitur_monitoring_warga()
         return
@@ -2277,10 +2361,19 @@ def main():
         st.session_state["loading_selesai"] = False
     if "intro_selesai" not in st.session_state:
         st.session_state["intro_selesai"] = False
+    if "tampil_menu_tengah" not in st.session_state:
+        st.session_state["tampil_menu_tengah"] = False
+    if "halaman_aktif" not in st.session_state:
+        st.session_state["halaman_aktif"] = "vision"
 
     if not st.session_state["loading_selesai"]:
         apply_global_css(mode="loading")
         tampilkan_loading_screen()
+        st.stop()
+
+    if st.session_state["tampil_menu_tengah"]:
+        apply_global_css(mode="menu")
+        tampilkan_menu_tengah()
         st.stop()
 
     if not st.session_state["intro_selesai"]:
@@ -2307,12 +2400,32 @@ def main():
     with col_back:
         if st.button("🎮 Main Game Pilah"):
             st.session_state["intro_selesai"] = False
+            st.session_state["tampil_menu_tengah"] = False
             st.rerun()
 
-    tab_vision, tab_monitor = st.tabs(["📸 AI Smart Vision Sampah", "📊 Smart Monitoring Warga"])
-    with tab_vision:
+    nav1, nav2 = st.columns(2)
+    with nav1:
+        if st.button(
+            "📸 AI Smart Vision Sampah",
+            use_container_width=True,
+            type="primary" if st.session_state["halaman_aktif"] == "vision" else "secondary"
+        ):
+            st.session_state["halaman_aktif"] = "vision"
+            st.rerun()
+    with nav2:
+        if st.button(
+            "📊 Smart Monitoring Warga",
+            use_container_width=True,
+            type="primary" if st.session_state["halaman_aktif"] == "monitor" else "secondary"
+        ):
+            st.session_state["halaman_aktif"] = "monitor"
+            st.rerun()
+
+    st.divider()
+
+    if st.session_state["halaman_aktif"] == "vision":
         fitur_smart_vision()
-    with tab_monitor:
+    else:
         fitur_monitoring_warga()
 
 if __name__ == "__main__":

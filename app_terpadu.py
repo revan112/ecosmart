@@ -1605,25 +1605,32 @@ def tampilkan_menu_tengah():
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
 def analisis_dengan_gemini(img):
-    """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai dan poin pengolahan dinamis."""
+    """Mengirim foto ke Gemini Vision API dengan penalaran material sebelum kategori."""
     try:
         from google import genai
         from google.genai import types
 
         api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
         if not api_key:
+            st.error("GEMINI_API_KEY tidak ditemukan di Secrets Streamlit atau environment.")
             return None
 
         client = genai.Client(api_key=api_key)
 
+        # Perkecil salinan gambar agar unggahan cepat dan tidak timeout
+        img_kirim = img.copy()
+        img_kirim.thumbnail((1024, 1024))
+
         prompt = (
-            "Periksa benda utama pada foto ini. Tentukan apakah ini SAMPAH atau BUKAN SAMPAH.\n"
-            "Pilih kategori HANYA salah satu dari: Organik, Anorganik, B3, atau Bukan Sampah.\n"
+            "Analisis benda utama di tengah foto ini untuk klasifikasi sampah.\n"
+            "Langkah 1: Sebutkan nama benda dan bahan utamanya secara spesifik di field 'alasan_material'.\n"
+            "Langkah 2: Tentukan 'kategori' HANYA salah satu dari: Organik, Anorganik, B3, atau Bukan Sampah.\n"
+            "Aturan tegas:\n"
             "- Organik: sisa makanan, buah, sayur, daun kering, tulang, ampas kopi/teh.\n"
-            "- Anorganik: sampah gelas/botol plastik, kaleng bekas, kardus, kertas, karet, kantong plastik.\n"
-            "- B3: baterai bekas, lampu rusak, limbah elektronik rusak, bahan kimia, cat, obat kedaluwarsa.\n"
-            "- Bukan Sampah: hewan, manusia/wajah, gedung, rumah, pohon hidup, kendaraan, "
-            "pemandangan, makanan/minuman yang masih layak, atau benda normal lainnya yang bukan sampah.\n"
+            "- Anorganik: botol/gelas plastik, botol kaca, kaleng minuman/makanan, kardus, kertas, karet, styrofoam.\n"
+            "- B3: baterai, lampu, limbah elektronik, kaleng cat/aerosol/pestisida, obat kedaluwarsa, jarum.\n"
+            "- Bukan Sampah: manusia, hewan, kendaraan, bangunan, tanaman hidup, makanan/minuman layak konsumsi.\n"
+            "Catatan: Abaikan warna meja, tangan, atau latar belakang. Fokus hanya pada objek utama.\n"
             "Berikan estimasi kasar lama waktu terurai alami (contoh: '±2 minggu – 6 bulan', '±450 tahun'). "
             "Jika Bukan Sampah, isi lama_terurai dengan '-'.\n"
             "Berikan 2 poin pengolahan/pemanfaatan yang SPESIFIK, INFORMATIF, dan BERVARIASI sesuai bendanya "
@@ -1632,25 +1639,26 @@ def analisis_dengan_gemini(img):
             "pupuk cair kulit buah/sayur, atau pakan ternak/maggot sesuai jenis bahannya). "
             "Jika Bukan Sampah, isi poin_olah dengan list kosong [].\n"
             "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
-            '{"kategori": "Organik|Anorganik|B3|Bukan Sampah", '
-            '"nama_benda": "nama benda singkat dalam bahasa Indonesia", '
+            '{"alasan_material": "contoh: botol plastik bening bekas minuman", '
+            '"kategori": "Organik|Anorganik|B3|Bukan Sampah", '
+            '"nama_benda": "nama singkat bahasa Indonesia", '
             '"confidence": 95, '
             '"saran_singkat": "1 kalimat penjelasan singkat", '
-            '"kreasi_upcycle": "1 kalimat ide pemanfaatan ulang jika Anorganik, atau kosongkan jika Bukan Sampah", '
-            '"lama_terurai": "contoh: ±2 minggu – 6 bulan", '
+            '"kreasi_upcycle": "1 kalimat ide daur ulang jika Anorganik, atau kosongkan jika Bukan Sampah", '
+            '"lama_terurai": "contoh: ±450 tahun", '
             '"poin_olah": ["Judul Metode 1: Penjelasan singkat padat.", "Judul Metode 2: Penjelasan singkat padat."]}'
         )
 
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=[prompt, img],
+            model="gemini-3.8-flash",
+            contents=[prompt, img_kirim],
             config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.7
+                response_mime_type="application/json"
             )
         )
 
         hasil = json.loads(response.text.strip())
+        alasan_material = hasil.get("alasan_material", "")
         kategori = hasil.get("kategori", "Bukan Sampah")
         if kategori not in ["Organik", "Anorganik", "B3", "Bukan Sampah"]:
             kategori = "Bukan Sampah"
@@ -1663,8 +1671,9 @@ def analisis_dengan_gemini(img):
         poin_olah = hasil.get("poin_olah", [])
         if not isinstance(poin_olah, list):
             poin_olah = []
-        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_terurai, poin_olah
-    except Exception:
+        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_terurai, poin_olah, alasan_material
+    except Exception as e:
+        st.error(f"Gagal memanggil Gemini AI: {e}")
         return None
 
 def generate_pesan_warga_ai(nama_pemilik, sudah_memilah, total_poin):
@@ -1710,9 +1719,8 @@ def generate_pesan_warga_ai(nama_pemilik, sudah_memilah, total_poin):
         )
 
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=0.9)
+            model="gemini-3.8-flash",
+            contents=prompt
         )
         pesan = (response.text or "").strip().strip('"')
         return pesan if pesan else random.choice(fallback_pilah if sudah_memilah else fallback_tidak)
@@ -1779,20 +1787,14 @@ def fitur_smart_vision():
                         <span class="tips-badge tb-b3">☣️ B3 · Tong Merah</span>
                     </div>
                     <ul class="tips-list">
-                        <li>Pastikan sampah terlihat jelas & cukup cahaya.</li>
-                        <li>Arahkan kamera dekat ke satu jenis benda utama.</li>
+                        <li>Pastikan hanya ada 1 objek utama di tengah & cukup cahaya.</li>
+                        <li>Hindari pantulan cahaya berlebihan pada botol plastik/kaca bening.</li>
                         <li>Aktifkan volume perangkat agar panduan suara terdengar.</li>
                     </ul>
                 </div>
             """, unsafe_allow_html=True)
 
         if mulai_scan:
-            nama_benda = None
-            saran_ai = ""
-            kreasi_ai = ""
-            lama_urai = "-"
-            poin_olah_ai = []
-
             placeholder_load = st.empty()
             gif_gambar_4 = render_chibi_gif(role="loading", height_px=165)
 
@@ -1808,23 +1810,15 @@ def fitur_smart_vision():
                 prog = st.progress(0)
 
                 hasil_ai = analisis_dengan_gemini(img)
-                if hasil_ai is not None:
-                    kategori, nama_benda, conf, saran_ai, kreasi_ai, lama_urai, poin_olah_ai = hasil_ai
-                else:
-                    img_small = img.resize((60, 60))
-                    px = list(img_small.getdata())
-                    r = sum(p[0] for p in px) / len(px)
-                    g = sum(p[1] for p in px) / len(px)
-                    b = sum(p[2] for p in px) / len(px)
-                    if g >= r and g >= b:
-                        kategori, conf, lama_urai = "Organik", 70.0, "±2 minggu – 6 bulan"
-                    elif b >= r:
-                        kategori, conf, lama_urai = "Anorganik", 70.0, "±50 – 450 tahun"
-                    else:
-                        kategori, conf, lama_urai = "B3", 70.0, "±100 – 1.000 tahun"
+                if hasil_ai is None:
+                    placeholder_load.empty()
+                    st.warning("Analisis AI belum berhasil. Periksa pesan error di atas atau pastikan GEMINI_API_KEY di Secrets Streamlit sudah benar.")
+                    return
+
+                kategori, nama_benda, conf, saran_ai, kreasi_ai, lama_urai, poin_olah_ai, alasan_material = hasil_ai
 
                 for step_i in range(1, 11):
-                    time.sleep(0.25)
+                    time.sleep(0.2)
                     prog.progress(step_i * 10)
 
             placeholder_load.empty()
@@ -1945,7 +1939,8 @@ def fitur_smart_vision():
                 """, unsafe_allow_html=True)
 
             if nama_benda:
-                st.caption(f"🔎 Objek terdeteksi: **{nama_benda}** — {saran_ai}")
+                info_alasan = f" ({alasan_material})" if alasan_material else ""
+                st.caption(f"🔎 Objek terdeteksi: **{nama_benda}**{info_alasan} — {saran_ai}")
 
             conn_v = sqlite3.connect(DB_VISION)
             cv = conn_v.cursor()

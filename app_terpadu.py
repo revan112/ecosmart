@@ -116,7 +116,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v5"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v6"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -399,7 +399,8 @@ def render_chibi_gif(role="ready", height_px=135):
 def apply_global_css(mode="app"):
     font_import = (
         "@import url('https://fonts.googleapis.com/css2?"
-        "family=Nunito:wght@600;700;800;900&"
+        "family=Fredoka:wght@600;700&"
+        "family=Nunito:wght@700;800;900&"
         "family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');"
     )
 
@@ -492,10 +493,10 @@ def apply_global_css(mode="app"):
                     margin: 0 !important;
                 }}
                 div.stButton > button {{
-                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-family: 'Fredoka', 'Nunito', sans-serif !important;
                     {start_btn_bg}
                     color: #ffffff !important;
-                    font-weight: 900 !important;
+                    font-weight: 700 !important;
                     font-size: 20px !important;
                     letter-spacing: 1.4px !important;
                     min-width: 182px !important;
@@ -549,26 +550,28 @@ def apply_global_css(mode="app"):
                 }}
                 .main .block-container {{
                     display: block !important;
-                    max-width: 540px !important;
+                    max-width: 680px !important;
                     margin: 0 auto !important;
-                    padding-top: 1.4rem !important;
+                    padding-top: 1rem !important;
                     padding-bottom: 2rem !important;
                 }}
                 .menu-banner-wrap {{
-                    width: 100%;
+                    width: min(640px, 94vw);
+                    margin: 0 auto 10px auto;
                     text-align: center;
-                    margin-bottom: 10px;
                 }}
                 .menu-banner-img {{
-                    width: min(460px, 90vw);
+                    width: 100%;
                     height: auto;
-                    max-height: 270px;
+                    max-height: 360px;
                     object-fit: contain;
-                    filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.22));
+                    display: block;
+                    margin: 0 auto;
+                    filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.25));
                 }}
                 .pill-img-holder {{
-                    width: min(460px, 90vw);
-                    height: 92px;
+                    width: min(640px, 94vw);
+                    height: 112px;
                     margin: 0 auto;
                     display: flex;
                     align-items: center;
@@ -584,27 +587,29 @@ def apply_global_css(mode="app"):
                     display: block;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
-                    width: min(460px, 90vw) !important;
-                    margin: -92px auto 12px auto !important;
+                    width: min(640px, 94vw) !important;
+                    margin: -112px auto 14px auto !important;
                     position: relative !important;
                     z-index: 10 !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                     width: 100% !important;
-                    height: 92px !important;
-                    min-height: 92px !important;
+                    height: 112px !important;
+                    min-height: 112px !important;
                     background: transparent !important;
                     background-color: transparent !important;
                     border: none !important;
                     box-shadow: none !important;
-                    color: #0f172a !important;
-                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    font-size: 19px !important;
-                    font-weight: 900 !important;
+                    color: #ffffff !important;
+                    font-family: 'Fredoka', 'Nunito', sans-serif !important;
+                    font-size: 27px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 0.4px !important;
                     justify-content: flex-start !important;
-                    padding: 0 28px 2px 104px !important;
+                    padding: 0 36px 2px 144px !important;
                     text-align: left !important;
-                    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+                    -webkit-text-stroke: 1.2px #0f172a !important;
+                    text-shadow: 0 3px 0 #0f172a, 0 5px 12px rgba(15, 23, 42, 0.35) !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button:hover {{
                     transform: scale(1.015);
@@ -616,22 +621,29 @@ def apply_global_css(mode="app"):
                     font-size: 12px;
                     font-weight: 800;
                     color: #0f172a;
-                    background: rgba(255, 255, 255, 0.82);
+                    background: rgba(255, 255, 255, 0.85);
                     padding: 4px 14px;
                     border-radius: 999px;
                 }}
                 @media (max-width: 600px) {{
+                    .menu-banner-wrap {{
+                        width: 95vw;
+                    }}
                     .pill-img-holder {{
-                        height: 74px;
+                        width: 95vw;
+                        height: 82px;
                     }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
-                        margin: -74px auto 10px auto !important;
+                        width: 95vw !important;
+                        margin: -82px auto 10px auto !important;
                     }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
-                        height: 74px !important;
-                        min-height: 74px !important;
-                        font-size: 15px !important;
-                        padding: 0 16px 2px 78px !important;
+                        height: 82px !important;
+                        min-height: 82px !important;
+                        font-size: 18.5px !important;
+                        padding: 0 16px 2px 88px !important;
+                        -webkit-text-stroke: 0.9px #0f172a !important;
+                        text-shadow: 0 2px 0 #0f172a !important;
                     }}
                 }}
             </style>
@@ -647,7 +659,7 @@ def apply_global_css(mode="app"):
                     line-height: 1.5;
                 }}
                 h1, h2, h3, h4, .eco-banner h3, .result-duo-caption, .sight-brand-title {{
-                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-family: 'Fredoka', 'Nunito', sans-serif !important;
                 }}
                 .main .block-container {{
                     max-width: 900px;
@@ -1853,7 +1865,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v5")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v6")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -1867,13 +1879,13 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
             <style>
             div[data-testid="stElementContainer"]:has(#fb_{key}) + div[data-testid="stElementContainer"] button {{
                 background: {fallback_bg} !important;
-                color: #0f172a !important;
+                color: #ffffff !important;
                 border: 3px solid #0f172a !important;
                 box-shadow: 0 5px 0 #0f172a !important;
                 border-radius: 999px !important;
-                height: 62px !important;
-                font-size: 17px !important;
-                font-weight: 900 !important;
+                height: 68px !important;
+                font-size: 20px !important;
+                font-weight: 700 !important;
             }}
             </style>
             <div id="fb_{key}"></div>
@@ -1884,7 +1896,7 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v5") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v6") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',

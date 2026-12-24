@@ -45,9 +45,9 @@ MENU_BANNER_NAMES = [
     "12.jpg", "12", "12.png", "12.jpeg", "12.webp"
 ]
 
-BTN_VISION_NAMES = ["14.png", "14", "14.jpg", "14.jpeg", "14.webp"]
-BTN_MONITOR_NAMES = ["15.png", "15", "15.jpg", "15.jpeg", "15.webp"]
-BTN_GAME_NAMES = ["16.png", "16", "16.jpg", "16.jpeg", "16.webp"]
+BTN_VISION_NAMES = ["14_3.png", "14_3", "14.png", "14", "14.jpg", "14.jpeg", "14.webp"]
+BTN_MONITOR_NAMES = ["15_2.png", "15_2", "15.png", "15", "15.jpg", "15.jpeg", "15.webp"]
+BTN_GAME_NAMES = ["16_2.png", "16_2", "16.png", "16", "16.jpg", "16.jpeg", "16.webp"]
 
 BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
@@ -116,8 +116,9 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=28, pad=6):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v2"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
+    _ = cache_ver
     path = find_asset_path(base_names)
     if not path or not os.path.exists(path):
         return None
@@ -133,11 +134,11 @@ def get_transparent_asset_b64(base_names, tol=28, pad=6):
     bg_rgb = np.median(np.array(corners, dtype=np.float32), axis=0)
 
     if np.min(bg_rgb) < 190:
-        bg_rgb = np.array([250.0, 250.0, 250.0], dtype=np.float32)
+        bg_rgb = np.array([245.0, 245.0, 245.0], dtype=np.float32)
 
     rgb = arr[:, :, :3].astype(np.float32)
     dist = np.linalg.norm(rgb - bg_rgb, axis=2)
-    is_light = (dist <= tol) | ((rgb[:, :, 0] > 236) & (rgb[:, :, 1] > 236) & (rgb[:, :, 2] > 236))
+    is_light = (dist <= tol) | ((rgb[:, :, 0] > 235) & (rgb[:, :, 1] > 235) & (rgb[:, :, 2] > 235))
 
     visited = np.zeros((h, w), dtype=bool)
     q = deque()
@@ -532,9 +533,6 @@ def apply_global_css(mode="app"):
         """, unsafe_allow_html=True)
     elif mode == "menu":
         bg_fitur_b64 = get_base64_asset(BG_FITUR_NAMES) or get_base64_asset(BG_AWAL_NAMES)
-        btn14_b64 = get_transparent_asset_b64(BTN_VISION_NAMES)
-        btn15_b64 = get_transparent_asset_b64(BTN_MONITOR_NAMES)
-        btn16_b64 = get_transparent_asset_b64(BTN_GAME_NAMES)
 
         menu_bg = (
             f"background: url('{bg_fitur_b64}') center/cover no-repeat !important;"
@@ -579,48 +577,58 @@ def apply_global_css(mode="app"):
                     box-shadow: none !important;
                     filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.2));
                 }}
-                .menu-btn-row {{
-                    width: min(460px, 92vw);
-                    margin: 2px auto;
+                .sight-pill-wrap {{
+                    position: relative;
+                    width: min(470px, 92vw);
+                    aspect-ratio: 4.6 / 1;
+                    margin: 5px auto;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: transform 0.14s ease;
                 }}
-                .menu-btn-row div.stButton,
-                .menu-btn-row div.stButton > button {{
-                    width: 100% !important;
+                .sight-pill-wrap:hover {{
+                    transform: scale(1.025);
+                }}
+                .sight-pill-img {{
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                    height: 100%;
+                    object-fit: contain;
+                    pointer-events: none;
                     background: transparent !important;
                     border: none !important;
                     box-shadow: none !important;
-                    padding: 0 !important;
-                    margin: 0 !important;
                 }}
-                .menu-btn-row div.stButton > button {{
+                .sight-pill-wrap div[data-testid="stButton"],
+                .sight-pill-wrap div.stButton,
+                .sight-pill-wrap div.stButton > button {{
                     position: relative !important;
-                    height: 78px !important;
-                    border-radius: 999px !important;
-                    color: #ffffff !important;
+                    z-index: 2 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    min-height: 0 !important;
+                    background: transparent !important;
+                    background-color: transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    margin: 0 !important;
+                    padding: 0 24px 0 64px !important;
+                    color: #0f172a !important;
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    font-size: 18px !important;
+                    font-size: 17.5px !important;
                     font-weight: 900 !important;
-                    letter-spacing: 0.3px !important;
-                    text-shadow: -1.5px -1.5px 0 #0f172a, 1.5px -1.5px 0 #0f172a, -1.5px 1.5px 0 #0f172a, 1.5px 1.5px 0 #0f172a, 0 3px 6px rgba(0,0,0,0.35) !important;
-                    transition: transform 0.14s ease !important;
-                    overflow: hidden !important;
-                }}
-                .menu-btn-row div.stButton > button:hover {{
-                    transform: scale(1.03) !important;
-                }}
-                .menu-btn-vision div.stButton > button {{
-                    background: {"url('" + btn14_b64 + "') center / contain no-repeat" if btn14_b64 else "linear-gradient(90deg, #65a30d, #4d7c0f)"} !important;
-                }}
-                .menu-btn-monitor div.stButton > button {{
-                    background: {"url('" + btn15_b64 + "') center / contain no-repeat" if btn15_b64 else "linear-gradient(90deg, #ec4899, #db2777)"} !important;
-                }}
-                .menu-btn-game div.stButton > button {{
-                    background: {"url('" + btn16_b64 + "') center / contain no-repeat" if btn16_b64 else "linear-gradient(90deg, #facc15, #eab308)"} !important;
+                    letter-spacing: 0.2px !important;
+                    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
                 }}
                 @media (max-width: 600px) {{
-                    .menu-btn-row div.stButton > button {{
-                        height: 64px !important;
-                        font-size: 15px !important;
+                    .sight-pill-wrap {{
+                        aspect-ratio: 4.2 / 1;
+                    }}
+                    .sight-pill-wrap div.stButton > button {{
+                        font-size: 14.5px !important;
+                        padding: 0 16px 0 52px !important;
                     }}
                 }}
             </style>
@@ -1181,7 +1189,6 @@ def tampilkan_intro_fullscreen():
         overflow: hidden;
       }}
 
-      /* ===== PC / LAPTOP (> 768px) ===== */
       .hud-top-left {{
         position: absolute;
         top: 12px;
@@ -1235,7 +1242,6 @@ def tampilkan_intro_fullscreen():
         white-space: nowrap;
       }}
 
-      /* Box tengah diperbesar untuk kemudahan baca (termasuk tunarungu) */
       .hint-pill {{
         position: absolute;
         top: 90px;
@@ -1385,7 +1391,6 @@ def tampilkan_intro_fullscreen():
         white-space: nowrap;
       }}
 
-      /* ===== HP / MOBILE (<= 768px): HUD full lebar di baris 1, tombol MASUK di baris 2 kanan ===== */
       @media (max-width: 768px) {{
         .hud-top-left {{
           top: 8px;
@@ -1844,8 +1849,20 @@ def tampilkan_intro_fullscreen():
 
     components.html(html_fullscreen, height=900, scrolling=False)
 
+def render_pill_menu_item(asset_names, label, key, on_click_fn):
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v2")
+    st.markdown('<div class="sight-pill-wrap">', unsafe_allow_html=True)
+    if b64:
+        st.markdown(
+            f'<img src="{b64}" class="sight-pill-img" alt="{label}">',
+            unsafe_allow_html=True
+        )
+    if st.button(label, key=key, use_container_width=True):
+        on_click_fn()
+    st.markdown('</div>', unsafe_allow_html=True)
+
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES) or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v2") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -1854,27 +1871,25 @@ def tampilkan_menu_tengah():
     else:
         st.markdown('<div class="menu-banner-wrap"><h2>SIGHT</h2></div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="menu-btn-row menu-btn-vision">', unsafe_allow_html=True)
-    if st.button("AI Camera (Smart Vision)", use_container_width=True, key="menu_btn_vision"):
+    def buka_vision():
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["intro_selesai"] = True
         st.session_state["halaman_aktif"] = "vision"
         st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="menu-btn-row menu-btn-monitor">', unsafe_allow_html=True)
-    if st.button("Smart Monitoring Warga", use_container_width=True, key="menu_btn_monitor"):
+    def buka_monitor():
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["intro_selesai"] = True
         st.session_state["halaman_aktif"] = "monitor"
         st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="menu-btn-row menu-btn-game">', unsafe_allow_html=True)
-    if st.button("Kembali ke Game Pilah", use_container_width=True, key="menu_btn_game"):
+    def buka_game():
         st.session_state["tampil_menu_tengah"] = False
         st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+
+    render_pill_menu_item(BTN_VISION_NAMES, "AI Camera (Smart Vision)", "menu_btn_vision", buka_vision)
+    render_pill_menu_item(BTN_MONITOR_NAMES, "Smart Monitoring Warga", "menu_btn_monitor", buka_monitor)
+    render_pill_menu_item(BTN_GAME_NAMES, "Kembali ke Game Pilah", "menu_btn_game", buka_game)
 
     st.markdown(
         '<div style="text-align:center;margin-top:12px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.72);padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
@@ -1939,11 +1954,11 @@ def analisis_dengan_gemini(img):
         conf = float(hasil.get("confidence", 90.0))
         saran_singkat = hasil.get("saran_singkat", "")
         kreasi_upcycle = hasil.get("kreasi_upcycle", "")
-        lama_terurai = hasil.get("lama_terurai", "-")
+        lama_urai = hasil.get("lama_terurai", "-")
         poin_olah = hasil.get("poin_olah", [])
         if not isinstance(poin_olah, list):
             poin_olah = []
-        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_terurai, poin_olah
+        return kategori, nama_benda, conf, saran_singkat, kreasi_upcycle, lama_urai, poin_olah
     except Exception:
         return None
 

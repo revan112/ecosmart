@@ -116,7 +116,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v3"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v4"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -531,7 +531,6 @@ def apply_global_css(mode="app"):
         """, unsafe_allow_html=True)
     elif mode == "menu":
         bg_fitur_b64 = get_base64_asset(BG_FITUR_NAMES) or get_base64_asset(BG_AWAL_NAMES)
-
         menu_bg = (
             f"background: url('{bg_fitur_b64}') center/cover no-repeat !important;"
             if bg_fitur_b64
@@ -549,84 +548,71 @@ def apply_global_css(mode="app"):
                     {menu_bg}
                 }}
                 .main .block-container {{
-                    max-width: 560px;
+                    max-width: 520px;
                     min-height: 94vh;
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
                     align-items: center;
                     padding-top: 1rem;
-                    padding-bottom: 2rem;
-                    gap: 8px;
+                    padding-bottom: 1.5rem;
+                    gap: 4px;
                 }}
                 .menu-banner-wrap {{
                     width: 100%;
                     text-align: center;
-                    background: transparent;
-                    margin-bottom: 4px;
+                    margin-bottom: 6px;
                 }}
                 .menu-banner-img {{
-                    width: min(500px, 92vw);
+                    width: min(460px, 90vw);
                     height: auto;
-                    max-height: 300px;
+                    max-height: 270px;
                     object-fit: contain;
-                    background: transparent !important;
-                    border: none !important;
-                    box-shadow: none !important;
-                    filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.2));
+                    filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.22));
                 }}
-                .sight-pill-wrap {{
-                    position: relative;
-                    width: min(470px, 92vw);
-                    aspect-ratio: 4.6 / 1;
-                    margin: 5px auto;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    transition: transform 0.14s ease;
-                }}
-                .sight-pill-wrap:hover {{
-                    transform: scale(1.025);
-                }}
-                .sight-pill-img {{
-                    position: absolute;
-                    inset: 0;
-                    width: 100%;
-                    height: 100%;
-                    object-fit: contain;
+                .pill-img-holder {{
+                    width: min(450px, 90vw);
+                    margin: 0 auto;
+                    text-align: center;
+                    line-height: 0;
                     pointer-events: none;
-                    background: transparent !important;
-                    border: none !important;
-                    box-shadow: none !important;
                 }}
-                .sight-pill-wrap div[data-testid="stButton"],
-                .sight-pill-wrap div.stButton,
-                .sight-pill-wrap div.stButton > button {{
-                    position: relative !important;
-                    z-index: 2 !important;
+                .pill-img-holder img {{
+                    width: 100%;
+                    height: auto;
+                    display: block;
+                }}
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
+                    margin-top: -86px !important;
+                    margin-bottom: 10px !important;
+                    width: min(450px, 90vw) !important;
+                    z-index: 10 !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                     width: 100% !important;
-                    height: 100% !important;
-                    min-height: 0 !important;
+                    height: 76px !important;
                     background: transparent !important;
                     background-color: transparent !important;
                     border: none !important;
                     box-shadow: none !important;
-                    margin: 0 !important;
-                    padding: 0 24px 0 64px !important;
                     color: #0f172a !important;
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     font-size: 17.5px !important;
                     font-weight: 900 !important;
-                    letter-spacing: 0.2px !important;
-                    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+                    padding: 0 24px 4px 66px !important;
+                    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button:hover {{
+                    transform: scale(1.02);
                 }}
                 @media (max-width: 600px) {{
-                    .sight-pill-wrap {{
-                        aspect-ratio: 4.2 / 1;
+                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
+                        margin-top: -68px !important;
                     }}
-                    .sight-pill-wrap div.stButton > button {{
+                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
+                        height: 60px !important;
                         font-size: 14.5px !important;
-                        padding: 0 16px 0 52px !important;
+                        padding: 0 16px 3px 52px !important;
                     }}
                 }}
             </style>
@@ -1847,27 +1833,44 @@ def tampilkan_intro_fullscreen():
 
     components.html(html_fullscreen, height=900, scrolling=False)
 
-def render_pill_menu_item(asset_names, label, key, on_click_fn):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v3")
-    st.markdown('<div class="sight-pill-wrap">', unsafe_allow_html=True)
+def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v4")
     if b64:
         st.markdown(
-            f'<img src="{b64}" class="sight-pill-img" alt="{label}">',
+            f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
             unsafe_allow_html=True
         )
-    if st.button(label, key=key, use_container_width=True):
-        on_click_fn()
-    st.markdown('</div>', unsafe_allow_html=True)
+        if st.button(label, key=key, use_container_width=True):
+            on_click_fn()
+    else:
+        st.markdown(
+            f"""
+            <style>
+            div[data-testid="stElementContainer"]:has(#fb_{key}) + div[data-testid="stElementContainer"] button {{
+                background: {fallback_bg} !important;
+                color: #0f172a !important;
+                border: 3px solid #0f172a !important;
+                box-shadow: 0 5px 0 #0f172a !important;
+                border-radius: 999px !important;
+                height: 62px !important;
+                font-size: 17px !important;
+                font-weight: 900 !important;
+            }}
+            </style>
+            <div id="fb_{key}"></div>
+            """,
+            unsafe_allow_html=True
+        )
+        if st.button(label, key=key, use_container_width=True):
+            on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v3") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v4") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
             unsafe_allow_html=True
         )
-    else:
-        st.markdown('<div class="menu-banner-wrap"><h2>SIGHT</h2></div>', unsafe_allow_html=True)
 
     def buka_vision():
         st.session_state["tampil_menu_tengah"] = False
@@ -1885,12 +1888,12 @@ def tampilkan_menu_tengah():
         st.session_state["tampil_menu_tengah"] = False
         st.rerun()
 
-    render_pill_menu_item(BTN_VISION_NAMES, "AI Camera (Smart Vision)", "menu_btn_vision", buka_vision)
-    render_pill_menu_item(BTN_MONITOR_NAMES, "Smart Monitoring Warga", "menu_btn_monitor", buka_monitor)
-    render_pill_menu_item(BTN_GAME_NAMES, "Kembali ke Game Pilah", "menu_btn_game", buka_game)
+    render_pill_menu_item(BTN_VISION_NAMES, "AI Camera (Smart Vision)", "menu_btn_vision", buka_vision, "#84cc16")
+    render_pill_menu_item(BTN_MONITOR_NAMES, "Smart Monitoring Warga", "menu_btn_monitor", buka_monitor, "#f472b6")
+    render_pill_menu_item(BTN_GAME_NAMES, "Kembali ke Game Pilah", "menu_btn_game", buka_game, "#facc15")
 
     st.markdown(
-        '<div style="text-align:center;margin-top:12px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.72);padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
+        '<div style="text-align:center;margin-top:10px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.75);padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
         unsafe_allow_html=True
     )
 

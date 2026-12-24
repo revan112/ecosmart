@@ -40,10 +40,6 @@ BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
 ]
 
-MID_BOX_NAMES = [
-    "mid.png", "mid", "MID.png", "MID"
-]
-
 def format_username(raw_u):
     """Merapikan username ala Instagram: huruf kecil, tanpa spasi, diawali '@'."""
     if not raw_u:
@@ -116,30 +112,6 @@ def get_cropped_logo_b64(path):
     bbox = clean.getbbox()
     if bbox:
         pad = 12
-        min_x = max(0, bbox[0] - pad)
-        min_y = max(0, bbox[1] - pad)
-        max_x = min(clean.width, bbox[2] + pad)
-        max_y = min(clean.height, bbox[3] + pad)
-        clean = clean.crop((min_x, min_y, max_x, max_y))
-    buf = io.BytesIO()
-    clean.save(buf, format="PNG")
-    b64 = base64.b64encode(buf.getvalue()).decode()
-    return f"data:image/png;base64,{b64}"
-
-@st.cache_data(show_spinner=False)
-def get_cropped_mid_b64(path):
-    """Memotong margin putih/krem pada aset mid.png agar bentuk kapsulnya proporsional."""
-    if not path or not os.path.exists(path):
-        return None
-    img = Image.open(path).convert("RGBA")
-    arr = np.array(img)
-    r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
-    bg_like = (r > 238) & (g > 238) & (b > 236)
-    arr[bg_like, 3] = 0
-    clean = Image.fromarray(arr, mode="RGBA")
-    bbox = clean.getbbox()
-    if bbox:
-        pad = 4
         min_x = max(0, bbox[0] - pad)
         min_y = max(0, bbox[1] - pad)
         max_x = min(clean.width, bbox[2] + pad)
@@ -1001,8 +973,6 @@ def init_databases():
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(BG_AWAL_NAMES) or get_base64_asset(["BG 1", "bg1", "bg"])
     box_b64 = get_base64_asset(BOX_HUD_NAMES)
-    mid_path = find_asset_path(MID_BOX_NAMES)
-    mid_b64 = get_cropped_mid_b64(mid_path) if mid_path else None
     chibi_path = find_asset_path([
         "miku 3_Think (Serious)_2026-12-03-13-41-18",
         "linneaus", "Linneaus"
@@ -1016,12 +986,6 @@ def tampilkan_intro_fullscreen():
         f"background: url('{box_b64}') center / 100% 100% no-repeat;"
         if box_b64
         else "background: rgba(255, 255, 255, 0.93); border: 2px solid #38bdf8;"
-    )
-
-    hint_bg_css = (
-        f"background: url('{mid_b64}') center / contain no-repeat; border: none; box-shadow: none;"
-        if mid_b64
-        else "background: rgba(255, 255, 255, 0.96); border: 2.5px solid #0284c7; border-radius: 999px; box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);"
     )
 
     html_fullscreen = f"""
@@ -1106,44 +1070,39 @@ def tampilkan_intro_fullscreen():
 
       .hint-pill {{
         position: absolute;
-        top: 84px;
+        top: 88px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 45;
-        {hint_bg_css}
-        width: min(680px, 92vw);
-        height: 108px;
-        padding: 0 88px 6px 106px;
-        color: #1e293b;
+        background: rgba(255, 255, 255, 0.97);
+        border: 2.5px solid #0284c7;
+        color: #0f172a;
         font-family: 'Nunito', sans-serif;
-        font-size: 16.5px;
-        font-weight: 900;
+        font-size: 14.5px;
+        font-weight: 800;
+        padding: 10px 24px;
+        border-radius: 999px;
         text-align: center;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        line-height: 1.25;
+        max-width: 92%;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);
         transition: all 0.28s ease;
       }}
       .hint-pill.celebrate {{
         top: 42%;
-        width: min(520px, 88vw);
-        height: auto;
-        min-height: 76px;
         white-space: normal;
         transform: translate(-50%, -50%) scale(1.08);
-        background: linear-gradient(135deg, #dcfce7, #fef9c3) !important;
-        border: 3px solid #10b981 !important;
+        background: linear-gradient(135deg, #dcfce7, #fef9c3);
+        border: 3px solid #10b981;
         color: #065f46;
         font-size: 18px;
         font-weight: 900;
-        padding: 18px 26px !important;
-        border-radius: 22px !important;
+        padding: 16px 26px;
+        border-radius: 22px;
         z-index: 300;
-        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35) !important;
+        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
       }}
 
       .floating-trash {{
@@ -1258,15 +1217,14 @@ def tampilkan_intro_fullscreen():
         .score-badge {{ font-size: 11.5px; padding: 3px 7px; }}
 
         .hint-pill {{
-          top: 72px;
-          width: min(440px, 95vw);
-          height: 76px;
-          padding: 0 46px 4px 56px;
+          top: 74px;
           font-size: 12px;
+          padding: 8px 14px;
+          max-width: 94vw;
         }}
         .hint-pill.celebrate {{
           font-size: 15px;
-          padding: 14px 18px !important;
+          padding: 14px 18px;
           width: 86vw;
         }}
 
@@ -1354,7 +1312,7 @@ def tampilkan_intro_fullscreen():
         </div>
 
         <div class="hint-pill" id="hint-pill">
-          Seret ikon sampah yang melayang — tong sampah muncul!
+          👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!
         </div>
 
         <div class="bins-drawer" id="bins-drawer">
@@ -1477,7 +1435,7 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 156 : 198;
+          const minTop = mobile ? 118 : 148;
           const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
@@ -1500,7 +1458,7 @@ def tampilkan_intro_fullscreen():
           terkumpul = 0;
           scoreBadge.innerText = `0 / ${{totalSampah}}`;
           hintPill.classList.remove('celebrate');
-          hintPill.innerHTML = 'Seret ikon sampah yang melayang — tong sampah muncul!';
+          hintPill.innerHTML = '👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!';
           itemsState.forEach(s => randomizePosition(s));
         }}
 
@@ -1597,7 +1555,7 @@ def tampilkan_intro_fullscreen():
                     respawnAllIcons();
                   }}, 2600);
                 }} else {{
-                  hintPill.innerHTML = `🎉 ${{state.label}} → ${{binType.toUpperCase()}}!`;
+                  hintPill.innerHTML = `🎉 Benar! ${{state.label}} masuk tong ${{binType.toUpperCase()}}!`;
                 }}
               }} else {{
                 playFx('err');
@@ -1617,7 +1575,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 152 : 194;
+          const minTop = mobile ? 114 : 144;
           const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{

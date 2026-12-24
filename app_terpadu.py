@@ -377,12 +377,13 @@ def apply_global_css(mode="app"):
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7) !important;
                     color: #ffffff !important;
-                    font-weight: 800 !important;
-                    font-size: 16.5px !important;
-                    border-radius: 999px !important;
-                    padding: 0.65rem 1.45rem !important;
+                    font-weight: 900 !important;
+                    font-size: 15.5px !important;
+                    letter-spacing: 1px !important;
+                    border-radius: 14px !important;
+                    padding: 0.62rem 1.45rem !important;
                     border: 2.5px solid #ffffff !important;
-                    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.38) !important;
+                    box-shadow: 0 4px 0 #0f172a, 0 8px 18px rgba(2, 132, 199, 0.35) !important;
                     white-space: nowrap !important;
                 }}
                 @media (max-width: 600px) {{
@@ -392,7 +393,7 @@ def apply_global_css(mode="app"):
                     }}
                     div.stButton > button {{
                         font-size: 13.5px !important;
-                        padding: 0.5rem 1.05rem !important;
+                        padding: 0.5rem 1.1rem !important;
                     }}
                 }}
             </style>
@@ -1079,11 +1080,15 @@ def tampilkan_intro_fullscreen():
         border-radius: 999px;
         text-align: center;
         max-width: 92%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         transition: all 0.3s ease;
       }}
       .hint-pill.celebrate {{
         top: 42%;
+        white-space: normal;
         transform: translate(-50%, -50%) scale(1.08);
         background: linear-gradient(135deg, #dcfce7, #fef9c3);
         border: 3px solid #10b981;
@@ -1094,6 +1099,47 @@ def tampilkan_intro_fullscreen():
         border-radius: 22px;
         z-index: 300;
         box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
+      }}
+
+      .search-capsule {{
+        position: absolute;
+        top: 122px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 42;
+        width: min(360px, 86vw);
+        height: 44px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2.5px solid #0284c7;
+        border-radius: 999px;
+        box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        gap: 8px;
+      }}
+      .search-capsule input {{
+        flex: 1;
+        border: none;
+        background: transparent;
+        outline: none;
+        font-family: 'Nunito', sans-serif;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #0f172a;
+        user-select: text;
+        -webkit-user-select: text;
+      }}
+      .search-capsule button {{
+        border: none;
+        background: linear-gradient(90deg, #10b981, #0284c7);
+        color: #ffffff;
+        border-radius: 999px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 12px;
+        font-weight: 900;
+        padding: 5px 12px;
+        cursor: pointer;
       }}
 
       .floating-trash {{
@@ -1133,6 +1179,11 @@ def tampilkan_intro_fullscreen():
         margin-top: 3px;
         pointer-events: none;
         text-align: center;
+        padding: 0 4px;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }}
 
       .bins-drawer {{
@@ -1213,9 +1264,15 @@ def tampilkan_intro_fullscreen():
           width: 86vw;
         }}
 
+        .search-capsule {{
+          top: 94px;
+          height: 38px;
+          width: min(310px, 88vw);
+        }}
+
         .floating-trash {{
-          width: 62px;
-          height: 68px;
+          width: 64px;
+          height: 70px;
           border-radius: 15px;
           border-width: 2px;
         }}
@@ -1300,6 +1357,12 @@ def tampilkan_intro_fullscreen():
           👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!
         </div>
 
+        <form class="search-capsule" onsubmit="goWarga(event)">
+          <span>🔍</span>
+          <input id="wargaInput" type="text" placeholder="Cek username warga (cth: @budi01)" autocomplete="off">
+          <button type="submit">Cek</button>
+        </form>
+
         <div class="bins-drawer" id="bins-drawer">
           <div class="bin-box bin-organik" data-bin="organik">
             <div class="bin-ico">🗑️</div>
@@ -1325,6 +1388,15 @@ def tampilkan_intro_fullscreen():
       </div>
 
       <script>
+        function goWarga(e) {{
+          e.preventDefault();
+          let raw = document.getElementById('wargaInput').value.trim().toLowerCase().replace(/\\s+/g, '');
+          if (!raw) return;
+          if (!raw.startsWith('@')) raw = '@' + raw;
+          const baseUrl = window.parent.location.origin + window.parent.location.pathname;
+          window.parent.location.href = baseUrl + '?warga=' + encodeURIComponent(raw);
+        }}
+
         const arena = document.getElementById('arena');
         const binsDrawer = document.getElementById('bins-drawer');
         const bins = document.querySelectorAll('.bin-box');
@@ -1420,7 +1492,7 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 96 : 122;
+          const minTop = mobile ? 142 : 178;
           const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
@@ -1560,7 +1632,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 94 : 118;
+          const minTop = mobile ? 140 : 174;
           const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{
@@ -1610,11 +1682,11 @@ def tampilkan_intro_fullscreen():
     </html>
     """
 
-    if st.button("🚀 Masuk Aplikasi"):
+    if st.button("🚀 START"):
         st.session_state["tampil_menu_tengah"] = True
         st.rerun()
 
-    components.html(html_fullscreen, height=600, scrolling=False)
+    components.html(html_fullscreen, height=900, scrolling=False)
 
 def tampilkan_menu_tengah():
     logo_html = get_logo_tim_html(height_px=64)
@@ -1784,13 +1856,13 @@ def fitur_smart_vision():
 
     metode = st.radio(
         "Pilih Sumber Gambar Sampah:",
-        ["📷 Ambil Foto Kamera", "🖼️ Unggah Gambar dari Galeri"],
+        ["🖼️ Unggah Gambar dari Galeri", "📷 Ambil Foto Kamera"],
         horizontal=True
     )
     gambar_input = (
-        st.camera_input("Arahkan kamera ke sampah")
-        if "Kamera" in metode
-        else st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
+        st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
+        if "Galeri" in metode
+        else st.camera_input("Arahkan kamera ke sampah")
     )
 
     if gambar_input is not None:

@@ -40,6 +40,10 @@ BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
 ]
 
+MID_BOX_NAMES = [
+    "mid.png", "mid", "MID.png", "MID"
+]
+
 def format_username(raw_u):
     """Merapikan username ala Instagram: huruf kecil, tanpa spasi, diawali '@'."""
     if not raw_u:
@@ -112,6 +116,31 @@ def get_cropped_logo_b64(path):
     bbox = clean.getbbox()
     if bbox:
         pad = 12
+        min_x = max(0, bbox[0] - pad)
+        min_y = max(0, bbox[1] - pad)
+        max_x = min(clean.width, bbox[2] + pad)
+        max_y = min(clean.height, bbox[3] + pad)
+        clean = clean.crop((min_x, min_y, max_x, max_y))
+    buf = io.BytesIO()
+    clean.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return f"data:image/png;base64,{b64}"
+
+@st.cache_data(show_spinner=False)
+def get_cropped_mid_b64(path):
+    """Memotong margin putih/krem pada aset mid.png agar bentuk kapsulnya menonjol."""
+    if not path or not os.path.exists(path):
+        return None
+    img = Image.open(path).convert("RGBA")
+    arr = np.array(img)
+    r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+    # Anggap latar luar sangat terang/netral sebagai transparan jika belum transparan
+    bg_like = (r > 238) & (g > 238) & (b > 236)
+    arr[bg_like, 3] = 0
+    clean = Image.fromarray(arr, mode="RGBA")
+    bbox = clean.getbbox()
+    if bbox:
+        pad = 4
         min_x = max(0, bbox[0] - pad)
         min_y = max(0, bbox[1] - pad)
         max_x = min(clean.width, bbox[2] + pad)
@@ -973,6 +1002,8 @@ def init_databases():
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(BG_AWAL_NAMES) or get_base64_asset(["BG 1", "bg1", "bg"])
     box_b64 = get_base64_asset(BOX_HUD_NAMES)
+    mid_path = find_asset_path(MID_BOX_NAMES)
+    mid_b64 = get_cropped_mid_b64(mid_path) if mid_path else None
     chibi_path = find_asset_path([
         "miku 3_Think (Serious)_2026-12-03-13-41-18",
         "linneaus", "Linneaus"
@@ -986,6 +1017,12 @@ def tampilkan_intro_fullscreen():
         f"background: url('{box_b64}') center / 100% 100% no-repeat;"
         if box_b64
         else "background: rgba(255, 255, 255, 0.93); border: 2px solid #38bdf8;"
+    )
+
+    hint_bg_css = (
+        f"background: url('{mid_b64}') center / 100% 100% no-repeat; border: none; box-shadow: none; padding: 14px 36px 16px 46px; border-radius: 16px;"
+        if mid_b64
+        else "background: rgba(255, 255, 255, 0.96); border: 2.5px solid #0284c7; padding: 10px 22px; border-radius: 999px; box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);"
     )
 
     html_fullscreen = f"""
@@ -1070,80 +1107,39 @@ def tampilkan_intro_fullscreen():
 
       .hint-pill {{
         position: absolute;
-        top: 86px;
+        top: 90px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 45;
-        background: rgba(255, 255, 255, 0.94);
-        border: 2px solid #7dd3fc;
+        {hint_bg_css}
         color: #1e293b;
         font-family: 'Nunito', sans-serif;
-        font-size: 14px;
+        font-size: 14.5px;
         font-weight: 800;
-        padding: 7px 18px;
-        border-radius: 999px;
         text-align: center;
-        max-width: 92%;
+        max-width: min(520px, 92vw);
+        min-height: 52px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        transition: all 0.3s ease;
+        transition: all 0.28s ease;
       }}
       .hint-pill.celebrate {{
         top: 42%;
         white-space: normal;
         transform: translate(-50%, -50%) scale(1.08);
-        background: linear-gradient(135deg, #dcfce7, #fef9c3);
-        border: 3px solid #10b981;
+        background: linear-gradient(135deg, #dcfce7, #fef9c3) !important;
+        border: 3px solid #10b981 !important;
         color: #065f46;
         font-size: 18px;
         font-weight: 900;
-        padding: 16px 26px;
-        border-radius: 22px;
+        padding: 16px 26px !important;
+        border-radius: 22px !important;
         z-index: 300;
-        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
-      }}
-
-      .search-capsule {{
-        position: absolute;
-        top: 132px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 42;
-        width: min(360px, 86vw);
-        height: 44px;
-        background: rgba(255, 255, 255, 0.96);
-        border: 2.5px solid #0284c7;
-        border-radius: 999px;
-        box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);
-        display: flex;
-        align-items: center;
-        padding: 0 12px;
-        gap: 8px;
-      }}
-      .search-capsule input {{
-        flex: 1;
-        border: none;
-        background: transparent;
-        outline: none;
-        font-family: 'Nunito', sans-serif;
-        font-size: 13.5px;
-        font-weight: 800;
-        color: #0f172a;
-        user-select: text;
-        -webkit-user-select: text;
-      }}
-      .search-capsule button {{
-        border: none;
-        background: linear-gradient(90deg, #10b981, #0284c7);
-        color: #ffffff;
-        border-radius: 999px;
-        font-family: 'Nunito', sans-serif;
-        font-size: 12px;
-        font-weight: 900;
-        padding: 5px 12px;
-        cursor: pointer;
+        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35) !important;
       }}
 
       .floating-trash {{
@@ -1258,21 +1254,16 @@ def tampilkan_intro_fullscreen():
         .score-badge {{ font-size: 11.5px; padding: 3px 7px; }}
 
         .hint-pill {{
-          top: 72px;
+          top: 76px;
           font-size: 12px;
-          padding: 5px 12px;
-          width: 92vw;
+          padding: 10px 22px 12px 28px;
+          min-height: 44px;
+          max-width: 94vw;
         }}
         .hint-pill.celebrate {{
           font-size: 15px;
-          padding: 14px 18px;
+          padding: 14px 18px !important;
           width: 86vw;
-        }}
-
-        .search-capsule {{
-          top: 112px;
-          height: 38px;
-          width: min(310px, 88vw);
         }}
 
         .floating-trash {{
@@ -1362,12 +1353,6 @@ def tampilkan_intro_fullscreen():
           👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!
         </div>
 
-        <form class="search-capsule" onsubmit="goWarga(event)">
-          <span>🔍</span>
-          <input id="wargaInput" type="text" placeholder="Cek username warga (cth: @budi01)" autocomplete="off">
-          <button type="submit">Cek</button>
-        </form>
-
         <div class="bins-drawer" id="bins-drawer">
           <div class="bin-box bin-organik" data-bin="organik">
             <div class="bin-ico">🗑️</div>
@@ -1393,15 +1378,6 @@ def tampilkan_intro_fullscreen():
       </div>
 
       <script>
-        function goWarga(e) {{
-          e.preventDefault();
-          let raw = document.getElementById('wargaInput').value.trim().toLowerCase().replace(/\\s+/g, '');
-          if (!raw) return;
-          if (!raw.startsWith('@')) raw = '@' + raw;
-          const baseUrl = window.parent.location.origin + window.parent.location.pathname;
-          window.parent.location.href = baseUrl + '?warga=' + encodeURIComponent(raw);
-        }}
-
         const arena = document.getElementById('arena');
         const binsDrawer = document.getElementById('bins-drawer');
         const bins = document.querySelectorAll('.bin-box');
@@ -1497,7 +1473,7 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 160 : 188;
+          const minTop = mobile ? 132 : 158;
           const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
@@ -1637,7 +1613,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 156 : 184;
+          const minTop = mobile ? 128 : 154;
           const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{

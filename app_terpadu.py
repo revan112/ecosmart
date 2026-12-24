@@ -32,6 +32,10 @@ LOGO_TIM_NAMES = [
     "logo tim.jpg", "logo tim", "logo_tim.jpg", "logo_tim.png", "logo_tim"
 ]
 
+BG_AWAL_NAMES = [
+    "BG AWAL.jpg", "BG AWAL", "bg awal.jpg", "bg awal", "bg_awal.jpg", "bg_awal"
+]
+
 def format_username(raw_u):
     """Merapikan username ala Instagram: huruf kecil, tanpa spasi, diawali '@'."""
     if not raw_u:
@@ -289,7 +293,8 @@ def apply_global_css(mode="app"):
         "family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');"
     )
 
-    if mode in ("loading", "intro"):
+    if mode == "loading":
+        # Loading screen tetap polos/cerah dengan logo tim, TANPA BG AWAL
         st.markdown(f"""
             <style>
                 {font_import}
@@ -310,6 +315,36 @@ def apply_global_css(mode="app"):
                     overflow: hidden !important;
                     font-family: 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #dcfce7 100%) !important;
+                }}
+            </style>
+        """, unsafe_allow_html=True)
+    elif mode == "intro":
+        bg_awal_b64 = get_base64_asset(BG_AWAL_NAMES)
+        intro_bg = (
+            f"background: url('{bg_awal_b64}') center/cover no-repeat !important;"
+            if bg_awal_b64
+            else "background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #dcfce7 100%) !important;"
+        )
+        st.markdown(f"""
+            <style>
+                {font_import}
+                header[data-testid="stHeader"],
+                footer,
+                #MainMenu,
+                div[data-testid="stStatusWidget"],
+                .stDeployButton,
+                div[class*="viewerBadge"] {{
+                    display: none !important;
+                    visibility: hidden !important;
+                }}
+                html, body, .stApp, [data-testid="stAppViewContainer"] {{
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100vw !important;
+                    height: 100dvh !important;
+                    overflow: hidden !important;
+                    font-family: 'Plus Jakarta Sans', sans-serif !important;
+                    {intro_bg}
                 }}
                 section.main, .main .block-container {{
                     margin: 0 !important;
@@ -363,15 +398,21 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     elif mode == "menu":
+        bg_awal_b64 = get_base64_asset(BG_AWAL_NAMES)
+        menu_bg = (
+            f"background: url('{bg_awal_b64}') center/cover no-repeat !important;"
+            if bg_awal_b64
+            else "background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dcfce7 100%) !important;"
+        )
         st.markdown(f"""
             <style>
                 {font_import}
                 header[data-testid="stHeader"], footer, #MainMenu, .stDeployButton {{
                     display: none !important;
                 }}
-                html, body, .stApp {{
+                html, body, .stApp, [data-testid="stAppViewContainer"] {{
                     font-family: 'Plus Jakarta Sans', sans-serif !important;
-                    background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dcfce7 100%) !important;
+                    {menu_bg}
                 }}
                 .main .block-container {{
                     max-width: 520px;
@@ -935,7 +976,7 @@ def init_databases():
 # 4. HALAMAN PEMBUKA & MENU TENGAH
 # ==========================================
 def tampilkan_intro_fullscreen():
-    bg_b64 = get_base64_asset(["BG 1", "bg1", "bg"])
+    bg_b64 = get_base64_asset(BG_AWAL_NAMES) or get_base64_asset(["BG 1", "bg1", "bg"])
     chibi_path = find_asset_path([
         "miku 3_Think (Serious)_2026-12-03-13-41-18",
         "linneaus", "Linneaus"
@@ -954,7 +995,7 @@ def tampilkan_intro_fullscreen():
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
-      * {{
+      *, *::before, *::after {{
         box-sizing: border-box;
         user-select: none;
         -webkit-user-select: none;
@@ -2020,7 +2061,6 @@ def tampilkan_profil_warga(uname):
     col1.metric("💰 Total Poin Terkumpul", f"{total_poin} Poin")
     col2.metric("📋 Status Edukasi Pilah", status_edu)
 
-    # 4. GRAFIK HORIZONTAL PENDAPATAN POIN
     st.subheader("📊 Perbandingan Poin")
     if not df_hist.empty:
         mask_tidak = df_hist["Jenis Sampah"].str.contains("Belum Terpilah|Tidak Memilah", case=False, na=False)

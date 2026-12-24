@@ -404,10 +404,12 @@ def apply_global_css(mode="app"):
                     padding: 0 !important;
                     z-index: 1 !important;
                 }}
+
+                /* ===== PC / LAPTOP (> 768px): sejajar di kanan atas ===== */
                 div.stButton {{
                     position: fixed !important;
                     top: 12px !important;
-                    right: 12px !important;
+                    right: 14px !important;
                     z-index: 99999 !important;
                     width: auto !important;
                     margin: 0 !important;
@@ -419,7 +421,7 @@ def apply_global_css(mode="app"):
                     font-weight: 900 !important;
                     font-size: 20px !important;
                     letter-spacing: 1.4px !important;
-                    min-width: 178px !important;
+                    min-width: 182px !important;
                     height: 66px !important;
                     border-radius: 999px !important;
                     padding: 0 32px !important;
@@ -434,16 +436,19 @@ def apply_global_css(mode="app"):
                 div.stButton > button:active {{
                     transform: scale(0.97) !important;
                 }}
-                @media (max-width: 600px) {{
+
+                /* ===== HP / MOBILE (<= 768px): turun ke bawah kotak merah agar tidak nabrak ===== */
+                @media (max-width: 768px) {{
                     div.stButton {{
-                        top: 10px !important;
+                        top: 72px !important;
                         right: 10px !important;
                     }}
                     div.stButton > button {{
-                        font-size: 16.5px !important;
-                        min-width: 142px !important;
-                        height: 52px !important;
-                        padding: 0 22px !important;
+                        font-size: 15.5px !important;
+                        letter-spacing: 1px !important;
+                        min-width: 132px !important;
+                        height: 48px !important;
+                        padding: 0 20px !important;
                     }}
                 }}
             </style>
@@ -1066,10 +1071,11 @@ def tampilkan_intro_fullscreen():
         overflow: hidden;
       }}
 
+      /* ===== PC / LAPTOP (> 768px) ===== */
       .hud-top-left {{
         position: absolute;
         top: 12px;
-        left: 12px;
+        left: 14px;
         z-index: 50;
         display: flex;
         align-items: center;
@@ -1079,6 +1085,10 @@ def tampilkan_intro_fullscreen():
         min-height: 66px;
         border-radius: 18px;
         box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+      }}
+      .hud-text-group {{
+        display: flex;
+        flex-direction: column;
       }}
       .hud-mascot {{
         width: 38px;
@@ -1247,29 +1257,47 @@ def tampilkan_intro_fullscreen():
       }}
       .bin-desc {{ font-size: 9.5px; opacity: 0.94; text-align: center; }}
 
-      @media (max-width: 600px) {{
+      /* ===== HP / MOBILE (<= 768px): HUD full lebar di baris 1, tombol MASUK di baris 2 kanan ===== */
+      @media (max-width: 768px) {{
         .hud-top-left {{
-          top: 10px;
+          top: 8px;
           left: 10px;
-          padding: 9px 18px 10px 14px;
-          min-height: 54px;
-          gap: 6px;
-          max-width: 62vw;
+          right: 10px;
+          width: auto;
+          max-width: none;
+          justify-content: space-between;
+          padding: 8px 18px 10px 14px;
+          min-height: 56px;
+          gap: 8px;
           border-radius: 14px;
         }}
-        .hud-mascot {{ width: 28px; height: 28px; }}
-        .hud-emoji {{ font-size: 22px; }}
-        .hud-title {{ font-size: 13.5px; }}
-        .hud-sub {{ font-size: 10px; }}
-        .score-badge {{ font-size: 11.5px; padding: 3px 7px; }}
+        .hud-text-group {{
+          flex: 1;
+          min-width: 0;
+        }}
+        .hud-mascot {{ width: 30px; height: 30px; flex-shrink: 0; }}
+        .hud-emoji {{ font-size: 23px; }}
+        .hud-title {{ font-size: 15px; }}
+        .hud-sub {{
+          font-size: 10.5px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }}
+        .score-badge {{
+          font-size: 12px;
+          padding: 3px 9px;
+          flex-shrink: 0;
+        }}
 
         .hint-pill {{
-          top: 74px;
+          top: 128px;
           font-size: 12px;
           padding: 8px 14px;
           max-width: 94vw;
         }}
         .hint-pill.celebrate {{
+          top: 46%;
           font-size: 15px;
           padding: 14px 18px;
           width: 86vw;
@@ -1351,7 +1379,7 @@ def tampilkan_intro_fullscreen():
 
         <div class="hud-top-left">
           {mascot_img}
-          <div>
+          <div class="hud-text-group">
             <div class="hud-title">SIGHT</div>
             <div class="hud-sub">Tangkap & Pilah Sampah Melayang!</div>
           </div>
@@ -1415,7 +1443,7 @@ def tampilkan_intro_fullscreen():
         const itemsState = [];
 
         function isMobileView() {{
-          return window.innerWidth <= 600;
+          return window.innerWidth <= 768;
         }}
 
         function playFx(kind) {{
@@ -1482,7 +1510,7 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 118 : 148;
+          const minTop = mobile ? 174 : 148;
           const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
@@ -1622,7 +1650,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 114 : 144;
+          const minTop = mobile ? 170 : 144;
           const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{

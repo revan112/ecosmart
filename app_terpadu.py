@@ -128,13 +128,12 @@ def get_cropped_logo_b64(path):
 
 @st.cache_data(show_spinner=False)
 def get_cropped_mid_b64(path):
-    """Memotong margin putih/krem pada aset mid.png agar bentuk kapsulnya menonjol."""
+    """Memotong margin putih/krem pada aset mid.png agar bentuk kapsulnya proporsional."""
     if not path or not os.path.exists(path):
         return None
     img = Image.open(path).convert("RGBA")
     arr = np.array(img)
     r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
-    # Anggap latar luar sangat terang/netral sebagai transparan jika belum transparan
     bg_like = (r > 238) & (g > 238) & (b > 236)
     arr[bg_like, 3] = 0
     clean = Image.fromarray(arr, mode="RGBA")
@@ -1020,9 +1019,9 @@ def tampilkan_intro_fullscreen():
     )
 
     hint_bg_css = (
-        f"background: url('{mid_b64}') center / 100% 100% no-repeat; border: none; box-shadow: none; padding: 14px 36px 16px 46px; border-radius: 16px;"
+        f"background: url('{mid_b64}') center / contain no-repeat; border: none; box-shadow: none;"
         if mid_b64
-        else "background: rgba(255, 255, 255, 0.96); border: 2.5px solid #0284c7; padding: 10px 22px; border-radius: 999px; box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);"
+        else "background: rgba(255, 255, 255, 0.96); border: 2.5px solid #0284c7; border-radius: 999px; box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);"
     )
 
     html_fullscreen = f"""
@@ -1107,21 +1106,23 @@ def tampilkan_intro_fullscreen():
 
       .hint-pill {{
         position: absolute;
-        top: 90px;
+        top: 84px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 45;
         {hint_bg_css}
+        width: min(680px, 92vw);
+        height: 108px;
+        padding: 0 88px 6px 106px;
         color: #1e293b;
         font-family: 'Nunito', sans-serif;
-        font-size: 14.5px;
-        font-weight: 800;
+        font-size: 16.5px;
+        font-weight: 900;
         text-align: center;
-        max-width: min(520px, 92vw);
-        min-height: 52px;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
+        line-height: 1.25;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1129,6 +1130,9 @@ def tampilkan_intro_fullscreen():
       }}
       .hint-pill.celebrate {{
         top: 42%;
+        width: min(520px, 88vw);
+        height: auto;
+        min-height: 76px;
         white-space: normal;
         transform: translate(-50%, -50%) scale(1.08);
         background: linear-gradient(135deg, #dcfce7, #fef9c3) !important;
@@ -1136,7 +1140,7 @@ def tampilkan_intro_fullscreen():
         color: #065f46;
         font-size: 18px;
         font-weight: 900;
-        padding: 16px 26px !important;
+        padding: 18px 26px !important;
         border-radius: 22px !important;
         z-index: 300;
         box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35) !important;
@@ -1254,11 +1258,11 @@ def tampilkan_intro_fullscreen():
         .score-badge {{ font-size: 11.5px; padding: 3px 7px; }}
 
         .hint-pill {{
-          top: 76px;
+          top: 72px;
+          width: min(440px, 95vw);
+          height: 76px;
+          padding: 0 46px 4px 56px;
           font-size: 12px;
-          padding: 10px 22px 12px 28px;
-          min-height: 44px;
-          max-width: 94vw;
         }}
         .hint-pill.celebrate {{
           font-size: 15px;
@@ -1350,7 +1354,7 @@ def tampilkan_intro_fullscreen():
         </div>
 
         <div class="hint-pill" id="hint-pill">
-          👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!
+          Seret ikon sampah yang melayang — tong sampah muncul!
         </div>
 
         <div class="bins-drawer" id="bins-drawer">
@@ -1473,7 +1477,7 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 132 : 158;
+          const minTop = mobile ? 156 : 198;
           const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
@@ -1496,7 +1500,7 @@ def tampilkan_intro_fullscreen():
           terkumpul = 0;
           scoreBadge.innerText = `0 / ${{totalSampah}}`;
           hintPill.classList.remove('celebrate');
-          hintPill.innerHTML = '👆 Seret ikon sampah yang melayang — tong sampah muncul dari bawah!';
+          hintPill.innerHTML = 'Seret ikon sampah yang melayang — tong sampah muncul!';
           itemsState.forEach(s => randomizePosition(s));
         }}
 
@@ -1593,7 +1597,7 @@ def tampilkan_intro_fullscreen():
                     respawnAllIcons();
                   }}, 2600);
                 }} else {{
-                  hintPill.innerHTML = `🎉 Benar! ${{state.label}} masuk tong ${{binType.toUpperCase()}}!`;
+                  hintPill.innerHTML = `🎉 ${{state.label}} → ${{binType.toUpperCase()}}!`;
                 }}
               }} else {{
                 playFx('err');
@@ -1613,7 +1617,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 128 : 154;
+          const minTop = mobile ? 152 : 194;
           const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{

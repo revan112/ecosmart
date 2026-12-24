@@ -11,6 +11,7 @@ import time
 import random
 import re
 import urllib.parse
+from collections import deque
 from PIL import Image, ImageSequence
 import numpy as np
 
@@ -113,6 +114,70 @@ def get_base64_asset(base_names):
             file_ext = "jpeg"
         return f"data:image/{file_ext};base64,{data}"
     return None
+
+@st.cache_data(show_spinner=False)
+def get_transparent_asset_b64(base_names, tol=28, pad=6):
+    """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
+    path = find_asset_path(base_names)
+    if not path or not os.path.exists(path):
+        return None
+
+    img = Image.open(path).convert("RGBA")
+    arr = np.array(img, dtype=np.uint8)
+    h, w, _ = arr.shape
+
+    corners = [
+        arr[0, 0, :3], arr[0, w - 1, :3],
+        arr[h - 1, 0, :3], arr[h - 1, w - 1, :3]
+    ]
+    bg_rgb = np.median(np.array(corners, dtype=np.float32), axis=0)
+
+    if np.min(bg_rgb) < 190:
+        bg_rgb = np.array([250.0, 250.0, 250.0], dtype=np.float32)
+
+    rgb = arr[:, :, :3].astype(np.float32)
+    dist = np.linalg.norm(rgb - bg_rgb, axis=2)
+    is_light = (dist <= tol) | ((rgb[:, :, 0] > 236) & (rgb[:, :, 1] > 236) & (rgb[:, :, 2] > 236))
+
+    visited = np.zeros((h, w), dtype=bool)
+    q = deque()
+
+    for x in range(w):
+        if is_light[0, x]:
+            visited[0, x] = True
+            q.append((0, x))
+        if is_light[h - 1, x]:
+            visited[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if is_light[y, 0]:
+            visited[y, 0] = True
+            q.append((y, 0))
+        if is_light[y, w - 1]:
+            visited[y, w - 1] = True
+            q.append((y, w - 1))
+
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_light[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+
+    arr[visited, 3] = 0
+    clean = Image.fromarray(arr, mode="RGBA")
+    bbox = clean.getbbox()
+    if bbox:
+        min_x = max(0, bbox[0] - pad)
+        min_y = max(0, bbox[1] - pad)
+        max_x = min(w, bbox[2] + pad)
+        max_y = min(h, bbox[3] + pad)
+        clean = clean.crop((min_x, min_y, max_x, max_y))
+
+    buf = io.BytesIO()
+    clean.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return f"data:image/png;base64,{b64}"
 
 @st.cache_data(show_spinner=False)
 def get_cropped_logo_b64(path):
@@ -467,46 +532,15 @@ def apply_global_css(mode="app"):
         """, unsafe_allow_html=True)
     elif mode == "menu":
         bg_fitur_b64 = get_base64_asset(BG_FITUR_NAMES) or get_base64_asset(BG_AWAL_NAMES)
-        btn14_b64 = get_base64_asset(BTN_VISION_NAMES)
-        btn15_b64 = get_base64_asset(BTN_MONITOR_NAMES)
-        btn16_b64 = get_base64_asset(BTN_GAME_NAMES)
+        btn14_b64 = get_transparent_asset_b64(BTN_VISION_NAMES)
+        btn15_b64 = get_transparent_asset_b64(BTN_MONITOR_NAMES)
+        btn16_b64 = get_transparent_asset_b64(BTN_GAME_NAMES)
 
         menu_bg = (
-            f"background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.14)), url('{bg_fitur_b64}') center/cover no-repeat !important;"
+            f"background: url('{bg_fitur_b64}') center/cover no-repeat !important;"
             if bg_fitur_b64
             else "background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dcfce7 100%) !important;"
         )
-
-        def _btn_css(idx, b64, fallback_grad):
-            if b64:
-                return f"""
-                    div[data-testid="stVerticalBlock"] > div:nth-of-type({idx}) div.stButton > button {{
-                        background: url('{b64}') center / 100% 100% no-repeat !important;
-                        color: #ffffff !important;
-                        font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                        font-size: 19px !important;
-                        font-weight: 900 !important;
-                        height: 76px !important;
-                        border-radius: 999px !important;
-                        border: none !important;
-                        box-shadow: none !important;
-                        padding: 0 28px 0 92px !important;
-                        text-align: left !important;
-                        text-shadow: -1.5px -1.5px 0 #0f172a, 1.5px -1.5px 0 #0f172a, -1.5px 1.5px 0 #0f172a, 1.5px 1.5px 0 #0f172a, 0 3px 6px rgba(0,0,0,0.35) !important;
-                    }}
-                """
-            return f"""
-                div[data-testid="stVerticalBlock"] > div:nth-of-type({idx}) div.stButton > button {{
-                    background: {fallback_grad} !important;
-                    color: #ffffff !important;
-                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    font-size: 18px !important;
-                    font-weight: 800 !important;
-                    border-radius: 16px !important;
-                    border: none !important;
-                    padding: 0.95rem 1.2rem !important;
-                }}
-            """
 
         st.markdown(f"""
             <style>
@@ -519,29 +553,76 @@ def apply_global_css(mode="app"):
                     {menu_bg}
                 }}
                 .main .block-container {{
-                    max-width: 640px;
+                    max-width: 560px;
                     min-height: 94vh;
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
-                    padding-top: 1.2rem;
+                    align-items: center;
+                    padding-top: 1rem;
                     padding-bottom: 2rem;
+                    gap: 8px;
                 }}
                 .menu-banner-wrap {{
                     width: 100%;
                     text-align: center;
-                    margin-bottom: 10px;
+                    background: transparent;
+                    margin-bottom: 4px;
                 }}
                 .menu-banner-img {{
-                    width: min(560px, 94vw);
-                    max-height: 330px;
+                    width: min(500px, 92vw);
+                    height: auto;
+                    max-height: 300px;
                     object-fit: contain;
-                    border-radius: 20px;
-                    filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.22));
+                    background: transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.2));
                 }}
-                {_btn_css(2, btn14_b64, "linear-gradient(90deg, #65a30d, #4d7c0f)")}
-                {_btn_css(3, btn15_b64, "linear-gradient(90deg, #ec4899, #db2777)")}
-                {_btn_css(4, btn16_b64, "linear-gradient(90deg, #facc15, #eab308)")}
+                .menu-btn-row {{
+                    width: min(460px, 92vw);
+                    margin: 2px auto;
+                }}
+                .menu-btn-row div.stButton,
+                .menu-btn-row div.stButton > button {{
+                    width: 100% !important;
+                    background: transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                }}
+                .menu-btn-row div.stButton > button {{
+                    position: relative !important;
+                    height: 78px !important;
+                    border-radius: 999px !important;
+                    color: #ffffff !important;
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-size: 18px !important;
+                    font-weight: 900 !important;
+                    letter-spacing: 0.3px !important;
+                    text-shadow: -1.5px -1.5px 0 #0f172a, 1.5px -1.5px 0 #0f172a, -1.5px 1.5px 0 #0f172a, 1.5px 1.5px 0 #0f172a, 0 3px 6px rgba(0,0,0,0.35) !important;
+                    transition: transform 0.14s ease !important;
+                    overflow: hidden !important;
+                }}
+                .menu-btn-row div.stButton > button:hover {{
+                    transform: scale(1.03) !important;
+                }}
+                .menu-btn-vision div.stButton > button {{
+                    background: {"url('" + btn14_b64 + "') center / contain no-repeat" if btn14_b64 else "linear-gradient(90deg, #65a30d, #4d7c0f)"} !important;
+                }}
+                .menu-btn-monitor div.stButton > button {{
+                    background: {"url('" + btn15_b64 + "') center / contain no-repeat" if btn15_b64 else "linear-gradient(90deg, #ec4899, #db2777)"} !important;
+                }}
+                .menu-btn-game div.stButton > button {{
+                    background: {"url('" + btn16_b64 + "') center / contain no-repeat" if btn16_b64 else "linear-gradient(90deg, #facc15, #eab308)"} !important;
+                }}
+                @media (max-width: 600px) {{
+                    .menu-btn-row div.stButton > button {{
+                        height: 64px !important;
+                        font-size: 15px !important;
+                    }}
+                }}
             </style>
         """, unsafe_allow_html=True)
     else:
@@ -1764,7 +1845,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_base64_asset(MENU_BANNER_NAMES) or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES) or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -1773,24 +1854,30 @@ def tampilkan_menu_tengah():
     else:
         st.markdown('<div class="menu-banner-wrap"><h2>SIGHT</h2></div>', unsafe_allow_html=True)
 
-    if st.button("AI Camera (Smart Vision)", use_container_width=True):
+    st.markdown('<div class="menu-btn-row menu-btn-vision">', unsafe_allow_html=True)
+    if st.button("AI Camera (Smart Vision)", use_container_width=True, key="menu_btn_vision"):
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["intro_selesai"] = True
         st.session_state["halaman_aktif"] = "vision"
         st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.button("Smart Monitoring Warga", use_container_width=True):
+    st.markdown('<div class="menu-btn-row menu-btn-monitor">', unsafe_allow_html=True)
+    if st.button("Smart Monitoring Warga", use_container_width=True, key="menu_btn_monitor"):
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["intro_selesai"] = True
         st.session_state["halaman_aktif"] = "monitor"
         st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.button("Kembali ke Game Pilah", use_container_width=True):
+    st.markdown('<div class="menu-btn-row menu-btn-game">', unsafe_allow_html=True)
+    if st.button("Kembali ke Game Pilah", use_container_width=True, key="menu_btn_game"):
         st.session_state["tampil_menu_tengah"] = False
         st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown(
-        '<div style="text-align:center;margin-top:14px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.72);display:inline-block;align-self:center;padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
+        '<div style="text-align:center;margin-top:12px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.72);padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
         unsafe_allow_html=True
     )
 

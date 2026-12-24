@@ -122,7 +122,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v15"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v16"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -682,35 +682,19 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v15")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v16")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v15"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v16"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
-        section_bg_css = (
+        app_bg_css = (
             f"""
-            .vision-section-bg, .monitor-section-bg {{
-                position: relative;
-                background:
-                    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(240, 249, 255, 0.72) 55%, rgba(220, 252, 231, 0.76) 100%),
-                    url('{bg_camera_b64}') center / cover no-repeat;
-                border: 2px solid rgba(56, 189, 248, 0.5);
-                border-radius: 22px;
-                padding: 20px 22px 24px 22px;
-                box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
-                color: #0f172a;
-            }}
-            .vision-section-bg label,
-            .vision-section-bg p,
-            .vision-section-bg span,
-            .monitor-section-bg label,
-            .monitor-section-bg p,
-            .monitor-section-bg span {{
-                color: #0f172a;
-            }}
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0.35) 100%),
+                url('{bg_camera_b64}') center / cover fixed no-repeat !important;
             """
             if bg_camera_b64
-            else ""
+            else "background: #ffffff !important;"
         )
         nav_btn_css = (
             f"""
@@ -774,8 +758,9 @@ def apply_global_css(mode="app"):
         st.markdown(f"""
             <style>
                 {font_import}
-                html, body, .stApp, [class*="css"] {{
+                html, body, .stApp, [data-testid="stAppViewContainer"], [class*="css"] {{
                     font-family: 'Plus Jakarta Sans', sans-serif !important;
+                    {app_bg_css}
                 }}
                 p, li, label, span, div {{
                     line-height: 1.5;
@@ -788,7 +773,6 @@ def apply_global_css(mode="app"):
                     padding-top: 1.5rem;
                     padding-bottom: 2.5rem;
                 }}
-                {section_bg_css}
                 button[data-baseweb="tab"] p {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     font-size: 18px !important;
@@ -809,7 +793,7 @@ def apply_global_css(mode="app"):
                     gap: 12px !important;
                 }}
                 div[data-testid="stRadio"] div[role="radiogroup"] label {{
-                    background: rgba(255, 255, 255, 0.85) !important;
+                    background: rgba(255, 255, 255, 0.86) !important;
                     border: 2px solid #38bdf8 !important;
                     border-radius: 14px !important;
                     padding: 12px 20px !important;
@@ -1027,10 +1011,6 @@ def apply_global_css(mode="app"):
                     }}
                     .owner-card .owner-name {{
                         font-size: 22px;
-                    }}
-                    .vision-section-bg, .monitor-section-bg {{
-                        padding: 14px 12px 18px 12px;
-                        border-radius: 16px;
                     }}
                     .nav-pill-holder,
                     .nav-pill-holder img,
@@ -2008,7 +1988,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v15")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v16")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2041,10 +2021,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v15"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v15")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v16"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v16")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v15")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v16")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2065,7 +2045,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v15") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v16") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2224,8 +2204,6 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
-
-    st.markdown('<div class="vision-section-bg">', unsafe_allow_html=True)
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2466,8 +2444,6 @@ def fitur_smart_vision():
         else:
             st.caption("Belum ada riwayat pemindaian kamera.")
 
-    st.markdown('</div>', unsafe_allow_html=True)
-
 # ==========================================
 # 6. TAMPILAN KHUSUS WARGA (SCAN QR / LOGIN)
 # ==========================================
@@ -2592,8 +2568,6 @@ def tampilkan_profil_warga(uname):
 def fitur_monitoring_warga():
     logo_html = get_logo_tim_html(height_px=54)
 
-    st.markdown('<div class="monitor-section-bg">', unsafe_allow_html=True)
-
     st.markdown(f"""
         <div class="eco-banner">
             <div>
@@ -2658,7 +2632,6 @@ def fitur_monitoring_warga():
                     st.rerun()
                 else:
                     st.error("Username atau password petugas tidak sesuai.")
-        st.markdown('</div>', unsafe_allow_html=True)
         return
 
     c_info, c_out = st.columns([3.5, 1])
@@ -2883,8 +2856,6 @@ def fitur_monitoring_warga():
                 rekap_jenis = df_setor.groupby("jenis_sampah")["berat_kg"].sum().reset_index()
                 st.bar_chart(rekap_jenis.set_index("jenis_sampah"))
                 st.dataframe(df_setor, use_container_width=True, hide_index=True)
-
-    st.markdown('</div>', unsafe_allow_html=True)
 
 # ==========================================
 # 8. MAIN ROUTER

@@ -116,7 +116,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v8"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v9"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -598,13 +598,10 @@ def apply_global_css(mode="app"):
                     -webkit-text-fill-color: #ffffff !important;
                     font-family: 'Fredoka', 'Nunito', sans-serif !important;
                     font-weight: 700 !important;
-                    line-height: 1.02 !important;
-                    -webkit-text-stroke: 0.7px rgba(15, 23, 42, 0.78) !important;
-                    text-shadow:
-                        -1.5px -1.5px 0 rgba(15, 23, 42, 0.8),
-                         1.5px -1.5px 0 rgba(15, 23, 42, 0.8),
-                        -1.5px  1.5px 0 rgba(15, 23, 42, 0.8),
-                         1.5px  3px 0 rgba(15, 23, 42, 0.95) !important;
+                    line-height: 1.05 !important;
+                    letter-spacing: 1.2px !important;
+                    text-shadow: 0 2px 3px rgba(15, 23, 42, 0.55) !important;
+                    -webkit-text-stroke: 0 !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                     width: 100% !important;
@@ -614,15 +611,15 @@ def apply_global_css(mode="app"):
                     background-color: transparent !important;
                     border: none !important;
                     box-shadow: none !important;
-                    font-size: clamp(36px, 5.2vw, 46px) !important;
-                    letter-spacing: 0.1px !important;
+                    font-size: 20px !important;
                     justify-content: flex-start !important;
                     align-items: center !important;
-                    padding: 0 22px 2px 116px !important;
+                    padding: 0 24px 0 148px !important;
                     text-align: left !important;
                 }}
-                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button p {{
-                    font-size: inherit !important;
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button [data-testid="stMarkdownContainer"],
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button [data-testid="stMarkdownContainer"] p {{
+                    font-size: 20px !important;
                     margin: 0 !important;
                     white-space: nowrap !important;
                 }}
@@ -652,20 +649,16 @@ def apply_global_css(mode="app"):
                         width: 95vw !important;
                         margin: -82px auto 10px auto !important;
                     }}
-                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button,
-                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button * {{
-                        -webkit-text-stroke: 0.5px rgba(15, 23, 42, 0.72) !important;
-                        text-shadow:
-                            -1px -1px 0 rgba(15, 23, 42, 0.75),
-                             1px -1px 0 rgba(15, 23, 42, 0.75),
-                            -1px  1px 0 rgba(15, 23, 42, 0.75),
-                             1px  2px 0 rgba(15, 23, 42, 0.9) !important;
-                    }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                         height: 82px !important;
                         min-height: 82px !important;
-                        font-size: clamp(24px, 6.2vw, 30px) !important;
-                        padding: 0 12px 2px 76px !important;
+                        font-size: 15.5px !important;
+                        letter-spacing: 0.8px !important;
+                        padding: 0 14px 0 92px !important;
+                    }}
+                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button [data-testid="stMarkdownContainer"],
+                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button [data-testid="stMarkdownContainer"] p {{
+                        font-size: 15.5px !important;
                     }}
                 }}
             </style>
@@ -1887,7 +1880,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v8")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v9")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -1918,7 +1911,7 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v8") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v9") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',

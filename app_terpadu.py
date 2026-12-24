@@ -40,6 +40,10 @@ BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
 ]
 
+START_BOX_NAMES = [
+    "7.png", "7"
+]
+
 def format_username(raw_u):
     """Merapikan username ala Instagram: huruf kecil, tanpa spasi, diawali '@'."""
     if not raw_u:
@@ -112,6 +116,30 @@ def get_cropped_logo_b64(path):
     bbox = clean.getbbox()
     if bbox:
         pad = 12
+        min_x = max(0, bbox[0] - pad)
+        min_y = max(0, bbox[1] - pad)
+        max_x = min(clean.width, bbox[2] + pad)
+        max_y = min(clean.height, bbox[3] + pad)
+        clean = clean.crop((min_x, min_y, max_x, max_y))
+    buf = io.BytesIO()
+    clean.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return f"data:image/png;base64,{b64}"
+
+@st.cache_data(show_spinner=False)
+def get_cropped_start_b64(path):
+    """Memotong kanvas kosong pada aset 7.png dan membuat latar putih/terang transparan."""
+    if not path or not os.path.exists(path):
+        return None
+    img = Image.open(path).convert("RGBA")
+    arr = np.array(img)
+    r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+    bg_mask = (r > 235) & (g > 235) & (b > 235)
+    arr[bg_mask, 3] = 0
+    clean = Image.fromarray(arr, mode="RGBA")
+    bbox = clean.getbbox()
+    if bbox:
+        pad = 3
         min_x = max(0, bbox[0] - pad)
         min_y = max(0, bbox[1] - pad)
         max_x = min(clean.width, bbox[2] + pad)
@@ -323,10 +351,18 @@ def apply_global_css(mode="app"):
         """, unsafe_allow_html=True)
     elif mode == "intro":
         bg_awal_b64 = get_base64_asset(BG_AWAL_NAMES)
+        start_path = find_asset_path(START_BOX_NAMES)
+        start_b64 = get_cropped_start_b64(start_path) if start_path else None
+
         intro_bg = (
             f"background: url('{bg_awal_b64}') center/cover no-repeat !important;"
             if bg_awal_b64
             else "background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #dcfce7 100%) !important;"
+        )
+        start_btn_bg = (
+            f"background: url('{start_b64}') center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important;"
+            if start_b64
+            else "background: linear-gradient(90deg, #10b981, #0284c7) !important; border: 2.5px solid #ffffff !important; box-shadow: 0 4px 0 #0f172a, 0 8px 18px rgba(2, 132, 199, 0.35) !important;"
         )
         st.markdown(f"""
             <style>
@@ -378,16 +414,25 @@ def apply_global_css(mode="app"):
                 }}
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
+                    {start_btn_bg}
                     color: #ffffff !important;
                     font-weight: 900 !important;
-                    font-size: 15.5px !important;
-                    letter-spacing: 1px !important;
-                    border-radius: 14px !important;
-                    padding: 0.62rem 1.45rem !important;
-                    border: 2.5px solid #ffffff !important;
-                    box-shadow: 0 4px 0 #0f172a, 0 8px 18px rgba(2, 132, 199, 0.35) !important;
+                    font-size: 20px !important;
+                    letter-spacing: 1.4px !important;
+                    min-width: 178px !important;
+                    height: 66px !important;
+                    border-radius: 999px !important;
+                    padding: 0 32px !important;
+                    text-shadow: 0 2px 3px rgba(15, 23, 42, 0.55) !important;
                     white-space: nowrap !important;
+                    transition: transform 0.15s ease, filter 0.15s ease !important;
+                }}
+                div.stButton > button:hover {{
+                    transform: scale(1.04) !important;
+                    filter: brightness(1.06) !important;
+                }}
+                div.stButton > button:active {{
+                    transform: scale(0.97) !important;
                 }}
                 @media (max-width: 600px) {{
                     div.stButton {{
@@ -395,8 +440,10 @@ def apply_global_css(mode="app"):
                         right: 10px !important;
                     }}
                     div.stButton > button {{
-                        font-size: 13.5px !important;
-                        padding: 0.5rem 1.1rem !important;
+                        font-size: 16.5px !important;
+                        min-width: 142px !important;
+                        height: 52px !important;
+                        padding: 0 22px !important;
                     }}
                 }}
             </style>
@@ -1207,7 +1254,7 @@ def tampilkan_intro_fullscreen():
           padding: 9px 18px 10px 14px;
           min-height: 54px;
           gap: 6px;
-          max-width: 66vw;
+          max-width: 62vw;
           border-radius: 14px;
         }}
         .hud-mascot {{ width: 28px; height: 28px; }}
@@ -1625,7 +1672,7 @@ def tampilkan_intro_fullscreen():
     </html>
     """
 
-    if st.button("🚀 START"):
+    if st.button("MASUK"):
         st.session_state["tampil_menu_tengah"] = True
         st.rerun()
 

@@ -42,12 +42,12 @@ BG_FITUR_NAMES = [
 ]
 
 MENU_BANNER_NAMES = [
-    "12.jpg", "12", "12.png", "12.jpeg", "12.webp"
+    "12.png", "12.jpg", "12.jpeg", "12.webp", "12"
 ]
 
-BTN_VISION_NAMES = ["14_3.png", "14_3", "14.png", "14", "14.jpg", "14.jpeg", "14.webp"]
-BTN_MONITOR_NAMES = ["15_2.png", "15_2", "15.png", "15", "15.jpg", "15.jpeg", "15.webp"]
-BTN_GAME_NAMES = ["16_2.png", "16_2", "16.png", "16", "16.jpg", "16.jpeg", "16.webp"]
+BTN_VISION_NAMES = ["14.png", "14.jpg", "14.jpeg", "14.webp", "14"]
+BTN_MONITOR_NAMES = ["15.png", "15.jpg", "15.jpeg", "15.webp", "15"]
+BTN_GAME_NAMES = ["16.png", "16.jpg", "16.jpeg", "16.webp", "16"]
 
 BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
@@ -116,7 +116,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v2"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v3"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -483,7 +483,6 @@ def apply_global_css(mode="app"):
                     z-index: 1 !important;
                 }}
 
-                /* ===== PC / LAPTOP (> 768px): sejajar di kanan atas ===== */
                 div.stButton {{
                     position: fixed !important;
                     top: 12px !important;
@@ -515,7 +514,6 @@ def apply_global_css(mode="app"):
                     transform: scale(0.97) !important;
                 }}
 
-                /* ===== HP / MOBILE (<= 768px): turun ke bawah kotak merah agar tidak nabrak ===== */
                 @media (max-width: 768px) {{
                     div.stButton {{
                         top: 72px !important;
@@ -1850,7 +1848,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v2")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v3")
     st.markdown('<div class="sight-pill-wrap">', unsafe_allow_html=True)
     if b64:
         st.markdown(
@@ -1862,7 +1860,7 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn):
     st.markdown('</div>', unsafe_allow_html=True)
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v2") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v3") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',

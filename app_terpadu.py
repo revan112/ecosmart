@@ -36,6 +36,18 @@ BG_AWAL_NAMES = [
     "BG AWAL.jpg", "BG AWAL", "bg awal.jpg", "bg awal", "bg_awal.jpg", "bg_awal"
 ]
 
+BG_FITUR_NAMES = [
+    "BG fitur.jpg", "BG fitur", "bg fitur.jpg", "bg fitur", "bg_fitur.jpg", "bg_fitur"
+]
+
+MENU_BANNER_NAMES = [
+    "12.jpg", "12", "12.png", "12.jpeg", "12.webp"
+]
+
+BTN_VISION_NAMES = ["14.png", "14", "14.jpg", "14.jpeg", "14.webp"]
+BTN_MONITOR_NAMES = ["15.png", "15", "15.jpg", "15.jpeg", "15.webp"]
+BTN_GAME_NAMES = ["16.png", "16", "16.jpg", "16.jpeg", "16.webp"]
+
 BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
 ]
@@ -454,12 +466,48 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     elif mode == "menu":
-        bg_awal_b64 = get_base64_asset(BG_AWAL_NAMES)
+        bg_fitur_b64 = get_base64_asset(BG_FITUR_NAMES) or get_base64_asset(BG_AWAL_NAMES)
+        btn14_b64 = get_base64_asset(BTN_VISION_NAMES)
+        btn15_b64 = get_base64_asset(BTN_MONITOR_NAMES)
+        btn16_b64 = get_base64_asset(BTN_GAME_NAMES)
+
         menu_bg = (
-            f"background: url('{bg_awal_b64}') center/cover no-repeat !important;"
-            if bg_awal_b64
+            f"background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.14)), url('{bg_fitur_b64}') center/cover no-repeat !important;"
+            if bg_fitur_b64
             else "background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dcfce7 100%) !important;"
         )
+
+        def _btn_css(idx, b64, fallback_grad):
+            if b64:
+                return f"""
+                    div[data-testid="stVerticalBlock"] > div:nth-of-type({idx}) div.stButton > button {{
+                        background: url('{b64}') center / 100% 100% no-repeat !important;
+                        color: #ffffff !important;
+                        font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                        font-size: 19px !important;
+                        font-weight: 900 !important;
+                        height: 76px !important;
+                        border-radius: 999px !important;
+                        border: none !important;
+                        box-shadow: none !important;
+                        padding: 0 28px 0 92px !important;
+                        text-align: left !important;
+                        text-shadow: -1.5px -1.5px 0 #0f172a, 1.5px -1.5px 0 #0f172a, -1.5px 1.5px 0 #0f172a, 1.5px 1.5px 0 #0f172a, 0 3px 6px rgba(0,0,0,0.35) !important;
+                    }}
+                """
+            return f"""
+                div[data-testid="stVerticalBlock"] > div:nth-of-type({idx}) div.stButton > button {{
+                    background: {fallback_grad} !important;
+                    color: #ffffff !important;
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-size: 18px !important;
+                    font-weight: 800 !important;
+                    border-radius: 16px !important;
+                    border: none !important;
+                    padding: 0.95rem 1.2rem !important;
+                }}
+            """
+
         st.markdown(f"""
             <style>
                 {font_import}
@@ -471,48 +519,29 @@ def apply_global_css(mode="app"):
                     {menu_bg}
                 }}
                 .main .block-container {{
-                    max-width: 520px;
-                    min-height: 92vh;
+                    max-width: 640px;
+                    min-height: 94vh;
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
-                    padding-top: 2rem;
+                    padding-top: 1.2rem;
                     padding-bottom: 2rem;
                 }}
-                .menu-card {{
-                    background: rgba(255, 255, 255, 0.92);
-                    border: 2px solid #38bdf8;
-                    border-radius: 22px;
-                    padding: 26px 24px 18px 24px;
+                .menu-banner-wrap {{
+                    width: 100%;
                     text-align: center;
-                    box-shadow: 0 12px 28px rgba(2, 132, 199, 0.16);
-                    margin-bottom: 16px;
+                    margin-bottom: 10px;
                 }}
-                .menu-card h2 {{
-                    font-family: 'Nunito', sans-serif !important;
-                    color: #0369a1;
-                    font-weight: 900;
-                    margin: 6px 0 4px 0;
-                    font-size: 28px;
+                .menu-banner-img {{
+                    width: min(560px, 94vw);
+                    max-height: 330px;
+                    object-fit: contain;
+                    border-radius: 20px;
+                    filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.22));
                 }}
-                .menu-card p {{
-                    color: #15803d;
-                    font-weight: 700;
-                    margin: 0;
-                    font-size: 14.5px;
-                }}
-                div.stButton > button {{
-                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
-                    color: #ffffff !important;
-                    font-size: 18px !important;
-                    font-weight: 800 !important;
-                    border-radius: 16px !important;
-                    border: none !important;
-                    padding: 0.95rem 1.2rem !important;
-                    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25) !important;
-                    margin-bottom: 6px;
-                }}
+                {_btn_css(2, btn14_b64, "linear-gradient(90deg, #65a30d, #4d7c0f)")}
+                {_btn_css(3, btn15_b64, "linear-gradient(90deg, #ec4899, #db2777)")}
+                {_btn_css(4, btn16_b64, "linear-gradient(90deg, #facc15, #eab308)")}
             </style>
         """, unsafe_allow_html=True)
     else:
@@ -1735,33 +1764,33 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def tampilkan_menu_tengah():
-    logo_html = get_logo_tim_html(height_px=64)
-    st.markdown(f"""
-        <div class="menu-card">
-            {logo_html}
-            <h2>SIGHT</h2>
-            <p>Pilih fitur yang ingin dibuka</p>
-        </div>
-    """, unsafe_allow_html=True)
+    banner_b64 = get_base64_asset(MENU_BANNER_NAMES) or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    if banner_b64:
+        st.markdown(
+            f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
+            unsafe_allow_html=True
+        )
+    else:
+        st.markdown('<div class="menu-banner-wrap"><h2>SIGHT</h2></div>', unsafe_allow_html=True)
 
-    if st.button("📸 AI Camera (Smart Vision)", use_container_width=True):
+    if st.button("AI Camera (Smart Vision)", use_container_width=True):
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["intro_selesai"] = True
         st.session_state["halaman_aktif"] = "vision"
         st.rerun()
 
-    if st.button("📊 Smart Monitoring Warga", use_container_width=True):
+    if st.button("Smart Monitoring Warga", use_container_width=True):
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["intro_selesai"] = True
         st.session_state["halaman_aktif"] = "monitor"
         st.rerun()
 
-    if st.button("🎮 Kembali ke Game Pilah", use_container_width=True):
+    if st.button("Kembali ke Game Pilah", use_container_width=True):
         st.session_state["tampil_menu_tengah"] = False
         st.rerun()
 
     st.markdown(
-        '<div style="text-align:center;margin-top:14px;font-size:12px;font-weight:700;color:#334155;opacity:0.8;">by SIGHT Team UNBAN</div>',
+        '<div style="text-align:center;margin-top:14px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.72);display:inline-block;align-self:center;padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
         unsafe_allow_html=True
     )
 

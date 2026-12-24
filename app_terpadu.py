@@ -116,7 +116,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v4"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v5"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -548,20 +548,16 @@ def apply_global_css(mode="app"):
                     {menu_bg}
                 }}
                 .main .block-container {{
-                    max-width: 520px;
-                    min-height: 94vh;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                    align-items: center;
-                    padding-top: 1rem;
-                    padding-bottom: 1.5rem;
-                    gap: 4px;
+                    display: block !important;
+                    max-width: 540px !important;
+                    margin: 0 auto !important;
+                    padding-top: 1.4rem !important;
+                    padding-bottom: 2rem !important;
                 }}
                 .menu-banner-wrap {{
                     width: 100%;
                     text-align: center;
-                    margin-bottom: 6px;
+                    margin-bottom: 10px;
                 }}
                 .menu-banner-img {{
                     width: min(460px, 90vw);
@@ -571,48 +567,71 @@ def apply_global_css(mode="app"):
                     filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.22));
                 }}
                 .pill-img-holder {{
-                    width: min(450px, 90vw);
+                    width: min(460px, 90vw);
+                    height: 92px;
                     margin: 0 auto;
-                    text-align: center;
-                    line-height: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
                     pointer-events: none;
+                    position: relative;
+                    z-index: 1;
                 }}
                 .pill-img-holder img {{
                     width: 100%;
-                    height: auto;
+                    height: 100%;
+                    object-fit: contain;
                     display: block;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
-                    margin-top: -86px !important;
-                    margin-bottom: 10px !important;
-                    width: min(450px, 90vw) !important;
+                    width: min(460px, 90vw) !important;
+                    margin: -92px auto 12px auto !important;
+                    position: relative !important;
                     z-index: 10 !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                     width: 100% !important;
-                    height: 76px !important;
+                    height: 92px !important;
+                    min-height: 92px !important;
                     background: transparent !important;
                     background-color: transparent !important;
                     border: none !important;
                     box-shadow: none !important;
                     color: #0f172a !important;
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    font-size: 17.5px !important;
+                    font-size: 19px !important;
                     font-weight: 900 !important;
-                    padding: 0 24px 4px 66px !important;
-                    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+                    justify-content: flex-start !important;
+                    padding: 0 28px 2px 104px !important;
+                    text-align: left !important;
+                    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button:hover {{
-                    transform: scale(1.02);
+                    transform: scale(1.015);
+                }}
+                .menu-watermark {{
+                    width: fit-content;
+                    margin: 18px auto 0 auto;
+                    text-align: center;
+                    font-size: 12px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    background: rgba(255, 255, 255, 0.82);
+                    padding: 4px 14px;
+                    border-radius: 999px;
                 }}
                 @media (max-width: 600px) {{
+                    .pill-img-holder {{
+                        height: 74px;
+                    }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
-                        margin-top: -68px !important;
+                        margin: -74px auto 10px auto !important;
                     }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
-                        height: 60px !important;
-                        font-size: 14.5px !important;
-                        padding: 0 16px 3px 52px !important;
+                        height: 74px !important;
+                        min-height: 74px !important;
+                        font-size: 15px !important;
+                        padding: 0 16px 2px 78px !important;
                     }}
                 }}
             </style>
@@ -1834,7 +1853,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v4")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v5")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -1865,7 +1884,7 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v4") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v5") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -1893,7 +1912,7 @@ def tampilkan_menu_tengah():
     render_pill_menu_item(BTN_GAME_NAMES, "Kembali ke Game Pilah", "menu_btn_game", buka_game, "#facc15")
 
     st.markdown(
-        '<div style="text-align:center;margin-top:10px;font-size:12px;font-weight:800;color:#0f172a;background:rgba(255,255,255,0.75);padding:3px 12px;border-radius:999px;">by SIGHT Team UNBAN</div>',
+        '<div class="menu-watermark">by SIGHT Team UNBAN</div>',
         unsafe_allow_html=True
     )
 

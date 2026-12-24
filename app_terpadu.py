@@ -36,6 +36,10 @@ BG_AWAL_NAMES = [
     "BG AWAL.jpg", "BG AWAL", "bg awal.jpg", "bg awal", "bg_awal.jpg", "bg_awal"
 ]
 
+BOX_HUD_NAMES = [
+    "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
+]
+
 def format_username(raw_u):
     """Merapikan username ala Instagram: huruf kecil, tanpa spasi, diawali '@'."""
     if not raw_u:
@@ -294,7 +298,6 @@ def apply_global_css(mode="app"):
     )
 
     if mode == "loading":
-        # Loading screen tetap polos/cerah dengan logo tim, TANPA BG AWAL
         st.markdown(f"""
             <style>
                 {font_import}
@@ -478,7 +481,6 @@ def apply_global_css(mode="app"):
                     padding-top: 1.5rem;
                     padding-bottom: 2.5rem;
                 }}
-
                 button[data-baseweb="tab"] p {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     font-size: 18px !important;
@@ -488,7 +490,6 @@ def apply_global_css(mode="app"):
                 button[data-baseweb="tab"] {{
                     padding: 12px 22px !important;
                 }}
-
                 div[data-testid="stRadio"] > label p {{
                     font-size: 16px !important;
                     font-weight: 700 !important;
@@ -530,7 +531,6 @@ def apply_global_css(mode="app"):
                 div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p {{
                     color: #ffffff !important;
                 }}
-
                 div[data-testid="stFileUploader"] > label p {{
                     font-size: 16px !important;
                     font-weight: 700 !important;
@@ -545,7 +545,6 @@ def apply_global_css(mode="app"):
                     align-items: center !important;
                     justify-content: center !important;
                 }}
-
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
@@ -558,7 +557,6 @@ def apply_global_css(mode="app"):
                     padding: 0.72rem 1.3rem;
                     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
                 }}
-
                 .eco-banner {{
                     background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
                     border: 1.5px solid #38bdf8;
@@ -583,7 +581,6 @@ def apply_global_css(mode="app"):
                     font-size: 15.5px;
                     font-weight: 700;
                 }}
-
                 .owner-card {{
                     background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #10b981 100%);
                     color: #ffffff;
@@ -620,7 +617,6 @@ def apply_global_css(mode="app"):
                     font-size: 13.5px;
                     font-weight: 600;
                 }}
-
                 .chibi-clean-wrap {{
                     text-align: center;
                     padding: 6px 0;
@@ -674,7 +670,6 @@ def apply_global_css(mode="app"):
                 .tips-list li {{
                     margin-bottom: 3px;
                 }}
-
                 .result-duo-row {{
                     display: flex;
                     justify-content: center;
@@ -711,7 +706,6 @@ def apply_global_css(mode="app"):
                 .chibi-float {{ animation: chibiFloat 2.2s infinite ease-in-out; }}
                 .chibi-bounce {{ animation: chibiBounce 1.8s infinite ease-in-out; }}
                 .chibi-pulse {{ animation: chibiPulse 1.5s infinite ease-in-out; }}
-
                 @media (max-width: 600px) {{
                     button[data-baseweb="tab"] p {{
                         font-size: 14px !important;
@@ -978,6 +972,7 @@ def init_databases():
 # ==========================================
 def tampilkan_intro_fullscreen():
     bg_b64 = get_base64_asset(BG_AWAL_NAMES) or get_base64_asset(["BG 1", "bg1", "bg"])
+    box_b64 = get_base64_asset(BOX_HUD_NAMES)
     chibi_path = find_asset_path([
         "miku 3_Think (Serious)_2026-12-03-13-41-18",
         "linneaus", "Linneaus"
@@ -986,6 +981,12 @@ def tampilkan_intro_fullscreen():
 
     bg_css = f"url('{bg_b64}') center/cover no-repeat" if bg_b64 else "linear-gradient(135deg, #bae6fd 0%, #e0f2fe 45%, #bbf7d0 100%)"
     mascot_img = f'<img src="{linneaus_b64}" class="hud-mascot">' if linneaus_b64 else '<span class="hud-emoji">🤖🌱</span>'
+
+    hud_bg_css = (
+        f"background: url('{box_b64}') center / 100% 100% no-repeat;"
+        if box_b64
+        else "background: rgba(255, 255, 255, 0.93); border: 2px solid #38bdf8;"
+    )
 
     html_fullscreen = f"""
     <!DOCTYPE html>
@@ -1026,47 +1027,50 @@ def tampilkan_intro_fullscreen():
         display: flex;
         align-items: center;
         gap: 10px;
-        background: rgba(255, 255, 255, 0.93);
-        backdrop-filter: blur(6px);
-        padding: 8px 14px;
+        {hud_bg_css}
+        padding: 12px 26px 14px 20px;
+        min-height: 66px;
         border-radius: 18px;
-        border: 2px solid #38bdf8;
-        box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
       }}
       .hud-mascot {{
-        width: 40px;
-        height: 40px;
+        width: 38px;
+        height: 38px;
         object-fit: contain;
         background: transparent;
+        filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.35));
       }}
       .hud-emoji {{ font-size: 30px; }}
       .hud-title {{
         font-family: 'Nunito', sans-serif;
-        font-size: 17px;
+        font-size: 18px;
         font-weight: 900;
-        color: #0369a1;
+        color: #ffffff;
+        text-shadow: 0 2px 0 rgba(15, 23, 42, 0.45);
         line-height: 1.1;
         letter-spacing: 1px;
       }}
       .hud-sub {{
         font-size: 12px;
-        font-weight: 700;
-        color: #15803d;
+        font-weight: 800;
+        color: #fff7ed;
+        text-shadow: 0 1px 2px rgba(15, 23, 42, 0.4);
       }}
       .score-badge {{
         font-family: 'Nunito', sans-serif;
-        background: #dcfce7;
-        border: 1.5px solid #10b981;
-        color: #047857;
+        background: rgba(255, 255, 255, 0.94);
+        border: 2px solid #0f172a;
+        color: #065f46;
         font-weight: 900;
         font-size: 13.5px;
         padding: 4px 10px;
         border-radius: 12px;
+        white-space: nowrap;
       }}
 
       .hint-pill {{
         position: absolute;
-        top: 76px;
+        top: 86px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 45;
@@ -1103,7 +1107,7 @@ def tampilkan_intro_fullscreen():
 
       .search-capsule {{
         position: absolute;
-        top: 122px;
+        top: 132px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 42;
@@ -1241,19 +1245,20 @@ def tampilkan_intro_fullscreen():
         .hud-top-left {{
           top: 10px;
           left: 10px;
-          padding: 5px 9px;
+          padding: 9px 18px 10px 14px;
+          min-height: 54px;
           gap: 6px;
-          max-width: 62vw;
+          max-width: 66vw;
           border-radius: 14px;
         }}
         .hud-mascot {{ width: 28px; height: 28px; }}
         .hud-emoji {{ font-size: 22px; }}
-        .hud-title {{ font-size: 13px; }}
-        .hud-sub {{ display: none; }}
+        .hud-title {{ font-size: 13.5px; }}
+        .hud-sub {{ font-size: 10px; }}
         .score-badge {{ font-size: 11.5px; padding: 3px 7px; }}
 
         .hint-pill {{
-          top: 56px;
+          top: 72px;
           font-size: 12px;
           padding: 5px 12px;
           width: 92vw;
@@ -1265,7 +1270,7 @@ def tampilkan_intro_fullscreen():
         }}
 
         .search-capsule {{
-          top: 94px;
+          top: 112px;
           height: 38px;
           width: min(310px, 88vw);
         }}
@@ -1492,7 +1497,7 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 142 : 178;
+          const minTop = mobile ? 160 : 188;
           const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
           const maxLeft = Math.max(30, w - itemW - 12);
 
@@ -1632,7 +1637,7 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 140 : 174;
+          const minTop = mobile ? 156 : 184;
           const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
 
           itemsState.forEach(s => {{

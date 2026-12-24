@@ -1125,39 +1125,39 @@ def tampilkan_intro_fullscreen():
         white-space: nowrap;
       }}
 
+      /* Box tengah diperbesar untuk kemudahan baca (termasuk tunarungu) */
       .hint-pill {{
         position: absolute;
-        top: 88px;
+        top: 90px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 45;
-        background: rgba(255, 255, 255, 0.97);
-        border: 2.5px solid #0284c7;
+        background: rgba(255, 255, 255, 0.98);
+        border: 3px solid #0284c7;
         color: #0f172a;
         font-family: 'Nunito', sans-serif;
-        font-size: 14.5px;
-        font-weight: 800;
-        padding: 10px 24px;
-        border-radius: 999px;
+        font-size: 17px;
+        font-weight: 900;
+        line-height: 1.38;
+        padding: 14px 30px;
+        border-radius: 24px;
         text-align: center;
-        max-width: 92%;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);
+        width: min(760px, 92vw);
+        white-space: normal;
+        box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22);
         transition: all 0.28s ease;
       }}
       .hint-pill.celebrate {{
         top: 42%;
         white-space: normal;
-        transform: translate(-50%, -50%) scale(1.08);
+        transform: translate(-50%, -50%) scale(1.06);
         background: linear-gradient(135deg, #dcfce7, #fef9c3);
-        border: 3px solid #10b981;
+        border: 3.5px solid #10b981;
         color: #065f46;
-        font-size: 18px;
+        font-size: 20px;
         font-weight: 900;
-        padding: 16px 26px;
-        border-radius: 22px;
+        padding: 20px 30px;
+        border-radius: 24px;
         z-index: 300;
         box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
       }}
@@ -1208,7 +1208,7 @@ def tampilkan_intro_fullscreen():
 
       .bins-drawer {{
         position: fixed;
-        bottom: 14px;
+        bottom: 34px;
         left: 50%;
         width: min(560px, 94vw);
         display: flex;
@@ -1257,6 +1257,24 @@ def tampilkan_intro_fullscreen():
       }}
       .bin-desc {{ font-size: 9.5px; opacity: 0.94; text-align: center; }}
 
+      .sight-watermark {{
+        position: fixed;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        color: rgba(15, 23, 42, 0.72);
+        background: rgba(255, 255, 255, 0.62);
+        padding: 3px 12px;
+        border-radius: 999px;
+        pointer-events: none;
+        white-space: nowrap;
+      }}
+
       /* ===== HP / MOBILE (<= 768px): HUD full lebar di baris 1, tombol MASUK di baris 2 kanan ===== */
       @media (max-width: 768px) {{
         .hud-top-left {{
@@ -1292,15 +1310,17 @@ def tampilkan_intro_fullscreen():
 
         .hint-pill {{
           top: 128px;
-          font-size: 12px;
-          padding: 8px 14px;
-          max-width: 94vw;
+          font-size: 14px;
+          line-height: 1.35;
+          padding: 11px 18px;
+          border-radius: 18px;
+          width: 94vw;
         }}
         .hint-pill.celebrate {{
           top: 46%;
-          font-size: 15px;
-          padding: 14px 18px;
-          width: 86vw;
+          font-size: 16px;
+          padding: 16px 20px;
+          width: 88vw;
         }}
 
         .floating-trash {{
@@ -1313,7 +1333,7 @@ def tampilkan_intro_fullscreen():
         .floating-trash .lbl {{ font-size: 9px; margin-top: 2px; }}
 
         .bins-drawer {{
-          bottom: calc(76px + env(safe-area-inset-bottom));
+          bottom: calc(96px + env(safe-area-inset-bottom));
           gap: 6px;
           width: 95vw;
         }}
@@ -1324,6 +1344,12 @@ def tampilkan_intro_fullscreen():
         .bin-ico {{ font-size: 20px; }}
         .bin-name {{ font-size: 10.5px; }}
         .bin-desc {{ font-size: 8.5px; }}
+
+        .sight-watermark {{
+          bottom: calc(64px + env(safe-area-inset-bottom));
+          font-size: 10.5px;
+          padding: 2px 10px;
+        }}
       }}
 
       .sad-modal {{
@@ -1412,6 +1438,8 @@ def tampilkan_intro_fullscreen():
           <div class="sad-emoji">😢</div>
           <div class="sad-card" id="sad-text">Yah, salah tong sampah! Coba lagi ya!</div>
         </div>
+
+        <div class="sight-watermark">by SIGHT Team UNBAN</div>
       </div>
 
       <script>
@@ -1510,8 +1538,8 @@ def tampilkan_intro_fullscreen():
           const mobile = isMobileView();
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 174 : 148;
-          const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 90 : 25));
+          const minTop = mobile ? 196 : 168;
+          const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 110 : 42));
           const maxLeft = Math.max(30, w - itemW - 12);
 
           state.x = 12 + Math.random() * maxLeft;
@@ -1650,8 +1678,8 @@ def tampilkan_intro_fullscreen():
           const itemW = mobile ? 66 : 92;
           const itemH = mobile ? 72 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 170 : 144;
-          const maxH = window.innerHeight - itemH - (mobile ? 80 : 12);
+          const minTop = mobile ? 192 : 164;
+          const maxH = window.innerHeight - itemH - (mobile ? 100 : 34);
 
           itemsState.forEach(s => {{
             if (s.solved || s.isDragging) return;
@@ -1731,6 +1759,11 @@ def tampilkan_menu_tengah():
     if st.button("🎮 Kembali ke Game Pilah", use_container_width=True):
         st.session_state["tampil_menu_tengah"] = False
         st.rerun()
+
+    st.markdown(
+        '<div style="text-align:center;margin-top:14px;font-size:12px;font-weight:700;color:#334155;opacity:0.8;">by SIGHT Team UNBAN</div>',
+        unsafe_allow_html=True
+    )
 
 # ==========================================
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
@@ -2598,6 +2631,11 @@ def main():
         fitur_smart_vision()
     else:
         fitur_monitoring_warga()
+
+    st.markdown(
+        '<div style="text-align:center;margin-top:28px;font-size:12px;font-weight:700;opacity:0.65;">by SIGHT Team UNBAN</div>',
+        unsafe_allow_html=True
+    )
 
 if __name__ == "__main__":
     main()

@@ -116,7 +116,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v6"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v7"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -592,6 +592,19 @@ def apply_global_css(mode="app"):
                     position: relative !important;
                     z-index: 10 !important;
                 }}
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button,
+                div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button * {{
+                    color: #ffffff !important;
+                    -webkit-text-fill-color: #ffffff !important;
+                    font-family: 'Fredoka', 'Nunito', sans-serif !important;
+                    font-weight: 700 !important;
+                    -webkit-text-stroke: 0.5px rgba(15, 23, 42, 0.65) !important;
+                    text-shadow:
+                        -1px -1px 0 rgba(15, 23, 42, 0.7),
+                         1px -1px 0 rgba(15, 23, 42, 0.7),
+                        -1px  1px 0 rgba(15, 23, 42, 0.7),
+                         1px  2px 0 rgba(15, 23, 42, 0.85) !important;
+                }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                     width: 100% !important;
                     height: 112px !important;
@@ -600,16 +613,11 @@ def apply_global_css(mode="app"):
                     background-color: transparent !important;
                     border: none !important;
                     box-shadow: none !important;
-                    color: #ffffff !important;
-                    font-family: 'Fredoka', 'Nunito', sans-serif !important;
                     font-size: 27px !important;
-                    font-weight: 700 !important;
                     letter-spacing: 0.4px !important;
                     justify-content: flex-start !important;
                     padding: 0 36px 2px 144px !important;
                     text-align: left !important;
-                    -webkit-text-stroke: 1.2px #0f172a !important;
-                    text-shadow: 0 3px 0 #0f172a, 0 5px 12px rgba(15, 23, 42, 0.35) !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button:hover {{
                     transform: scale(1.015);
@@ -637,13 +645,20 @@ def apply_global_css(mode="app"):
                         width: 95vw !important;
                         margin: -82px auto 10px auto !important;
                     }}
+                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button,
+                    div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button * {{
+                        -webkit-text-stroke: 0.4px rgba(15, 23, 42, 0.65) !important;
+                        text-shadow:
+                            -1px -1px 0 rgba(15, 23, 42, 0.7),
+                             1px -1px 0 rgba(15, 23, 42, 0.7),
+                            -1px  1px 0 rgba(15, 23, 42, 0.7),
+                             1px  1.5px 0 rgba(15, 23, 42, 0.85) !important;
+                    }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
                         height: 82px !important;
                         min-height: 82px !important;
                         font-size: 18.5px !important;
                         padding: 0 16px 2px 88px !important;
-                        -webkit-text-stroke: 0.9px #0f172a !important;
-                        text-shadow: 0 2px 0 #0f172a !important;
                     }}
                 }}
             </style>
@@ -1865,7 +1880,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v6")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v7")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -1896,7 +1911,7 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v6") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v7") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',

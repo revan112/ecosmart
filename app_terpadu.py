@@ -41,6 +41,10 @@ BG_FITUR_NAMES = [
     "BG fitur.jpg", "BG fitur", "bg fitur.jpg", "bg fitur", "bg_fitur.jpg", "bg_fitur"
 ]
 
+BG_CAMERA_NAMES = [
+    "BG camera.jpg", "BG camera", "bg camera.jpg", "bg camera", "bg_camera.jpg", "bg_camera.png", "bg_camera"
+]
+
 MENU_BANNER_NAMES = [
     "12.png", "12.jpg", "12.jpeg", "12.webp", "12"
 ]
@@ -118,7 +122,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v14"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v15"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -678,10 +682,36 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v14")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v15")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v14"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v15"
         ) or nav_b64
+        bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
+        section_bg_css = (
+            f"""
+            .vision-section-bg, .monitor-section-bg {{
+                position: relative;
+                background:
+                    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(240, 249, 255, 0.72) 55%, rgba(220, 252, 231, 0.76) 100%),
+                    url('{bg_camera_b64}') center / cover no-repeat;
+                border: 2px solid rgba(56, 189, 248, 0.5);
+                border-radius: 22px;
+                padding: 20px 22px 24px 22px;
+                box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+                color: #0f172a;
+            }}
+            .vision-section-bg label,
+            .vision-section-bg p,
+            .vision-section-bg span,
+            .monitor-section-bg label,
+            .monitor-section-bg p,
+            .monitor-section-bg span {{
+                color: #0f172a;
+            }}
+            """
+            if bg_camera_b64
+            else ""
+        )
         nav_btn_css = (
             f"""
             .nav-pill-holder {{
@@ -758,6 +788,7 @@ def apply_global_css(mode="app"):
                     padding-top: 1.5rem;
                     padding-bottom: 2.5rem;
                 }}
+                {section_bg_css}
                 button[data-baseweb="tab"] p {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     font-size: 18px !important;
@@ -778,7 +809,7 @@ def apply_global_css(mode="app"):
                     gap: 12px !important;
                 }}
                 div[data-testid="stRadio"] div[role="radiogroup"] label {{
-                    background: rgba(14, 165, 233, 0.08) !important;
+                    background: rgba(255, 255, 255, 0.85) !important;
                     border: 2px solid #38bdf8 !important;
                     border-radius: 14px !important;
                     padding: 12px 20px !important;
@@ -817,7 +848,7 @@ def apply_global_css(mode="app"):
                     padding: 24px 20px !important;
                     border: 2px dashed #38bdf8 !important;
                     border-radius: 16px !important;
-                    background: rgba(14, 165, 233, 0.06) !important;
+                    background: rgba(255, 255, 255, 0.86) !important;
                     display: flex !important;
                     align-items: center !important;
                     justify-content: center !important;
@@ -836,7 +867,7 @@ def apply_global_css(mode="app"):
                 }}
                 {nav_btn_css}
                 .eco-banner {{
-                    background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
+                    background: linear-gradient(135deg, rgba(224, 242, 254, 0.94) 0%, rgba(220, 252, 231, 0.94) 100%);
                     border: 1.5px solid #38bdf8;
                     border-radius: 16px;
                     padding: 18px 24px;
@@ -911,8 +942,8 @@ def apply_global_css(mode="app"):
                 }}
                 .tips-card {{
                     margin-top: 14px;
-                    background: linear-gradient(135deg, rgba(224, 242, 254, 0.14) 0%, rgba(220, 252, 231, 0.14) 100%);
-                    border: 1.5px solid rgba(56, 189, 248, 0.45);
+                    background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(220, 252, 231, 0.88) 100%);
+                    border: 1.5px solid rgba(56, 189, 248, 0.65);
                     border-radius: 14px;
                     padding: 14px 16px;
                 }}
@@ -920,7 +951,7 @@ def apply_global_css(mode="app"):
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     font-size: 15px;
                     font-weight: 900;
-                    color: #38bdf8;
+                    color: #0369a1;
                     margin-bottom: 8px;
                 }}
                 .tips-badges {{
@@ -943,7 +974,7 @@ def apply_global_css(mode="app"):
                     margin: 0;
                     padding-left: 18px;
                     font-size: 13px;
-                    opacity: 0.9;
+                    color: #0f172a;
                 }}
                 .tips-list li {{
                     margin-bottom: 3px;
@@ -996,6 +1027,10 @@ def apply_global_css(mode="app"):
                     }}
                     .owner-card .owner-name {{
                         font-size: 22px;
+                    }}
+                    .vision-section-bg, .monitor-section-bg {{
+                        padding: 14px 12px 18px 12px;
+                        border-radius: 16px;
                     }}
                     .nav-pill-holder,
                     .nav-pill-holder img,
@@ -1973,7 +2008,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v14")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v15")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2006,10 +2041,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v14"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v14")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v15"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v15")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v14")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v15")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2030,7 +2065,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v14") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v15") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2189,6 +2224,8 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
+
+    st.markdown('<div class="vision-section-bg">', unsafe_allow_html=True)
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2386,8 +2423,8 @@ def fitur_smart_vision():
             if kategori != "Bukan Sampah":
                 st.markdown(f"""
                     <div style="
-                        background: rgba(14, 165, 233, 0.08);
-                        border: 1.5px solid rgba(56, 189, 248, 0.45);
+                        background: rgba(255, 255, 255, 0.88);
+                        border: 1.5px solid rgba(56, 189, 248, 0.55);
                         border-radius: 14px;
                         padding: 12px 16px;
                         margin-top: 8px;
@@ -2398,10 +2435,10 @@ def fitur_smart_vision():
                         gap: 12px;
                     ">
                         <div>
-                            <div style="font-size:12.5px;font-weight:700;opacity:0.85;">⏳ Estimasi Lama Terurai Alami (AI)</div>
-                            <div style="font-family:'Nunito',sans-serif;font-size:20px;font-weight:900;color:#0ea5e9;">{lama_urai}</div>
+                            <div style="font-size:12.5px;font-weight:700;color:#334155;">⏳ Estimasi Lama Terurai Alami (AI)</div>
+                            <div style="font-family:'Nunito',sans-serif;font-size:20px;font-weight:900;color:#0284c7;">{lama_urai}</div>
                         </div>
-                        <div style="font-size:11.5px;opacity:0.75;text-align:right;">Perkiraan edukatif<br>berdasarkan jenis material</div>
+                        <div style="font-size:11.5px;color:#475569;text-align:right;">Perkiraan edukatif<br>berdasarkan jenis material</div>
                     </div>
                 """, unsafe_allow_html=True)
 
@@ -2428,6 +2465,8 @@ def fitur_smart_vision():
             st.dataframe(df_v, use_container_width=True, hide_index=True)
         else:
             st.caption("Belum ada riwayat pemindaian kamera.")
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
 # ==========================================
 # 6. TAMPILAN KHUSUS WARGA (SCAN QR / LOGIN)
@@ -2499,13 +2538,13 @@ def tampilkan_profil_warga(uname):
     pct_tidak = (poin_tidak_pilah / total_bar) * 100
 
     st.markdown(f"""
-        <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(56,189,248,0.35);border-radius:14px;padding:14px 16px;margin-bottom:14px;">
+        <div style="background:rgba(255,255,255,0.86);border:1px solid rgba(56,189,248,0.55);border-radius:14px;padding:14px 16px;margin-bottom:14px;">
             <div style="margin-bottom:12px;">
                 <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;margin-bottom:5px;">
                     <span>✅ Sudah Memilah ({kali_pilah}x)</span>
                     <span style="color:#10b981;">{poin_pilah} Poin</span>
                 </div>
-                <div style="width:100%;height:14px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+                <div style="width:100%;height:14px;background:rgba(15,23,42,0.12);border-radius:999px;overflow:hidden;">
                     <div style="width:{pct_pilah:.1f}%;height:100%;background:linear-gradient(90deg,#10b981,#22c55e);border-radius:999px;"></div>
                 </div>
             </div>
@@ -2514,7 +2553,7 @@ def tampilkan_profil_warga(uname):
                     <span>⚠️ Tidak Memilah ({kali_tidak_pilah}x)</span>
                     <span style="color:#ef4444;">{poin_tidak_pilah} Poin</span>
                 </div>
-                <div style="width:100%;height:14px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+                <div style="width:100%;height:14px;background:rgba(15,23,42,0.12);border-radius:999px;overflow:hidden;">
                     <div style="width:{pct_tidak:.1f}%;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);border-radius:999px;"></div>
                 </div>
             </div>
@@ -2552,6 +2591,8 @@ def tampilkan_profil_warga(uname):
 # ==========================================
 def fitur_monitoring_warga():
     logo_html = get_logo_tim_html(height_px=54)
+
+    st.markdown('<div class="monitor-section-bg">', unsafe_allow_html=True)
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2617,6 +2658,7 @@ def fitur_monitoring_warga():
                     st.rerun()
                 else:
                     st.error("Username atau password petugas tidak sesuai.")
+        st.markdown('</div>', unsafe_allow_html=True)
         return
 
     c_info, c_out = st.columns([3.5, 1])
@@ -2841,6 +2883,8 @@ def fitur_monitoring_warga():
                 rekap_jenis = df_setor.groupby("jenis_sampah")["berat_kg"].sum().reset_index()
                 st.bar_chart(rekap_jenis.set_index("jenis_sampah"))
                 st.dataframe(df_setor, use_container_width=True, hide_index=True)
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
 # ==========================================
 # 8. MAIN ROUTER

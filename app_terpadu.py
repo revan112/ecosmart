@@ -48,6 +48,7 @@ MENU_BANNER_NAMES = [
 BTN_VISION_NAMES = ["14.png", "14.jpg", "14.jpeg", "14.webp", "14"]
 BTN_MONITOR_NAMES = ["15.png", "15.jpg", "15.jpeg", "15.webp", "15"]
 BTN_GAME_NAMES = ["16.png", "16.jpg", "16.jpeg", "16.webp", "16"]
+NAV_ASSET_NAMES = ["19.png", "19.jpg", "19.jpeg", "19.webp", "19"]
 
 BOX_HUD_NAMES = [
     "BOX 1.png", "BOX 1", "box 1.png", "box 1", "box_1.png", "box_1"
@@ -116,7 +117,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v9"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, cache_ver="v10"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -664,6 +665,62 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v10")
+        nav_btn_css = (
+            f"""
+            .nav-pill-holder {{
+                width: 100%;
+                height: 66px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+                position: relative;
+                z-index: 1;
+            }}
+            .nav-pill-holder img {{
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                display: block;
+                filter: drop-shadow(0 5px 12px rgba(15, 23, 42, 0.18));
+            }}
+            div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] {{
+                margin-top: -66px !important;
+                position: relative !important;
+                z-index: 10 !important;
+            }}
+            div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button {{
+                width: 100% !important;
+                height: 66px !important;
+                min-height: 66px !important;
+                background: transparent !important;
+                background-color: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 28px 2px 34px !important;
+                justify-content: center !important;
+                align-items: center !important;
+            }}
+            div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button,
+            div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button * {{
+                color: #ffffff !important;
+                -webkit-text-fill-color: #ffffff !important;
+                font-family: 'Fredoka', 'Nunito', sans-serif !important;
+                font-weight: 700 !important;
+                font-size: 18px !important;
+                letter-spacing: 0.4px !important;
+                text-shadow: 0 2px 3px rgba(15, 23, 42, 0.55) !important;
+                white-space: nowrap !important;
+            }}
+            div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button:hover {{
+                transform: scale(1.015);
+            }}
+            """
+            if nav_b64
+            else ""
+        )
+
         st.markdown(f"""
             <style>
                 {font_import}
@@ -757,6 +814,7 @@ def apply_global_css(mode="app"):
                     padding: 0.72rem 1.3rem;
                     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
                 }}
+                {nav_btn_css}
                 .eco-banner {{
                     background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
                     border: 1.5px solid #38bdf8;
@@ -918,6 +976,10 @@ def apply_global_css(mode="app"):
                     }}
                     .owner-card .owner-name {{
                         font-size: 22px;
+                    }}
+                    div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button,
+                    div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button * {{
+                        font-size: 15px !important;
                     }}
                 }}
             </style>
@@ -1880,7 +1942,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v9")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v10")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -1910,8 +1972,27 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
         if st.button(label, key=key, use_container_width=True):
             on_click_fn()
 
+def render_nav_asset_button(label, key, on_click_fn, is_active=False):
+    nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v10")
+    if nav_b64:
+        active_cls = " nav-pill-active" if is_active else ""
+        st.markdown(
+            f'<div class="nav-pill-holder{active_cls}"><img src="{nav_b64}" alt="{label}"></div>',
+            unsafe_allow_html=True
+        )
+        if st.button(label, key=key, use_container_width=True):
+            on_click_fn()
+    else:
+        if st.button(
+            label,
+            key=key,
+            use_container_width=True,
+            type="primary" if is_active else "secondary"
+        ):
+            on_click_fn()
+
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v9") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v10") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -1934,7 +2015,7 @@ def tampilkan_menu_tengah():
         st.session_state["tampil_menu_tengah"] = False
         st.rerun()
 
-    render_pill_menu_item(BTN_VISION_NAMES, "AI Camera (Smart Vision)", "menu_btn_vision", buka_vision, "#84cc16")
+    render_pill_menu_item(BTN_VISION_NAMES, "AI Camera Vision", "menu_btn_vision", buka_vision, "#84cc16")
     render_pill_menu_item(BTN_MONITOR_NAMES, "Smart Monitoring Warga", "menu_btn_monitor", buka_monitor, "#f472b6")
     render_pill_menu_item(BTN_GAME_NAMES, "Kembali ke Game Pilah", "menu_btn_game", buka_game, "#facc15")
 
@@ -2765,7 +2846,7 @@ def main():
 
     apply_global_css(mode="app")
 
-    col_title, col_back = st.columns([4, 1.2])
+    col_title, col_back = st.columns([4, 1.4])
     with col_title:
         logo_path = find_asset_path(LOGO_TIM_NAMES)
         logo_b64 = get_cropped_logo_b64(logo_path) if logo_path else None
@@ -2780,28 +2861,36 @@ def main():
         else:
             st.markdown('<h2 class="sight-brand-title" style="margin:0;color:#0369a1;font-weight:900;">🌱 SIGHT</h2>', unsafe_allow_html=True)
     with col_back:
-        if st.button("🎮 Main Game Pilah"):
+        def kembali_ke_game():
             st.session_state["intro_selesai"] = False
             st.session_state["tampil_menu_tengah"] = False
             st.rerun()
 
+        render_nav_asset_button("🎮 Main Game Pilah", "nav_btn_game", kembali_ke_game, is_active=False)
+
     nav1, nav2 = st.columns(2)
     with nav1:
-        if st.button(
-            "📸 AI Smart Vision Sampah",
-            use_container_width=True,
-            type="primary" if st.session_state["halaman_aktif"] == "vision" else "secondary"
-        ):
+        def pilih_vision():
             st.session_state["halaman_aktif"] = "vision"
             st.rerun()
+
+        render_nav_asset_button(
+            "📸 AI Camera Vision",
+            "nav_btn_vision",
+            pilih_vision,
+            is_active=(st.session_state["halaman_aktif"] == "vision")
+        )
     with nav2:
-        if st.button(
-            "📊 Smart Monitoring Warga",
-            use_container_width=True,
-            type="primary" if st.session_state["halaman_aktif"] == "monitor" else "secondary"
-        ):
+        def pilih_monitor():
             st.session_state["halaman_aktif"] = "monitor"
             st.rerun()
+
+        render_nav_asset_button(
+            "📊 Smart Monitoring Warga",
+            "nav_btn_monitor",
+            pilih_monitor,
+            is_active=(st.session_state["halaman_aktif"] == "monitor")
+        )
 
     st.divider()
 

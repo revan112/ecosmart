@@ -118,7 +118,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v12"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v13"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -678,45 +678,52 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v12")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v13")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v12"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v13"
         ) or nav_b64
         nav_btn_css = (
             f"""
             .nav-pill-holder {{
-                width: 100%;
-                height: 68px;
-                display: flex;
+                width: fit-content;
+                min-width: 210px;
+                max-width: 100%;
+                height: 62px;
+                display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 pointer-events: none;
                 position: relative;
                 z-index: 1;
-                background-image: url('{nav_b64 or game_nav_b64}');
-                background-size: 100% 100%;
-                background-repeat: no-repeat;
-                background-position: center;
+            }}
+            .nav-pill-holder img {{
+                width: auto;
+                min-width: 100%;
+                max-width: 340px;
+                height: 62px;
+                object-fit: contain;
+                display: block;
                 filter: drop-shadow(0 5px 12px rgba(15, 23, 42, 0.18));
             }}
-            .nav-pill-holder.nav-pill-game {{
-                background-image: url('{game_nav_b64 or nav_b64}');
-                filter: drop-shadow(0 5px 12px rgba(22, 163, 74, 0.24));
-            }}
             div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] {{
-                margin-top: -68px !important;
+                margin-top: -62px !important;
                 position: relative !important;
                 z-index: 10 !important;
+                width: fit-content !important;
+                min-width: 210px !important;
+                max-width: 100% !important;
             }}
             div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button {{
-                width: 100% !important;
-                height: 68px !important;
-                min-height: 68px !important;
+                width: auto !important;
+                min-width: 210px !important;
+                max-width: 340px !important;
+                height: 62px !important;
+                min-height: 62px !important;
                 background: transparent !important;
                 background-color: transparent !important;
                 border: none !important;
                 box-shadow: none !important;
-                padding: 0 20px 2px 24px !important;
+                padding: 0 32px 2px 32px !important;
                 justify-content: center !important;
                 align-items: center !important;
             }}
@@ -726,13 +733,16 @@ def apply_global_css(mode="app"):
                 -webkit-text-fill-color: #ffffff !important;
                 font-family: 'Fredoka', 'Nunito', sans-serif !important;
                 font-weight: 700 !important;
-                font-size: clamp(12px, 1.25vw, 15.5px) !important;
+                font-size: clamp(13px, 1.25vw, 15.5px) !important;
                 letter-spacing: 0.2px !important;
                 text-shadow: 0 2px 3px rgba(15, 23, 42, 0.55) !important;
                 white-space: nowrap !important;
             }}
             div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button:hover {{
                 transform: scale(1.015);
+            }}
+            .nav-pill-holder.nav-pill-game img {{
+                filter: drop-shadow(0 5px 12px rgba(22, 163, 74, 0.24));
             }}
             """
             if (nav_b64 or game_nav_b64)
@@ -994,6 +1004,17 @@ def apply_global_css(mode="app"):
                     }}
                     .owner-card .owner-name {{
                         font-size: 22px;
+                    }}
+                    .nav-pill-holder,
+                    .nav-pill-holder img,
+                    div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"],
+                    div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button {{
+                        min-width: 175px !important;
+                        height: 54px !important;
+                        min-height: 54px !important;
+                    }}
+                    div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] {{
+                        margin-top: -54px !important;
                     }}
                     div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button,
                     div[data-testid="stElementContainer"]:has(.nav-pill-holder) + div[data-testid="stElementContainer"] button * {{
@@ -1960,7 +1981,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v12")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v13")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -1993,31 +2014,30 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v12"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v12")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v13"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v13")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v12")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v13")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
         variant_cls = " nav-pill-game" if asset_variant == "game" else ""
         st.markdown(
-            f'<div class="nav-pill-holder{active_cls}{variant_cls}"></div>',
+            f'<div class="nav-pill-holder{active_cls}{variant_cls}"><img src="{asset_b64}" alt="{label}"></div>',
             unsafe_allow_html=True
         )
-        if st.button(label, key=key, use_container_width=True):
+        if st.button(label, key=key):
             on_click_fn()
     else:
         if st.button(
             label,
             key=key,
-            use_container_width=True,
             type="primary" if is_active else "secondary"
         ):
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v12") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v13") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2871,7 +2891,7 @@ def main():
 
     apply_global_css(mode="app")
 
-    col_title, col_back = st.columns([3.2, 2.0])
+    col_title, col_back = st.columns([3.2, 1.5])
     with col_title:
         logo_path = find_asset_path(LOGO_TIM_NAMES)
         logo_b64 = get_cropped_logo_b64(logo_path) if logo_path else None
@@ -2899,7 +2919,7 @@ def main():
             asset_variant="game"
         )
 
-    nav1, nav2 = st.columns([1, 1.35])
+    nav1, nav2, _ = st.columns([1.15, 1.35, 1.6])
     with nav1:
         def pilih_vision():
             st.session_state["halaman_aktif"] = "vision"

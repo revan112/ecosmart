@@ -45,6 +45,10 @@ BG_CAMERA_NAMES = [
     "BG camera.jpg", "BG camera", "bg camera.jpg", "bg camera", "bg_camera.jpg", "bg_camera.png", "bg_camera"
 ]
 
+CAM_FRAME_NAMES = [
+    "24.jpg", "24.png", "24.jpeg", "24.webp", "24"
+]
+
 MENU_BANNER_NAMES = [
     "12.png", "12.jpg", "12.jpeg", "12.webp", "12"
 ]
@@ -122,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v16"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v17"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -682,11 +686,12 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v16")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v17")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v16"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v17"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
+        cam_frame_b64 = get_base64_asset(CAM_FRAME_NAMES)
         app_bg_css = (
             f"""
             background:
@@ -695,6 +700,33 @@ def apply_global_css(mode="app"):
             """
             if bg_camera_b64
             else "background: #ffffff !important;"
+        )
+        cam_frame_css = (
+            f"""
+            div[data-testid="stCameraInput"] {{
+                background: url('{cam_frame_b64}') center / 100% 100% no-repeat !important;
+                padding: 142px 56px 46px 56px !important;
+                border-radius: 28px !important;
+                margin: 10px 0 16px 0 !important;
+            }}
+            div[data-testid="stCameraInput"] > label {{
+                display: none !important;
+            }}
+            div[data-testid="stCameraInput"] > div {{
+                background: rgba(255, 255, 255, 0.94) !important;
+                border-radius: 18px !important;
+                overflow: hidden !important;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22) !important;
+            }}
+            @media (max-width: 600px) {{
+                div[data-testid="stCameraInput"] {{
+                    padding: 96px 22px 26px 22px !important;
+                    border-radius: 20px !important;
+                }}
+            }}
+            """
+            if cam_frame_b64
+            else ""
         )
         nav_btn_css = (
             f"""
@@ -837,6 +869,7 @@ def apply_global_css(mode="app"):
                     align-items: center !important;
                     justify-content: center !important;
                 }}
+                {cam_frame_css}
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
@@ -1988,7 +2021,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v16")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v17")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2021,10 +2054,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v16"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v16")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v17"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v17")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v16")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v17")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2045,7 +2078,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v16") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v17") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2222,11 +2255,11 @@ def fitur_smart_vision():
         ["🖼️ Unggah Gambar dari Galeri", "📷 Ambil Foto Kamera"],
         horizontal=True
     )
-    gambar_input = (
-        st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
-        if "Galeri" in metode
-        else st.camera_input("Arahkan kamera ke sampah")
-    )
+    if "Galeri" in metode:
+        gambar_input = st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
+    else:
+        st.caption("SIGHT AI VISION PROMPT — Ambil foto benda atau sampah yang ada di sekitarmu")
+        gambar_input = st.camera_input("Arahkan kamera ke sampah", label_visibility="collapsed")
 
     if gambar_input is not None:
         img = Image.open(gambar_input).convert("RGB")

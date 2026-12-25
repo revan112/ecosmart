@@ -126,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v18"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v19"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -137,41 +137,27 @@ def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, 
     arr = np.array(img, dtype=np.uint8)
     h, w, _ = arr.shape
 
-    corners = [
-        arr[0, 0, :3], arr[0, w - 1, :3],
-        arr[h - 1, 0, :3], arr[h - 1, w - 1, :3]
-    ]
-    bg_rgb = np.median(np.array(corners, dtype=np.float32), axis=0)
-
-    if np.min(bg_rgb) < 190:
-        bg_rgb = np.array([245.0, 245.0, 245.0], dtype=np.float32)
-
     rgb = arr[:, :, :3].astype(np.float32)
-    dist = np.linalg.norm(rgb - bg_rgb, axis=2)
-    is_light = (dist <= tol) | ((rgb[:, :, 0] > 235) & (rgb[:, :, 1] > 235) & (rgb[:, :, 2] > 235))
+    is_bg = (rgb[:, :, 0] > 220) & (rgb[:, :, 1] > 220) & (rgb[:, :, 2] > 220)
 
     visited = np.zeros((h, w), dtype=bool)
     q = deque()
 
     for x in range(w):
-        if is_light[0, x]:
-            visited[0, x] = True
-            q.append((0, x))
-        if is_light[h - 1, x]:
-            visited[h - 1, x] = True
-            q.append((h - 1, x))
+        for y in (0, h - 1):
+            if is_bg[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                q.append((y, x))
     for y in range(h):
-        if is_light[y, 0]:
-            visited[y, 0] = True
-            q.append((y, 0))
-        if is_light[y, w - 1]:
-            visited[y, w - 1] = True
-            q.append((y, w - 1))
+        for x in (0, w - 1):
+            if is_bg[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                q.append((y, x))
 
     while q:
         cy, cx = q.popleft()
         for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
-            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_light[ny, nx]:
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_bg[ny, nx]:
                 visited[ny, nx] = True
                 q.append((ny, nx))
 
@@ -686,12 +672,11 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v18")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v19")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v18"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v19"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
-        cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=30, pad=2, cache_ver="v18")
         app_bg_css = (
             f"""
             background:
@@ -700,53 +685,6 @@ def apply_global_css(mode="app"):
             """
             if bg_camera_b64
             else "background: #ffffff !important;"
-        )
-        cam_frame_css = (
-            f"""
-            div[data-testid="stCameraInput"] {{
-                background: url('{cam_frame_b64}') center / 100% 100% no-repeat !important;
-                background-color: transparent !important;
-                padding: 132px 18px 24px 18px !important;
-                border-radius: 0 !important;
-                margin: 12px 0 18px 0 !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                box-shadow: none !important;
-                border: none !important;
-            }}
-            div[data-testid="stCameraInput"] > label {{
-                display: none !important;
-            }}
-            div[data-testid="stCameraInput"] > div,
-            div[data-testid="stCameraInput"] > div > div,
-            div[data-testid="stCameraInput"] iframe,
-            div[data-testid="stCameraInput"] video {{
-                width: 100% !important;
-                max-width: 100% !important;
-                border-radius: 14px !important;
-                overflow: hidden !important;
-                background: #0f172a !important;
-                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25) !important;
-            }}
-            @media (max-width: 600px) {{
-                div[data-testid="stCameraInput"] {{
-                    width: 100vw !important;
-                    max-width: 100vw !important;
-                    margin-left: calc(50% - 50vw) !important;
-                    margin-right: calc(50% - 50vw) !important;
-                    padding: 112px 8px 18px 8px !important;
-                    border-radius: 0 !important;
-                }}
-                div[data-testid="stCameraInput"] > div,
-                div[data-testid="stCameraInput"] > div > div,
-                div[data-testid="stCameraInput"] iframe,
-                div[data-testid="stCameraInput"] video {{
-                    border-radius: 10px !important;
-                }}
-            }}
-            """
-            if cam_frame_b64
-            else ""
         )
         nav_btn_css = (
             f"""
@@ -889,7 +827,6 @@ def apply_global_css(mode="app"):
                     align-items: center !important;
                     justify-content: center !important;
                 }}
-                {cam_frame_css}
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
@@ -2041,7 +1978,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v18")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v19")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2074,10 +2011,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v18"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v18")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v19"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v19")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v18")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v19")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2098,7 +2035,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v18") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v19") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2133,6 +2070,177 @@ def tampilkan_menu_tengah():
 # ==========================================
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
+def render_kamera_belakang_kustom(cam_frame_b64):
+    """Viewfinder kamera belakang (environment) di bawah teks prompt dengan tombol switch kecil di atas Ambil Gambar."""
+    frame_bg = (
+        f"background: url('{cam_frame_b64}') center / 100% 100% no-repeat;"
+        if cam_frame_b64
+        else "background: rgba(22, 163, 74, 0.16); border-radius: 22px;"
+    )
+
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+      body {{
+        background: transparent;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }}
+      .sight-cam-wrap {{
+        width: 100%;
+        {frame_bg}
+        padding: 24px 12px 24px 12px;
+      }}
+      .sight-cam-caption {{
+        text-align: center;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #ffffff;
+        text-shadow: 0 1px 4px rgba(15, 23, 42, 0.8);
+        margin-bottom: 10px;
+        letter-spacing: 0.3px;
+      }}
+      .sight-cam-stage {{
+        position: relative;
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        max-height: 440px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0f172a;
+      }}
+      video, canvas {{
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }}
+      .btn-switch-cam {{
+        position: absolute;
+        right: 10px;
+        bottom: 62px;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.85);
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        font-size: 15px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 5;
+      }}
+      .btn-capture {{
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        height: 44px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #10b981, #0284c7);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        z-index: 5;
+      }}
+      .snap-preview {{
+        display: none;
+        margin-top: 10px;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 12px;
+        padding: 8px;
+        text-align: center;
+      }}
+      .snap-preview img {{
+        max-width: 100%;
+        max-height: 160px;
+        border-radius: 8px;
+        display: block;
+        margin: 0 auto 6px auto;
+      }}
+      .snap-note {{
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0f172a;
+      }}
+    </style>
+    </head>
+    <body>
+      <div class="sight-cam-wrap">
+        <div class="sight-cam-caption">
+          SIGHT AI VISION PROMPT — Ambil foto benda atau sampah di sekitarmu
+        </div>
+        <div class="sight-cam-stage">
+          <video id="vid" autoplay playsinline muted></video>
+          <canvas id="cvs" style="display:none;"></canvas>
+          <button type="button" class="btn-switch-cam" id="btnSwitch" title="Ganti kamera depan/belakang">⇄</button>
+          <button type="button" class="btn-capture" id="btnSnap">📷 Ambil Gambar</button>
+        </div>
+        <div class="snap-preview" id="snapBox">
+          <img id="snapImg" alt="Hasil jepretan">
+          <div class="snap-note">Foto tersimpan di pratinjau. Unggah/pilih file di bawah untuk analisis AI.</div>
+        </div>
+      </div>
+
+      <script>
+        const vid = document.getElementById('vid');
+        const cvs = document.getElementById('cvs');
+        const btnSwitch = document.getElementById('btnSwitch');
+        const btnSnap = document.getElementById('btnSnap');
+        const snapBox = document.getElementById('snapBox');
+        const snapImg = document.getElementById('snapImg');
+        let facingMode = 'environment';
+        let currentStream = null;
+
+        async function startCamera(mode) {{
+          if (currentStream) {{
+            currentStream.getTracks().forEach(t => t.stop());
+          }}
+          try {{
+            currentStream = await navigator.mediaDevices.getUserMedia({{
+              video: {{ facingMode: {{ ideal: mode }} }},
+              audio: false
+            }});
+            vid.srcObject = currentStream;
+          }} catch (err) {{
+            currentStream = await navigator.mediaDevices.getUserMedia({{
+              video: true,
+              audio: false
+            }});
+            vid.srcObject = currentStream;
+          }}
+        }}
+
+        btnSwitch.addEventListener('click', () => {{
+          facingMode = facingMode === 'environment' ? 'user' : 'environment';
+          startCamera(facingMode);
+        }});
+
+        btnSnap.addEventListener('click', () => {{
+          cvs.width = vid.videoWidth || 720;
+          cvs.height = vid.videoHeight || 960;
+          const ctx = cvs.getContext('2d');
+          ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
+          const dataUrl = cvs.toDataURL('image/jpeg', 0.9);
+          snapImg.src = dataUrl;
+          snapBox.style.display = 'block';
+        }});
+
+        startCamera(facingMode);
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html, height=580, scrolling=False)
+
 def analisis_dengan_gemini(img):
     """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai dan poin pengolahan dinamis."""
     try:
@@ -2275,11 +2383,17 @@ def fitur_smart_vision():
         ["🖼️ Unggah Gambar dari Galeri", "📷 Ambil Foto Kamera"],
         horizontal=True
     )
+    gambar_input = None
     if "Galeri" in metode:
         gambar_input = st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
     else:
-        st.caption("SIGHT AI VISION PROMPT — Ambil foto benda atau sampah yang ada di sekitarmu")
-        gambar_input = st.camera_input("Arahkan kamera ke sampah", label_visibility="collapsed")
+        cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=42, pad=2, cache_ver="v19")
+        render_kamera_belakang_kustom(cam_frame_b64)
+        gambar_input = st.file_uploader(
+            "Pilih hasil foto kamera untuk dikirim ke analisis AI (JPG/PNG)",
+            type=["jpg", "jpeg", "png"],
+            key="cam_upload_fallback"
+        )
 
     if gambar_input is not None:
         img = Image.open(gambar_input).convert("RGB")

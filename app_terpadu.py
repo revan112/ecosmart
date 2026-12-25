@@ -916,7 +916,7 @@ def apply_global_css(mode="app"):
                     font-weight: 700;
                 }}
 
-                /* Alas 24.png di belakang, kamera di depan */
+                /* Alas 24.png di belakang, kamera diperbesar & menutup teks di bawah SIGHT AI VISION PROMPT */
                 .cam-stage-wrap {{
                     position: relative;
                     width: min(560px, 95vw);
@@ -946,16 +946,19 @@ def apply_global_css(mode="app"):
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
                     position: relative !important;
                     z-index: 40 !important;
-                    width: min(430px, 86vw) !important;
-                    margin: 132px auto 48px auto !important;
+                    width: min(490px, 90vw) !important;
+                    margin: 152px auto 48px auto !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
                     display: none !important;
                 }}
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > div,
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
                     border-radius: 16px !important;
-                    max-height: 255px !important;
+                    width: 100% !important;
+                    min-height: 270px !important;
+                    max-height: 310px !important;
                     object-fit: cover !important;
                 }}
 
@@ -1095,12 +1098,14 @@ def apply_global_css(mode="app"):
                         height: 410px;
                     }}
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
-                        width: 86vw !important;
-                        margin: 104px auto 34px auto !important;
+                        width: 90vw !important;
+                        margin: 120px auto 34px auto !important;
                     }}
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > div,
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
-                        max-height: 210px !important;
+                        min-height: 230px !important;
+                        max-height: 260px !important;
                     }}
                     button[data-baseweb="tab"] p {{
                         font-size: 14px !important;

@@ -126,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v17"):
+def get_transparent_asset_b64(base_names, tol=32, pad=4, crop_right_pill=False, cache_ver="v18"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -686,12 +686,12 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v17")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v18")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v17"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v18"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
-        cam_frame_b64 = get_base64_asset(CAM_FRAME_NAMES)
+        cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=30, pad=2, cache_ver="v18")
         app_bg_css = (
             f"""
             background:
@@ -705,23 +705,43 @@ def apply_global_css(mode="app"):
             f"""
             div[data-testid="stCameraInput"] {{
                 background: url('{cam_frame_b64}') center / 100% 100% no-repeat !important;
-                padding: 142px 56px 46px 56px !important;
-                border-radius: 28px !important;
-                margin: 10px 0 16px 0 !important;
+                background-color: transparent !important;
+                padding: 132px 18px 24px 18px !important;
+                border-radius: 0 !important;
+                margin: 12px 0 18px 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border: none !important;
             }}
             div[data-testid="stCameraInput"] > label {{
                 display: none !important;
             }}
-            div[data-testid="stCameraInput"] > div {{
-                background: rgba(255, 255, 255, 0.94) !important;
-                border-radius: 18px !important;
+            div[data-testid="stCameraInput"] > div,
+            div[data-testid="stCameraInput"] > div > div,
+            div[data-testid="stCameraInput"] iframe,
+            div[data-testid="stCameraInput"] video {{
+                width: 100% !important;
+                max-width: 100% !important;
+                border-radius: 14px !important;
                 overflow: hidden !important;
-                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22) !important;
+                background: #0f172a !important;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25) !important;
             }}
             @media (max-width: 600px) {{
                 div[data-testid="stCameraInput"] {{
-                    padding: 96px 22px 26px 22px !important;
-                    border-radius: 20px !important;
+                    width: 100vw !important;
+                    max-width: 100vw !important;
+                    margin-left: calc(50% - 50vw) !important;
+                    margin-right: calc(50% - 50vw) !important;
+                    padding: 112px 8px 18px 8px !important;
+                    border-radius: 0 !important;
+                }}
+                div[data-testid="stCameraInput"] > div,
+                div[data-testid="stCameraInput"] > div > div,
+                div[data-testid="stCameraInput"] iframe,
+                div[data-testid="stCameraInput"] video {{
+                    border-radius: 10px !important;
                 }}
             }}
             """
@@ -2021,7 +2041,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v17")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v18")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2054,10 +2074,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v17"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v17")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v18"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v18")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v17")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v18")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2078,7 +2098,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v17") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v18") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',

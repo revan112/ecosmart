@@ -137,7 +137,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v33"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v34"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -479,6 +479,7 @@ def apply_global_css(mode="app"):
                     margin: 0 !important;
                     padding: 0 !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
                     font-family: 'Plus Jakarta Sans', sans-serif !important;
@@ -503,6 +504,7 @@ def apply_global_css(mode="app"):
                     margin: 0 !important;
                     padding: 0 !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
                     background: #020617 !important;
@@ -512,13 +514,26 @@ def apply_global_css(mode="app"):
                     padding: 0 !important;
                     max-width: 100vw !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
+                    overflow: hidden !important;
+                }}
+                /* Sembunyikan tombol pemicu internal di pojok tanpa display:none agar bisa di-klik JS */
+                div.stButton {{
+                    position: fixed !important;
+                    bottom: 0 !important;
+                    right: 0 !important;
+                    width: 2px !important;
+                    height: 2px !important;
+                    opacity: 0.01 !important;
+                    z-index: 1 !important;
                     overflow: hidden !important;
                 }}
                 iframe {{
                     position: fixed !important;
                     inset: 0 !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
                     border: none !important;
                     margin: 0 !important;
@@ -563,7 +578,7 @@ def apply_global_css(mode="app"):
                 pointer-events: none;
                 background:
                     radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.94) 0%, rgba(226, 232, 240, 0.88) 46%, rgba(15, 23, 42, 0.92) 100%);
-                animation: sightFogReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+                animation: sightFogReveal 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             }
         """ if st.session_state.get("video_fog_transition") else ""
         st.markdown(f"""
@@ -583,6 +598,7 @@ def apply_global_css(mode="app"):
                     margin: 0 !important;
                     padding: 0 !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
                     font-family: 'Plus Jakarta Sans', sans-serif !important;
@@ -593,6 +609,7 @@ def apply_global_css(mode="app"):
                     padding: 0 !important;
                     max-width: 100vw !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
                     overflow: hidden !important;
                 }}
@@ -601,6 +618,7 @@ def apply_global_css(mode="app"):
                     top: 0 !important;
                     left: 0 !important;
                     width: 100vw !important;
+                    height: 100svh !important;
                     height: 100dvh !important;
                     border: none !important;
                     margin: 0 !important;
@@ -641,15 +659,15 @@ def apply_global_css(mode="app"):
 
                 @media (max-width: 768px) {{
                     div.stButton {{
-                        top: 72px !important;
+                        top: 66px !important;
                         right: 10px !important;
                     }}
                     div.stButton > button {{
-                        font-size: 15.5px !important;
-                        letter-spacing: 1px !important;
-                        min-width: 132px !important;
-                        height: 48px !important;
-                        padding: 0 20px !important;
+                        font-size: 14px !important;
+                        letter-spacing: 0.9px !important;
+                        min-width: 118px !important;
+                        height: 42px !important;
+                        padding: 0 16px !important;
                     }}
                 }}
             </style>
@@ -766,34 +784,37 @@ def apply_global_css(mode="app"):
                 }}
                 @media (max-width: 600px) {{
                     .menu-banner-wrap {{
-                        width: 95vw;
+                        width: 92vw;
+                    }}
+                    .menu-banner-img {{
+                        max-height: 220px;
                     }}
                     .pill-img-holder {{
-                        width: 95vw;
-                        height: 82px;
+                        width: 92vw;
+                        height: 76px;
                     }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] {{
-                        width: 95vw !important;
-                        margin: -82px auto 10px auto !important;
+                        width: 92vw !important;
+                        margin: -76px auto 8px auto !important;
                     }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button {{
-                        height: 82px !important;
-                        min-height: 82px !important;
-                        font-size: 15.5px !important;
-                        letter-spacing: 0.8px !important;
-                        padding: 0 14px 0 92px !important;
+                        height: 76px !important;
+                        min-height: 76px !important;
+                        font-size: 14.5px !important;
+                        letter-spacing: 0.6px !important;
+                        padding: 0 12px 0 84px !important;
                     }}
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button [data-testid="stMarkdownContainer"],
                     div[data-testid="stElementContainer"]:has(.pill-img-holder) + div[data-testid="stElementContainer"] button [data-testid="stMarkdownContainer"] p {{
-                        font-size: 15.5px !important;
+                        font-size: 14.5px !important;
                     }}
                 }}
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v33")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v34")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v33"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v34"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -1330,8 +1351,8 @@ def tampilkan_loading_screen():
     st.rerun()
 
 def tampilkan_intro_video():
-    if st.query_params.get("video_done") == "1":
-        st.query_params.clear()
+    video_path = find_asset_path(INTRO_VIDEO_NAMES)
+    if not video_path:
         st.session_state["video_selesai"] = True
         st.session_state["intro_selesai"] = False
         st.session_state["tampil_menu_tengah"] = False
@@ -1339,8 +1360,8 @@ def tampilkan_intro_video():
         st.rerun()
         return
 
-    video_path = find_asset_path(INTRO_VIDEO_NAMES)
-    if not video_path:
+    # Tombol Streamlit internal yang diklik otomatis oleh JS di iframe saat video selesai
+    if st.button("SIGHT_VIDEO_DONE", key="btn_internal_video_done"):
         st.session_state["video_selesai"] = True
         st.session_state["intro_selesai"] = False
         st.session_state["tampil_menu_tengah"] = False
@@ -1365,23 +1386,33 @@ def tampilkan_intro_video():
                 margin: 0;
                 padding: 0;
                 width: 100vw;
+                height: 100svh;
                 height: 100dvh;
                 overflow: hidden;
                 background: #020617;
+                display: flex;
+                align-items: center;
+                justify-content: center;
             }}
             #sightIntroVid {{
                 position: fixed;
                 inset: 0;
                 width: 100vw;
+                height: 100svh;
                 height: 100dvh;
                 object-fit: cover;
                 background: #020617;
-                transition: filter 1.25s ease, opacity 1.25s ease, transform 1.25s ease;
+                transition: filter 0.9s ease, opacity 0.9s ease, transform 0.9s ease;
+            }}
+            @media (max-width: 768px) {{
+                #sightIntroVid {{
+                    object-fit: contain;
+                }}
             }}
             #sightIntroVid.fog-exit {{
-                filter: blur(24px) brightness(1.25);
+                filter: blur(20px) brightness(1.15);
                 opacity: 0;
-                transform: scale(1.06);
+                transform: scale(1.03);
             }}
             #fogLayer {{
                 position: fixed;
@@ -1392,13 +1423,13 @@ def tampilkan_intro_video():
                 -webkit-backdrop-filter: blur(0px);
                 background:
                     radial-gradient(circle at 30% 35%, rgba(255, 255, 255, 0.92) 0%, rgba(226, 232, 240, 0.85) 50%, rgba(15, 23, 42, 0.92) 100%);
-                transition: opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 1.25s ease;
+                transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 0.9s ease;
                 z-index: 20;
             }}
             #fogLayer.active {{
                 opacity: 1;
-                backdrop-filter: blur(24px);
-                -webkit-backdrop-filter: blur(24px);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
             }}
         </style>
         </head>
@@ -1411,26 +1442,41 @@ def tampilkan_intro_video():
                     const fog = document.getElementById('fogLayer');
                     let done = false;
 
+                    function triggerStreamlitNext() {{
+                        try {{
+                            const pDoc = window.parent.document;
+                            const btns = pDoc.querySelectorAll('button');
+                            for (const b of btns) {{
+                                if ((b.innerText || '').includes('SIGHT_VIDEO_DONE')) {{
+                                    b.click();
+                                    return true;
+                                }}
+                            }}
+                        }} catch (e) {{}}
+                        return false;
+                    }}
+
                     function finishWithFog() {{
                         if (done) return;
                         done = true;
                         v.classList.add('fog-exit');
                         fog.classList.add('active');
                         setTimeout(() => {{
-                            try {{
-                                const url = new URL(window.parent.location.href);
-                                url.searchParams.set('video_done', '1');
-                                window.parent.location.replace(url.toString());
-                            }} catch (e) {{}}
-                        }}, 1150);
+                            triggerStreamlitNext();
+                        }}, 850);
                     }}
 
                     if (v) {{
                         v.addEventListener('ended', finishWithFog);
+                        v.addEventListener('timeupdate', () => {{
+                            if (v.duration && v.duration > 0 && (v.duration - v.currentTime) <= 0.15) {{
+                                finishWithFog();
+                            }}
+                        }});
                         v.play().catch(() => {{
                             v.muted = true;
                             v.play().catch(() => {{
-                                setTimeout(finishWithFog, 1500);
+                                setTimeout(finishWithFog, 1200);
                             }});
                         }});
                     }} else {{
@@ -1844,75 +1890,76 @@ def tampilkan_intro_fullscreen():
       @media (max-width: 768px) {{
         .hud-top-left {{
           top: 8px;
-          left: 10px;
-          right: 10px;
+          left: 8px;
+          right: 8px;
           width: auto;
           max-width: none;
           justify-content: space-between;
-          padding: 8px 18px 10px 14px;
-          min-height: 56px;
-          gap: 8px;
-          border-radius: 14px;
+          padding: 7px 14px 8px 12px;
+          min-height: 50px;
+          gap: 6px;
+          border-radius: 13px;
         }}
         .hud-text-group {{
           flex: 1;
           min-width: 0;
         }}
-        .hud-mascot {{ width: 30px; height: 30px; flex-shrink: 0; }}
-        .hud-emoji {{ font-size: 23px; }}
-        .hud-title {{ font-size: 15px; }}
+        .hud-mascot {{ width: 26px; height: 26px; flex-shrink: 0; }}
+        .hud-emoji {{ font-size: 20px; }}
+        .hud-title {{ font-size: 14px; }}
         .hud-sub {{
-          font-size: 10.5px;
+          font-size: 10px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }}
         .score-badge {{
-          font-size: 12px;
-          padding: 3px 9px;
+          font-size: 11px;
+          padding: 2px 8px;
           flex-shrink: 0;
         }}
 
         .hint-pill {{
-          top: 128px;
-          font-size: 14px;
-          line-height: 1.35;
-          padding: 11px 18px;
-          border-radius: 18px;
-          width: 94vw;
+          top: 114px;
+          font-size: 12.5px;
+          line-height: 1.32;
+          padding: 9px 14px;
+          border-radius: 16px;
+          border-width: 2.5px;
+          width: 93vw;
         }}
         .hint-pill.celebrate {{
           top: 46%;
-          font-size: 16px;
-          padding: 16px 20px;
+          font-size: 15px;
+          padding: 14px 18px;
           width: 88vw;
         }}
 
         .floating-trash {{
-          width: 64px;
-          height: 70px;
-          border-radius: 15px;
+          width: 56px;
+          height: 62px;
+          border-radius: 13px;
           border-width: 2px;
         }}
-        .floating-trash .emoji {{ font-size: 31px; }}
-        .floating-trash .lbl {{ font-size: 9px; margin-top: 2px; }}
+        .floating-trash .emoji {{ font-size: 26px; }}
+        .floating-trash .lbl {{ font-size: 8.5px; margin-top: 1px; }}
 
         .bins-drawer {{
-          bottom: calc(96px + env(safe-area-inset-bottom));
+          bottom: calc(36px + env(safe-area-inset-bottom));
           gap: 6px;
           width: 95vw;
         }}
         .bin-box {{
-          height: 72px;
+          height: 66px;
           border-top-width: 5px;
         }}
-        .bin-ico {{ font-size: 20px; }}
-        .bin-name {{ font-size: 10.5px; }}
-        .bin-desc {{ font-size: 8.5px; }}
+        .bin-ico {{ font-size: 18px; }}
+        .bin-name {{ font-size: 10px; }}
+        .bin-desc {{ font-size: 8px; }}
 
         .sight-watermark {{
-          bottom: calc(64px + env(safe-area-inset-bottom));
-          font-size: 10.5px;
+          bottom: calc(8px + env(safe-area-inset-bottom));
+          font-size: 10px;
           padding: 2px 10px;
         }}
       }}
@@ -2101,17 +2148,17 @@ def tampilkan_intro_fullscreen():
           const w = window.innerWidth;
           const h = window.innerHeight;
           const mobile = isMobileView();
-          const itemW = mobile ? 66 : 92;
-          const itemH = mobile ? 72 : 100;
-          const minTop = mobile ? 196 : 168;
-          const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 110 : 42));
-          const maxLeft = Math.max(30, w - itemW - 12);
+          const itemW = mobile ? 58 : 92;
+          const itemH = mobile ? 64 : 100;
+          const minTop = mobile ? 174 : 168;
+          const maxTop = Math.max(minTop + 40, h - itemH - (mobile ? 48 : 42));
+          const maxLeft = Math.max(24, w - itemW - 10);
 
-          state.x = 12 + Math.random() * maxLeft;
+          state.x = 10 + Math.random() * maxLeft;
           state.y = minTop + Math.random() * (maxTop - minTop);
 
           const baseSpeed = mobile ? 0.22 : 0.35;
-          const extraSpeed = mobile ? 0.18 : 0.25;
+          const extraSpeed = mobile ? 0.16 : 0.25;
           state.vx = (Math.random() < 0.5 ? -1 : 1) * (baseSpeed + Math.random() * extraSpeed);
           state.vy = (Math.random() < 0.5 ? -1 : 1) * (baseSpeed + Math.random() * extraSpeed);
           state.angle = (Math.random() - 0.5) * 10;
@@ -2240,11 +2287,11 @@ def tampilkan_intro_fullscreen():
 
         function animateLoop() {{
           const mobile = isMobileView();
-          const itemW = mobile ? 66 : 92;
-          const itemH = mobile ? 72 : 100;
+          const itemW = mobile ? 58 : 92;
+          const itemH = mobile ? 64 : 100;
           const maxW = window.innerWidth - itemW - 6;
-          const minTop = mobile ? 192 : 164;
-          const maxH = window.innerHeight - itemH - (mobile ? 100 : 34);
+          const minTop = mobile ? 170 : 164;
+          const maxH = window.innerHeight - itemH - (mobile ? 44 : 34);
 
           itemsState.forEach(s => {{
             if (s.solved || s.isDragging) return;
@@ -2300,7 +2347,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v33")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v34")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2333,10 +2380,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v33"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v33")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v34"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v34")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v33")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v34")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2357,7 +2404,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v33") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v34") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2509,7 +2556,7 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
-    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v33")
+    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v34")
 
     st.markdown(f"""
         <div class="eco-banner">

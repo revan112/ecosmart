@@ -46,7 +46,7 @@ BG_CAMERA_NAMES = [
 ]
 
 CAM_FRAME_NAMES = [
-    "24.jpg", "24.png", "24.jpeg", "24.webp", "24"
+    "24.png", "24.jpg", "24.jpeg", "24.webp", "24"
 ]
 
 MENU_BANNER_NAMES = [
@@ -126,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v20"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v25"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -672,9 +672,9 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v20")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v25")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v20"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v25"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -804,6 +804,7 @@ def apply_global_css(mode="app"):
                     font-size: 16px !important;
                     font-weight: 800 !important;
                     margin: 0 !important;
+                    color: #0f172a !important;
                 }}
                 div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {{
                     background: linear-gradient(90deg, #10b981, #0284c7) !important;
@@ -822,15 +823,19 @@ def apply_global_css(mode="app"):
                     padding: 24px 20px !important;
                     border: 2px dashed #38bdf8 !important;
                     border-radius: 16px !important;
-                    background: rgba(255, 255, 255, 0.86) !important;
+                    background: rgba(255, 255, 255, 0.90) !important;
                     display: flex !important;
                     align-items: center !important;
                     justify-content: center !important;
+                }}
+                section[data-testid="stFileUploaderDropzone"] * {{
+                    color: #0f172a !important;
                 }}
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
                     color: white !important;
+                    -webkit-text-fill-color: #ffffff !important;
                     font-size: 16px !important;
                     font-weight: 800;
                     letter-spacing: 0.2px;
@@ -863,6 +868,42 @@ def apply_global_css(mode="app"):
                     color: #15803d;
                     font-size: 15.5px;
                     font-weight: 700;
+                }}
+                .cam-24-frame {{
+                    width: min(460px, 88vw);
+                    margin: 12px auto 16px auto;
+                    padding: 78px 42px 44px 42px;
+                    border-radius: 28px;
+                    position: relative;
+                    background-color: transparent;
+                    background-repeat: no-repeat;
+                    background-position: center;
+                    background-size: 100% 100%;
+                }}
+                .cam-24-frame.fallback {{
+                    background: rgba(22, 163, 74, 0.14);
+                    border: 3px solid #16a34a;
+                    padding: 34px 24px 24px 24px;
+                }}
+                .cam-24-caption {{
+                    position: relative;
+                    z-index: 2;
+                    text-align: center;
+                    font-family: 'Fredoka', 'Nunito', sans-serif;
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    color: #ffffff;
+                    text-shadow: 0 2px 4px rgba(15, 23, 42, 0.75);
+                    margin-bottom: 8px;
+                }}
+                .cam-24-frame div[data-testid="stCameraInput"] {{
+                    position: relative;
+                    z-index: 2;
+                }}
+                .cam-24-frame div[data-testid="stCameraInput"] > div,
+                .cam-24-frame div[data-testid="stCameraInput"] video,
+                .cam-24-frame div[data-testid="stCameraInput"] img {{
+                    border-radius: 16px !important;
                 }}
                 .owner-card {{
                     background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #10b981 100%);
@@ -990,6 +1031,10 @@ def apply_global_css(mode="app"):
                 .chibi-bounce {{ animation: chibiBounce 1.8s infinite ease-in-out; }}
                 .chibi-pulse {{ animation: chibiPulse 1.5s infinite ease-in-out; }}
                 @media (max-width: 600px) {{
+                    .cam-24-frame {{
+                        width: 94vw;
+                        padding: 60px 26px 34px 26px;
+                    }}
                     button[data-baseweb="tab"] p {{
                         font-size: 14px !important;
                     }}
@@ -1978,7 +2023,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v20")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v25")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2011,10 +2056,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v20"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v20")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v25"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v25")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v20")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v25")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2035,7 +2080,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v20") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v25") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2092,11 +2137,7 @@ def analisis_dengan_gemini(img):
             "pemandangan, makanan/minuman yang masih layak, atau benda normal lainnya yang bukan sampah.\n"
             "Berikan estimasi kasar lama waktu terurai alami (contoh: '±2 minggu – 6 bulan', '±450 tahun'). "
             "Jika Bukan Sampah, isi lama_terurai dengan '-'.\n"
-            "Berikan 2 poin pengolahan/pemanfaatan yang SPESIFIK, INFORMATIF, dan BERVARIASI sesuai bendanya "
-            "(jangan monoton selalu Maggot BSF & Ember Tumpuk; untuk Organik bisa divariasikan dengan "
-            "eco-enzyme, pupuk bokashi, vermikompos cacing tanah, kompos takakura, biochar, biopori, "
-            "pupuk cair kulit buah/sayur, atau pakan ternak/maggot sesuai jenis bahannya). "
-            "Jika Bukan Sampah, isi poin_olah dengan list kosong [].\n"
+            "Berikan 2 poin pengolahan/pemanfaatan yang SPESIFIK, INFORMATIF, dan BERVARIASI sesuai bendanya.\n"
             "Jawab HANYA dalam format JSON valid tanpa markdown:\n"
             '{"kategori": "Organik|Anorganik|B3|Bukan Sampah", '
             '"nama_benda": "nama benda singkat dalam bahasa Indonesia", '
@@ -2134,10 +2175,7 @@ def analisis_dengan_gemini(img):
         return None
 
 def generate_pesan_warga_ai(nama_pemilik, sudah_memilah, total_poin):
-    """
-    Membuat kata-kata singkat & acak untuk pemilik rumah menggunakan Gemini AI.
-    Dibedakan antara warga yang sudah memilah vs belum/tidak memilah.
-    """
+    """Membuat kata-kata singkat & acak untuk pemilik rumah menggunakan Gemini AI."""
     fallback_pilah = [
         f"Keren, {nama_pemilik}! Sampahmu rapi terpilah, lingkungan makin asri!",
         f"Mantap! Konsistensi {nama_pemilik} memilah sampah bantu bumi lebih sehat.",
@@ -2194,6 +2232,7 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
+    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v25")
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2214,10 +2253,24 @@ def fitur_smart_vision():
     )
 
     if "Kamera" in metode:
+        frame_cls = "cam-24-frame" if cam_frame_b64 else "cam-24-frame fallback"
+        frame_style = (
+            f'style="background-image: url(\'{cam_frame_b64}\');"'
+            if cam_frame_b64
+            else ""
+        )
+        st.markdown(
+            f'<div class="{frame_cls}" {frame_style}>'
+            f'<div class="cam-24-caption">Bingkai 24.png · Kamera Belakang (jika tersedia)</div>',
+            unsafe_allow_html=True
+        )
         jepretan = st.camera_input(
             "Ambil foto sampah (langsung muncul & siap dianalisis tanpa download)",
-            key="cam_vision_input"
+            key="cam_vision_input",
+            label_visibility="collapsed"
         )
+        st.markdown("</div>", unsafe_allow_html=True)
+
         if jepretan is not None:
             st.session_state["vision_img_bytes"] = jepretan.getvalue()
             st.session_state["vision_img_caption"] = "Foto dari Kamera"

@@ -500,25 +500,30 @@ def apply_global_css(mode="app"):
                     visibility: hidden !important;
                 }}
                 html, body, .stApp, [data-testid="stAppViewContainer"] {{
-                    font-family: 'Plus Jakarta Sans', sans-serif !important;
-                    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dcfce7 100%) !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100vw !important;
+                    height: 100dvh !important;
+                    overflow: hidden !important;
+                    background: #020617 !important;
                 }}
-                .main .block-container {{
-                    max-width: 960px !important;
-                    margin: 0 auto !important;
-                    padding-top: 1.2rem !important;
-                    padding-bottom: 1.5rem !important;
+                section.main, .main .block-container {{
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    max-width: 100vw !important;
+                    width: 100vw !important;
+                    height: 100dvh !important;
+                    overflow: hidden !important;
                 }}
-                div.stButton > button {{
-                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
-                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
-                    color: #ffffff !important;
-                    font-weight: 800 !important;
-                    font-size: 15px !important;
-                    border-radius: 12px !important;
+                iframe {{
+                    position: fixed !important;
+                    inset: 0 !important;
+                    width: 100vw !important;
+                    height: 100dvh !important;
                     border: none !important;
-                    padding: 0.6rem 1.2rem !important;
-                    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    z-index: 999999 !important;
                 }}
             </style>
         """, unsafe_allow_html=True)
@@ -537,9 +542,34 @@ def apply_global_css(mode="app"):
             if start_b64
             else "background: linear-gradient(90deg, #10b981, #0284c7) !important; border: 2.5px solid #ffffff !important; box-shadow: 0 4px 0 #0f172a, 0 8px 18px rgba(2, 132, 199, 0.35) !important;"
         )
+        fog_css = """
+            @keyframes sightFogReveal {
+                0% {
+                    opacity: 1;
+                    backdrop-filter: blur(22px);
+                    -webkit-backdrop-filter: blur(22px);
+                }
+                100% {
+                    opacity: 0;
+                    backdrop-filter: blur(0px);
+                    -webkit-backdrop-filter: blur(0px);
+                    pointer-events: none;
+                }
+            }
+            .sight-fog-transition {
+                position: fixed;
+                inset: 0;
+                z-index: 999999;
+                pointer-events: none;
+                background:
+                    radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.94) 0%, rgba(226, 232, 240, 0.88) 46%, rgba(15, 23, 42, 0.92) 100%);
+                animation: sightFogReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+        """ if st.session_state.get("video_fog_transition") else ""
         st.markdown(f"""
             <style>
                 {font_import}
+                {fog_css}
                 header[data-testid="stHeader"],
                 footer,
                 #MainMenu,
@@ -624,6 +654,9 @@ def apply_global_css(mode="app"):
                 }}
             </style>
         """, unsafe_allow_html=True)
+        if st.session_state.get("video_fog_transition"):
+            st.markdown('<div class="sight-fog-transition"></div>', unsafe_allow_html=True)
+            st.session_state["video_fog_transition"] = False
     elif mode == "menu":
         bg_fitur_b64 = get_base64_asset(BG_FITUR_NAMES) or get_base64_asset(BG_AWAL_NAMES)
         menu_bg = (
@@ -1297,22 +1330,23 @@ def tampilkan_loading_screen():
     st.rerun()
 
 def tampilkan_intro_video():
-    video_path = find_asset_path(INTRO_VIDEO_NAMES)
-    if not video_path:
+    if st.query_params.get("video_done") == "1":
+        st.query_params.clear()
         st.session_state["video_selesai"] = True
+        st.session_state["intro_selesai"] = False
+        st.session_state["tampil_menu_tengah"] = False
+        st.session_state["video_fog_transition"] = True
         st.rerun()
         return
 
-    c_left, c_skip = st.columns([3.6, 1.4])
-    with c_left:
-        st.markdown(
-            "<h3 style='margin:0;color:#0369a1;font-family:Fredoka,Nunito,sans-serif;'>🎬 Welcome to SIGHT</h3>",
-            unsafe_allow_html=True
-        )
-    with c_skip:
-        if st.button("⏭️ Lewati Video", key="btn_skip_intro_video", use_container_width=True):
-            st.session_state["video_selesai"] = True
-            st.rerun()
+    video_path = find_asset_path(INTRO_VIDEO_NAMES)
+    if not video_path:
+        st.session_state["video_selesai"] = True
+        st.session_state["intro_selesai"] = False
+        st.session_state["tampil_menu_tengah"] = False
+        st.session_state["video_fog_transition"] = True
+        st.rerun()
+        return
 
     with open(video_path, "rb") as f:
         b64_vid = base64.b64encode(f.read()).decode()
@@ -1322,29 +1356,94 @@ def tampilkan_intro_video():
 
     components.html(
         f"""
-        <div style="display:flex;justify-content:center;align-items:center;width:100%;height:100%;">
-            <video id="sightIntroVid" src="data:{mime};base64,{b64_vid}"
-                   autoplay playsinline controls
-                   style="width:min(900px,96vw);max-height:74vh;border-radius:18px;box-shadow:0 12px 28px rgba(15,23,42,0.28);background:#0f172a;">
-            </video>
-        </div>
-        <script>
-            const v = document.getElementById('sightIntroVid');
-            if (v) {{
-                v.play().catch(() => {{
-                    v.muted = true;
-                    v.play().catch(() => {{}});
-                }});
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <style>
+            html, body {{
+                margin: 0;
+                padding: 0;
+                width: 100vw;
+                height: 100dvh;
+                overflow: hidden;
+                background: #020617;
             }}
-        </script>
+            #sightIntroVid {{
+                position: fixed;
+                inset: 0;
+                width: 100vw;
+                height: 100dvh;
+                object-fit: cover;
+                background: #020617;
+                transition: filter 1.25s ease, opacity 1.25s ease, transform 1.25s ease;
+            }}
+            #sightIntroVid.fog-exit {{
+                filter: blur(24px) brightness(1.25);
+                opacity: 0;
+                transform: scale(1.06);
+            }}
+            #fogLayer {{
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                opacity: 0;
+                backdrop-filter: blur(0px);
+                -webkit-backdrop-filter: blur(0px);
+                background:
+                    radial-gradient(circle at 30% 35%, rgba(255, 255, 255, 0.92) 0%, rgba(226, 232, 240, 0.85) 50%, rgba(15, 23, 42, 0.92) 100%);
+                transition: opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 1.25s ease;
+                z-index: 20;
+            }}
+            #fogLayer.active {{
+                opacity: 1;
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+            }}
+        </style>
+        </head>
+        <body>
+            <video id="sightIntroVid" src="data:{mime};base64,{b64_vid}" autoplay playsinline></video>
+            <div id="fogLayer"></div>
+            <script>
+                (function() {{
+                    const v = document.getElementById('sightIntroVid');
+                    const fog = document.getElementById('fogLayer');
+                    let done = false;
+
+                    function finishWithFog() {{
+                        if (done) return;
+                        done = true;
+                        v.classList.add('fog-exit');
+                        fog.classList.add('active');
+                        setTimeout(() => {{
+                            try {{
+                                const url = new URL(window.parent.location.href);
+                                url.searchParams.set('video_done', '1');
+                                window.parent.location.replace(url.toString());
+                            }} catch (e) {{}}
+                        }}, 1150);
+                    }}
+
+                    if (v) {{
+                        v.addEventListener('ended', finishWithFog);
+                        v.play().catch(() => {{
+                            v.muted = true;
+                            v.play().catch(() => {{
+                                setTimeout(finishWithFog, 1500);
+                            }});
+                        }});
+                    }} else {{
+                        finishWithFog();
+                    }}
+                }})();
+            </script>
+        </body>
+        </html>
         """,
-        height=520,
+        height=900,
         scrolling=False,
     )
-
-    if st.button("▶️ Lanjut ke Game Pilah / Menu", key="btn_after_intro_video", use_container_width=True):
-        st.session_state["video_selesai"] = True
-        st.rerun()
 
 # ==========================================
 # 3. INISIALISASI & MIGRASI DATABASE SQLITE
@@ -3305,6 +3404,8 @@ def main():
         st.session_state["loading_selesai"] = False
     if "video_selesai" not in st.session_state:
         st.session_state["video_selesai"] = False
+    if "video_fog_transition" not in st.session_state:
+        st.session_state["video_fog_transition"] = False
     if "intro_selesai" not in st.session_state:
         st.session_state["intro_selesai"] = False
     if "tampil_menu_tengah" not in st.session_state:

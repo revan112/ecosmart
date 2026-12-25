@@ -916,7 +916,7 @@ def apply_global_css(mode="app"):
                     font-weight: 700;
                 }}
 
-                /* Alas 24.png di belakang, Voice Guidance & kamera selalu di depan */
+                /* Alas 24.png di belakang, kamera di depan */
                 .cam-stage-wrap {{
                     position: relative;
                     width: min(560px, 95vw);
@@ -946,20 +946,14 @@ def apply_global_css(mode="app"):
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
                     position: relative !important;
                     z-index: 40 !important;
-                    width: min(480px, 92vw) !important;
-                    margin: 118px auto 10px auto !important;
-                }}
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] {{
-                    position: relative !important;
-                    z-index: 60 !important;
                     width: min(430px, 86vw) !important;
-                    margin: 6px auto 48px auto !important;
+                    margin: 132px auto 48px auto !important;
                 }}
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
                     display: none !important;
                 }}
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] video,
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] img {{
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
                     border-radius: 16px !important;
                     max-height: 255px !important;
                     object-fit: cover !important;
@@ -1101,15 +1095,11 @@ def apply_global_css(mode="app"):
                         height: 410px;
                     }}
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
-                        width: 92vw !important;
-                        margin: 92px auto 8px auto !important;
-                    }}
-                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] {{
                         width: 86vw !important;
-                        margin: 6px auto 34px auto !important;
+                        margin: 104px auto 34px auto !important;
                     }}
-                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] video,
-                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] img {{
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
                         max-height: 210px !important;
                     }}
                     button[data-baseweb="tab"] p {{
@@ -2346,30 +2336,21 @@ def fitur_smart_vision():
             unsafe_allow_html=True
         )
 
+        jepretan = st.camera_input(
+            "Kamera Sampah",
+            label_visibility="collapsed",
+            key="cam_vision_input"
+        )
+
         if st.session_state.get("voice_guidance_aktif", True) and st.session_state.get("suara_aktif", True):
             components.html(
                 """
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;
-                            background:rgba(240,249,255,0.95);border:1.5px solid #0284c7;
-                            border-radius:12px;padding:8px 12px;font-family:'Plus Jakarta Sans',sans-serif;">
-                    <span id="vgStatus" style="font-size:13px;font-weight:700;color:#0f172a;">
-                        🎙️ Panduan kamera aktif: tunggu deteksi cahaya...
-                    </span>
-                    <button id="vgRepeat" type="button" style="
-                        background:#0284c7;color:#fff;border:none;border-radius:8px;
-                        padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">
-                        🔁 Ulangi
-                    </button>
-                </div>
                 <script>
                     (function() {
-                        const statusEl = document.getElementById('vgStatus');
-                        const btnEl = document.getElementById('vgRepeat');
                         let lastSpoken = '';
                         let lastTime = 0;
 
                         function speak(text) {
-                            statusEl.textContent = '🎙️ ' + text;
                             const now = Date.now();
                             if (text === lastSpoken && now - lastTime < 6000) return;
                             if (now - lastTime < 3500) return;
@@ -2382,11 +2363,6 @@ def fitur_smart_vision():
                                 window.speechSynthesis.speak(u);
                             }
                         }
-
-                        btnEl.onclick = () => {
-                            lastTime = 0;
-                            speak(lastSpoken || 'Arahkan sampah ke tengah kamera lalu tekan tombol ambil foto.');
-                        };
 
                         const canvas = document.createElement('canvas');
                         canvas.width = 64;
@@ -2413,22 +2389,14 @@ def fitur_smart_vision():
                                 } else {
                                     speak('Cahaya pas. Arahkan sampah ke tengah frame lalu ambil foto.');
                                 }
-                            } catch (e) {
-                                speak('Arahkan sampah ke tengah kamera lalu tekan tombol ambil foto.');
-                            }
+                            } catch (e) {}
                         }, 2500);
                     })();
                 </script>
                 """,
-                height=54,
+                height=0,
                 scrolling=False,
             )
-
-        jepretan = st.camera_input(
-            "Kamera Sampah",
-            label_visibility="collapsed",
-            key="cam_vision_input"
-        )
 
         if jepretan is not None:
             if st.session_state.get("last_cam_capture_id") != jepretan.file_id:

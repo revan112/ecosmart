@@ -126,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v29"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v30"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -672,9 +672,9 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v29")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v30")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v29"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v30"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -2046,7 +2046,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v29")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v30")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2079,10 +2079,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v29"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v29")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v30"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v30")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v29")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v30")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2103,7 +2103,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v29") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v30") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2255,7 +2255,7 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
-    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v29")
+    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v30")
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2690,29 +2690,86 @@ def fitur_monitoring_warga():
     if not st.session_state.get("logged_in"):
         mode_login = st.radio(
             "Pilih Akses Masuk:",
-            ["👤 Warga (Username / Scan QR)", "🛡️ Petugas / Kader Lingkungan"],
+            ["📝 Daftar / Registrasi Warga", "🛡️ Petugas / Kader Lingkungan"],
             horizontal=True
         )
 
-        if "Warga" in mode_login:
-            uname_raw = st.text_input("Masukkan Username Warga (contoh: `@budi01`, `@siti02`, `@dedi03`):")
-            uname = format_username(uname_raw)
-            if st.button("Cek Poin & Status Edukasi", use_container_width=True):
+        if "Daftar" in mode_login or "Registrasi" in mode_login:
+            st.subheader("Tambah Warga Baru")
+            with st.form("reg_warga_awal_form", clear_on_submit=True):
+                r_u_raw = st.text_input("Username Warga (otomatis diawali '@', contoh: @budi01):")
+                r_n = st.text_input("Nama Lengkap Pemilik Rumah:")
+                c_rw, c_rt = st.columns(2)
+                with c_rw:
+                    r_rw = st.text_input("RW (contoh: 06):")
+                with c_rt:
+                    r_rt = st.text_input("RT (contoh: 04):")
+                submit_reg = st.form_submit_button("Simpan Warga Baru")
+
+            if submit_reg:
+                r_u = format_username(r_u_raw)
+                rw_clean = r_rw.strip()
+                rt_clean = r_rt.strip()
+                if r_u and r_n.strip() and rw_clean and rt_clean:
+                    gabung_rtrw = f"RW {rw_clean} / RT {rt_clean}"
+                    try:
+                        conn = sqlite3.connect(DB_WARGA)
+                        c = conn.cursor()
+                        c.execute(
+                            """INSERT INTO warga
+                               (username, nama_lengkap, rw, rt, rt_rw, poin, status_edukasi, info_pemilik)
+                               VALUES (?, ?, ?, ?, ?, 0, 'Belum Teredukasi', 'Terima kasih sudah berpartisipasi memilah sampah dari rumah!')""",
+                            (r_u, r_n.strip(), rw_clean, rt_clean, gabung_rtrw)
+                        )
+                        conn.commit()
+                        conn.close()
+                        st.session_state["last_registered_warga"] = r_u
+                        st.success(f"Registrasi berhasil! **{r_n.strip()}** (`{r_u}`) — {gabung_rtrw} sudah terdaftar.")
+                    except sqlite3.IntegrityError:
+                        st.error(f"Username `{r_u}` sudah terdaftar.")
+                else:
+                    st.warning("Isi Username, Nama Lengkap, RW, dan RT terlebih dahulu.")
+
+            last_u = st.session_state.get("last_registered_warga")
+            if last_u:
                 conn = sqlite3.connect(DB_WARGA)
                 c = conn.cursor()
                 c.execute(
                     "SELECT username, nama_lengkap, rt_rw, poin, status_edukasi FROM warga WHERE username = ?",
-                    (uname,)
+                    (last_u,)
                 )
-                user = c.fetchone()
+                reg_user = c.fetchone()
                 conn.close()
-                if user:
-                    st.session_state["logged_in"] = True
-                    st.session_state["role"] = "warga"
-                    st.session_state["user_data"] = user
-                    st.rerun()
-                else:
-                    st.error(f"Username `{uname}` tidak ditemukan.")
+
+                if reg_user:
+                    qr_url = build_qr_url(last_u)
+                    qr_bytes = generate_qr_png_bytes(qr_url)
+                    st.divider()
+                    st.subheader("🏷️ Stiker Kode QR Rumah Warga")
+                    cq1, cq2 = st.columns([1, 1.8])
+                    with cq1:
+                        if qr_bytes:
+                            st.image(qr_bytes, caption=f"QR {last_u}", use_container_width=True)
+                            safe_fname = last_u.lstrip("@")
+                            st.download_button(
+                                label="⬇️ Download QR Stiker (PNG)",
+                                data=qr_bytes,
+                                file_name=f"QR_SIGHT_{safe_fname}.png",
+                                mime="image/png",
+                                use_container_width=True
+                            )
+                    with cq2:
+                        st.markdown(
+                            f"**Nama Pemilik:** {reg_user[1]}  \n"
+                            f"**Username:** `{reg_user[0]}`  \n"
+                            f"**Wilayah:** {reg_user[2]}  \n"
+                            f"**Link Scan:** `{qr_url}`"
+                        )
+                        if st.button("Masuk ke Profil Warga Ini", use_container_width=True):
+                            st.session_state["logged_in"] = True
+                            st.session_state["role"] = "warga"
+                            st.session_state["user_data"] = reg_user
+                            st.rerun()
         else:
             st.caption("Login Petugas default: Username `agus` | Password `1234`")
             u_staff = st.text_input("Username Petugas:").strip().lower()

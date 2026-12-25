@@ -916,7 +916,7 @@ def apply_global_css(mode="app"):
                     font-weight: 700;
                 }}
 
-                /* Alas 24.png di belakang, kamera diperbesar & menutup teks di bawah SIGHT AI VISION PROMPT */
+                /* Alas 24.png di belakang, kamera simetris di tengah */
                 .cam-stage-wrap {{
                     position: relative;
                     width: min(560px, 95vw);
@@ -927,9 +927,10 @@ def apply_global_css(mode="app"):
                 }}
                 .cam-24-alas {{
                     position: relative;
-                    width: calc(100% + 36px);
-                    left: -18px;
+                    width: 100%;
+                    left: 0;
                     height: 460px;
+                    margin: 0 auto;
                     background-color: transparent;
                     background-repeat: no-repeat;
                     background-position: center;
@@ -948,6 +949,12 @@ def apply_global_css(mode="app"):
                     z-index: 40 !important;
                     width: min(490px, 90vw) !important;
                     margin: 152px auto 48px auto !important;
+                    display: flex !important;
+                    justify-content: center !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] {{
+                    width: 100% !important;
+                    margin: 0 auto !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
                     display: none !important;
@@ -1089,23 +1096,28 @@ def apply_global_css(mode="app"):
                 .chibi-pulse {{ animation: chibiPulse 1.5s infinite ease-in-out; }}
                 @media (max-width: 600px) {{
                     .cam-stage-wrap {{
-                        width: 97vw;
+                        width: 94vw;
                         margin: 14px auto 0 auto;
                     }}
                     .cam-24-alas {{
-                        width: calc(100% + 16px);
-                        left: -8px;
+                        width: 100%;
+                        left: 0;
                         height: 410px;
+                        margin: 0 auto;
                     }}
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
-                        width: 90vw !important;
-                        margin: 120px auto 34px auto !important;
+                        width: 86vw !important;
+                        margin: 122px auto 34px auto !important;
+                        display: flex !important;
+                        justify-content: center !important;
                     }}
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > div,
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
+                        width: 100% !important;
                         min-height: 230px !important;
                         max-height: 260px !important;
+                        object-fit: cover !important;
                     }}
                     button[data-baseweb="tab"] p {{
                         font-size: 14px !important;

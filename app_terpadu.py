@@ -133,7 +133,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v32"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v33"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -718,9 +718,9 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v32")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v33")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v32"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v33"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -916,21 +916,20 @@ def apply_global_css(mode="app"):
                     font-weight: 700;
                 }}
 
-                /* Alas 24.png di layer bawah, kamera diperbesar & menutup subteks tepat di bawah garis SIGHT AI VISION PROMPT */
+                /* Alas 24.png di belakang, Voice Guidance & kamera selalu di depan */
                 .cam-stage-wrap {{
                     position: relative;
                     width: min(560px, 95vw);
-                    height: 12px;
-                    margin: 26px auto 0 auto;
+                    height: 0;
+                    margin: 18px auto 0 auto;
                     z-index: 1;
                     pointer-events: none;
                 }}
                 .cam-24-alas {{
-                    position: absolute;
-                    top: -6px;
+                    position: relative;
+                    width: calc(100% + 36px);
                     left: -18px;
-                    right: -18px;
-                    height: 540px;
+                    height: 460px;
                     background-color: transparent;
                     background-repeat: no-repeat;
                     background-position: center;
@@ -945,18 +944,24 @@ def apply_global_css(mode="app"):
                     border-radius: 28px;
                 }}
                 div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
-                    position: relative;
-                    z-index: 2;
-                    width: min(440px, 86vw);
-                    margin: 112px auto 34px auto;
+                    position: relative !important;
+                    z-index: 40 !important;
+                    width: min(480px, 92vw) !important;
+                    margin: 118px auto 10px auto !important;
                 }}
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] {{
+                    position: relative !important;
+                    z-index: 60 !important;
+                    width: min(430px, 86vw) !important;
+                    margin: 6px auto 48px auto !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
                     display: none !important;
                 }}
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
-                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] video,
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] img {{
                     border-radius: 16px !important;
-                    max-height: 295px !important;
+                    max-height: 255px !important;
                     object-fit: cover !important;
                 }}
 
@@ -1088,21 +1093,24 @@ def apply_global_css(mode="app"):
                 @media (max-width: 600px) {{
                     .cam-stage-wrap {{
                         width: 97vw;
-                        margin: 22px auto 0 auto;
+                        margin: 14px auto 0 auto;
                     }}
                     .cam-24-alas {{
-                        top: -4px;
+                        width: calc(100% + 16px);
                         left: -8px;
-                        right: -8px;
-                        height: 470px;
+                        height: 410px;
                     }}
                     div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
-                        width: 88vw;
-                        margin: 102px auto 28px auto;
+                        width: 92vw !important;
+                        margin: 92px auto 8px auto !important;
                     }}
-                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
-                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
-                        max-height: 235px !important;
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] {{
+                        width: 86vw !important;
+                        margin: 6px auto 34px auto !important;
+                    }}
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] video,
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] + div[data-testid="stElementContainer"] img {{
+                        max-height: 210px !important;
                     }}
                     button[data-baseweb="tab"] p {{
                         font-size: 14px !important;
@@ -2096,7 +2104,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v32")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v33")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2129,10 +2137,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v32"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v32")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v33"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v33")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v32")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v33")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2153,7 +2161,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v32") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v33") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2305,7 +2313,7 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
-    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v32")
+    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v33")
 
     st.markdown(f"""
         <div class="eco-banner">

@@ -126,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v19"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v20"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -672,9 +672,9 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v19")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v20")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v19"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v20"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -761,7 +761,7 @@ def apply_global_css(mode="app"):
                 .main .block-container {{
                     max-width: 960px;
                     padding-top: 1.5rem;
-                    padding-bottom: 2.5rem;
+                    padding-bottom: 5.5rem;
                 }}
                 button[data-baseweb="tab"] p {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
@@ -826,6 +826,18 @@ def apply_global_css(mode="app"):
                     display: flex !important;
                     align-items: center !important;
                     justify-content: center !important;
+                }}
+                /* Sembunyikan kotak uploader kamera agar tidak ada button/dropzone besar di bawah */
+                div[data-testid="stElementContainer"]:has(.cam-uploader-anchor) + div[data-testid="stElementContainer"] {{
+                    position: fixed !important;
+                    right: 14px !important;
+                    bottom: 14px !important;
+                    width: 48px !important;
+                    height: 48px !important;
+                    z-index: 99990 !important;
+                    opacity: 0.01 !important;
+                    overflow: hidden !important;
+                    pointer-events: none !important;
                 }}
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
@@ -1978,7 +1990,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v19")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v20")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2011,10 +2023,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v19"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v19")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v20"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v20")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v19")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v20")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2035,7 +2047,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v19") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v20") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2071,7 +2083,7 @@ def tampilkan_menu_tengah():
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
 def render_kamera_belakang_kustom(cam_frame_b64):
-    """Viewfinder kamera belakang (environment) di bawah teks prompt dengan tombol switch kecil di atas Ambil Gambar."""
+    """Kamera belakang di bawah aset hijau (teks bawaan aset tidak digandakan), ukuran pas & tombol kecil di kanan bawah."""
     frame_bg = (
         f"background: url('{cam_frame_b64}') center / 100% 100% no-repeat;"
         if cam_frame_b64
@@ -2092,22 +2104,13 @@ def render_kamera_belakang_kustom(cam_frame_b64):
       .sight-cam-wrap {{
         width: 100%;
         {frame_bg}
-        padding: 24px 12px 24px 12px;
-      }}
-      .sight-cam-caption {{
-        text-align: center;
-        font-size: 12.5px;
-        font-weight: 800;
-        color: #ffffff;
-        text-shadow: 0 1px 4px rgba(15, 23, 42, 0.8);
-        margin-bottom: 10px;
-        letter-spacing: 0.3px;
+        padding: 112px 34px 44px 34px;
       }}
       .sight-cam-stage {{
         position: relative;
         width: 100%;
-        aspect-ratio: 3 / 4;
-        max-height: 440px;
+        aspect-ratio: 4 / 5;
+        max-height: 360px;
         border-radius: 16px;
         overflow: hidden;
         background: #0f172a;
@@ -2121,7 +2124,7 @@ def render_kamera_belakang_kustom(cam_frame_b64):
       .btn-switch-cam {{
         position: absolute;
         right: 10px;
-        bottom: 62px;
+        bottom: 60px;
         width: 34px;
         height: 34px;
         border-radius: 999px;
@@ -2141,7 +2144,7 @@ def render_kamera_belakang_kustom(cam_frame_b64):
         left: 10px;
         right: 10px;
         bottom: 10px;
-        height: 44px;
+        height: 42px;
         border: none;
         border-radius: 12px;
         background: linear-gradient(90deg, #10b981, #0284c7);
@@ -2151,54 +2154,55 @@ def render_kamera_belakang_kustom(cam_frame_b64):
         cursor: pointer;
         z-index: 5;
       }}
-      .snap-preview {{
-        display: none;
-        margin-top: 10px;
-        background: rgba(255, 255, 255, 0.92);
-        border-radius: 12px;
-        padding: 8px;
-        text-align: center;
+      .fab-pick-photo {{
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        border: 2px solid #ffffff;
+        background: linear-gradient(135deg, #10b981, #0284c7);
+        color: #ffffff;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 99999;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
       }}
-      .snap-preview img {{
-        max-width: 100%;
-        max-height: 160px;
-        border-radius: 8px;
-        display: block;
-        margin: 0 auto 6px auto;
-      }}
-      .snap-note {{
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #0f172a;
+      @media (max-width: 600px) {{
+        .sight-cam-wrap {{
+          padding: 96px 26px 36px 26px;
+        }}
+        .sight-cam-stage {{
+          max-height: 300px;
+        }}
       }}
     </style>
     </head>
     <body>
       <div class="sight-cam-wrap">
-        <div class="sight-cam-caption">
-          SIGHT AI VISION PROMPT — Ambil foto benda atau sampah di sekitarmu
-        </div>
         <div class="sight-cam-stage">
           <video id="vid" autoplay playsinline muted></video>
           <canvas id="cvs" style="display:none;"></canvas>
           <button type="button" class="btn-switch-cam" id="btnSwitch" title="Ganti kamera depan/belakang">⇄</button>
           <button type="button" class="btn-capture" id="btnSnap">📷 Ambil Gambar</button>
         </div>
-        <div class="snap-preview" id="snapBox">
-          <img id="snapImg" alt="Hasil jepretan">
-          <div class="snap-note">Foto tersimpan di pratinjau. Unggah/pilih file di bawah untuk analisis AI.</div>
-        </div>
       </div>
+
+      <button type="button" class="fab-pick-photo" id="btnFab" title="Pilih foto untuk analisis">🔍</button>
 
       <script>
         const vid = document.getElementById('vid');
         const cvs = document.getElementById('cvs');
         const btnSwitch = document.getElementById('btnSwitch');
         const btnSnap = document.getElementById('btnSnap');
-        const snapBox = document.getElementById('snapBox');
-        const snapImg = document.getElementById('snapImg');
+        const btnFab = document.getElementById('btnFab');
         let facingMode = 'environment';
         let currentStream = null;
+        let lastShotUrl = null;
 
         async function startCamera(mode) {{
           if (currentStream) {{
@@ -2226,12 +2230,23 @@ def render_kamera_belakang_kustom(cam_frame_b64):
 
         btnSnap.addEventListener('click', () => {{
           cvs.width = vid.videoWidth || 720;
-          cvs.height = vid.videoHeight || 960;
+          cvs.height = vid.videoHeight || 900;
           const ctx = cvs.getContext('2d');
           ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
-          const dataUrl = cvs.toDataURL('image/jpeg', 0.9);
-          snapImg.src = dataUrl;
-          snapBox.style.display = 'block';
+          lastShotUrl = cvs.toDataURL('image/jpeg', 0.9);
+          const a = document.createElement('a');
+          a.href = lastShotUrl;
+          a.download = 'sight_foto.jpg';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }});
+
+        btnFab.addEventListener('click', () => {{
+          const parentInputs = window.parent.document.querySelectorAll('input[type="file"]');
+          if (parentInputs && parentInputs.length > 0) {{
+            parentInputs[parentInputs.length - 1].click();
+          }}
         }});
 
         startCamera(facingMode);
@@ -2239,7 +2254,7 @@ def render_kamera_belakang_kustom(cam_frame_b64):
     </body>
     </html>
     """
-    components.html(html, height=580, scrolling=False)
+    components.html(html, height=505, scrolling=False)
 
 def analisis_dengan_gemini(img):
     """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai dan poin pengolahan dinamis."""
@@ -2387,13 +2402,10 @@ def fitur_smart_vision():
     if "Galeri" in metode:
         gambar_input = st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
     else:
-        cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=42, pad=2, cache_ver="v19")
+        cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=42, pad=2, cache_ver="v20")
         render_kamera_belakang_kustom(cam_frame_b64)
-        gambar_input = st.file_uploader(
-            "Pilih hasil foto kamera untuk dikirim ke analisis AI (JPG/PNG)",
-            type=["jpg", "jpeg", "png"],
-            key="cam_upload_fallback"
-        )
+        st.markdown('<div class="cam-uploader-anchor"></div>', unsafe_allow_html=True)
+        gambar_input = st.file_uploader("Foto kamera", type=["jpg", "jpeg", "png"], key="cam_upload_fallback")
 
     if gambar_input is not None:
         img = Image.open(gambar_input).convert("RGB")

@@ -126,7 +126,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v25"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v26"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -672,9 +672,9 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v25")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v26")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v25"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v26"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -869,42 +869,52 @@ def apply_global_css(mode="app"):
                     font-size: 15.5px;
                     font-weight: 700;
                 }}
-                .cam-24-frame {{
-                    width: min(460px, 88vw);
-                    margin: 12px auto 16px auto;
-                    padding: 78px 42px 44px 42px;
-                    border-radius: 28px;
+
+                /* Alas 24.png di layer bawah, kamera di atasnya tanpa menutupi prompt aset */
+                .cam-stage-wrap {{
                     position: relative;
+                    width: min(560px, 95vw);
+                    height: 12px;
+                    margin: 26px auto 0 auto;
+                    z-index: 1;
+                    pointer-events: none;
+                }}
+                .cam-24-alas {{
+                    position: absolute;
+                    top: -16px;
+                    left: -18px;
+                    right: -18px;
+                    height: 410px;
                     background-color: transparent;
                     background-repeat: no-repeat;
                     background-position: center;
                     background-size: 100% 100%;
+                    z-index: 1;
+                    pointer-events: none;
+                    filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.18));
                 }}
-                .cam-24-frame.fallback {{
+                .cam-24-alas.fallback {{
                     background: rgba(22, 163, 74, 0.14);
                     border: 3px solid #16a34a;
-                    padding: 34px 24px 24px 24px;
+                    border-radius: 28px;
                 }}
-                .cam-24-caption {{
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
                     position: relative;
                     z-index: 2;
-                    text-align: center;
-                    font-family: 'Fredoka', 'Nunito', sans-serif;
-                    font-size: 13.5px;
-                    font-weight: 700;
-                    color: #ffffff;
-                    text-shadow: 0 2px 4px rgba(15, 23, 42, 0.75);
-                    margin-bottom: 8px;
+                    width: min(470px, 88vw);
+                    margin: 14px auto 22px auto;
                 }}
-                .cam-24-frame div[data-testid="stCameraInput"] {{
-                    position: relative;
-                    z-index: 2;
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] [data-testid="stCameraInput"] > label {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    font-weight: 800 !important;
+                    color: #0f172a !important;
+                    margin-bottom: 8px !important;
                 }}
-                .cam-24-frame div[data-testid="stCameraInput"] > div,
-                .cam-24-frame div[data-testid="stCameraInput"] video,
-                .cam-24-frame div[data-testid="stCameraInput"] img {{
-                    border-radius: 16px !important;
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] video,
+                div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] img {{
+                    border-radius: 18px !important;
                 }}
+
                 .owner-card {{
                     background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #10b981 100%);
                     color: #ffffff;
@@ -1031,9 +1041,19 @@ def apply_global_css(mode="app"):
                 .chibi-bounce {{ animation: chibiBounce 1.8s infinite ease-in-out; }}
                 .chibi-pulse {{ animation: chibiPulse 1.5s infinite ease-in-out; }}
                 @media (max-width: 600px) {{
-                    .cam-24-frame {{
-                        width: 94vw;
-                        padding: 60px 26px 34px 26px;
+                    .cam-stage-wrap {{
+                        width: 97vw;
+                        margin: 22px auto 0 auto;
+                    }}
+                    .cam-24-alas {{
+                        top: -12px;
+                        left: -8px;
+                        right: -8px;
+                        height: 360px;
+                    }}
+                    div[data-testid="stElementContainer"]:has(.cam-stage-wrap) + div[data-testid="stElementContainer"] {{
+                        width: 90vw;
+                        margin: 12px auto 20px auto;
                     }}
                     button[data-baseweb="tab"] p {{
                         font-size: 14px !important;
@@ -2023,7 +2043,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v25")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v26")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2056,10 +2076,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v25"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v25")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v26"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v26")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v25")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v26")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2080,7 +2100,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v25") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v26") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2232,7 +2252,7 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
-    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v25")
+    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v26")
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2253,23 +2273,17 @@ def fitur_smart_vision():
     )
 
     if "Kamera" in metode:
-        frame_cls = "cam-24-frame" if cam_frame_b64 else "cam-24-frame fallback"
-        frame_style = (
-            f'style="background-image: url(\'{cam_frame_b64}\');"'
-            if cam_frame_b64
-            else ""
-        )
+        alas_cls = "cam-24-alas" if cam_frame_b64 else "cam-24-alas fallback"
+        alas_style = f'style="background-image: url(\'{cam_frame_b64}\');"' if cam_frame_b64 else ""
+
         st.markdown(
-            f'<div class="{frame_cls}" {frame_style}>'
-            f'<div class="cam-24-caption">Bingkai 24.png · Kamera Belakang (jika tersedia)</div>',
+            f'<div class="cam-stage-wrap"><div class="{alas_cls}" {alas_style}></div></div>',
             unsafe_allow_html=True
         )
         jepretan = st.camera_input(
-            "Ambil foto sampah (langsung muncul & siap dianalisis tanpa download)",
-            key="cam_vision_input",
-            label_visibility="collapsed"
+            "Arahkan kamera ke sampah lalu ambil foto",
+            key="cam_vision_input"
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
         if jepretan is not None:
             st.session_state["vision_img_bytes"] = jepretan.getvalue()

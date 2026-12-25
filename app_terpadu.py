@@ -827,18 +827,6 @@ def apply_global_css(mode="app"):
                     align-items: center !important;
                     justify-content: center !important;
                 }}
-                /* Sembunyikan kotak uploader kamera agar tidak ada button/dropzone besar di bawah */
-                div[data-testid="stElementContainer"]:has(.cam-uploader-anchor) + div[data-testid="stElementContainer"] {{
-                    position: fixed !important;
-                    right: 14px !important;
-                    bottom: 14px !important;
-                    width: 48px !important;
-                    height: 48px !important;
-                    z-index: 99990 !important;
-                    opacity: 0.01 !important;
-                    overflow: hidden !important;
-                    pointer-events: none !important;
-                }}
                 div.stButton > button {{
                     font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(90deg, #10b981, #0284c7);
@@ -2082,180 +2070,6 @@ def tampilkan_menu_tengah():
 # ==========================================
 # 5. COMPUTER SMART VISION SAMPAH (GEMINI AI)
 # ==========================================
-def render_kamera_belakang_kustom(cam_frame_b64):
-    """Kamera belakang di bawah aset hijau (teks bawaan aset tidak digandakan), ukuran pas & tombol kecil di kanan bawah."""
-    frame_bg = (
-        f"background: url('{cam_frame_b64}') center / 100% 100% no-repeat;"
-        if cam_frame_b64
-        else "background: rgba(22, 163, 74, 0.16); border-radius: 22px;"
-    )
-
-    html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-      body {{
-        background: transparent;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-      }}
-      .sight-cam-wrap {{
-        width: 100%;
-        {frame_bg}
-        padding: 112px 34px 44px 34px;
-      }}
-      .sight-cam-stage {{
-        position: relative;
-        width: 100%;
-        aspect-ratio: 4 / 5;
-        max-height: 360px;
-        border-radius: 16px;
-        overflow: hidden;
-        background: #0f172a;
-      }}
-      video, canvas {{
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      }}
-      .btn-switch-cam {{
-        position: absolute;
-        right: 10px;
-        bottom: 60px;
-        width: 34px;
-        height: 34px;
-        border-radius: 999px;
-        border: 1.5px solid rgba(255, 255, 255, 0.85);
-        background: rgba(15, 23, 42, 0.72);
-        color: #ffffff;
-        font-size: 15px;
-        line-height: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        z-index: 5;
-      }}
-      .btn-capture {{
-        position: absolute;
-        left: 10px;
-        right: 10px;
-        bottom: 10px;
-        height: 42px;
-        border: none;
-        border-radius: 12px;
-        background: linear-gradient(90deg, #10b981, #0284c7);
-        color: #ffffff;
-        font-size: 14px;
-        font-weight: 800;
-        cursor: pointer;
-        z-index: 5;
-      }}
-      .fab-pick-photo {{
-        position: fixed;
-        right: 14px;
-        bottom: 14px;
-        width: 48px;
-        height: 48px;
-        border-radius: 999px;
-        border: 2px solid #ffffff;
-        background: linear-gradient(135deg, #10b981, #0284c7);
-        color: #ffffff;
-        font-size: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        z-index: 99999;
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
-      }}
-      @media (max-width: 600px) {{
-        .sight-cam-wrap {{
-          padding: 96px 26px 36px 26px;
-        }}
-        .sight-cam-stage {{
-          max-height: 300px;
-        }}
-      }}
-    </style>
-    </head>
-    <body>
-      <div class="sight-cam-wrap">
-        <div class="sight-cam-stage">
-          <video id="vid" autoplay playsinline muted></video>
-          <canvas id="cvs" style="display:none;"></canvas>
-          <button type="button" class="btn-switch-cam" id="btnSwitch" title="Ganti kamera depan/belakang">⇄</button>
-          <button type="button" class="btn-capture" id="btnSnap">📷 Ambil Gambar</button>
-        </div>
-      </div>
-
-      <button type="button" class="fab-pick-photo" id="btnFab" title="Pilih foto untuk analisis">🔍</button>
-
-      <script>
-        const vid = document.getElementById('vid');
-        const cvs = document.getElementById('cvs');
-        const btnSwitch = document.getElementById('btnSwitch');
-        const btnSnap = document.getElementById('btnSnap');
-        const btnFab = document.getElementById('btnFab');
-        let facingMode = 'environment';
-        let currentStream = null;
-        let lastShotUrl = null;
-
-        async function startCamera(mode) {{
-          if (currentStream) {{
-            currentStream.getTracks().forEach(t => t.stop());
-          }}
-          try {{
-            currentStream = await navigator.mediaDevices.getUserMedia({{
-              video: {{ facingMode: {{ ideal: mode }} }},
-              audio: false
-            }});
-            vid.srcObject = currentStream;
-          }} catch (err) {{
-            currentStream = await navigator.mediaDevices.getUserMedia({{
-              video: true,
-              audio: false
-            }});
-            vid.srcObject = currentStream;
-          }}
-        }}
-
-        btnSwitch.addEventListener('click', () => {{
-          facingMode = facingMode === 'environment' ? 'user' : 'environment';
-          startCamera(facingMode);
-        }});
-
-        btnSnap.addEventListener('click', () => {{
-          cvs.width = vid.videoWidth || 720;
-          cvs.height = vid.videoHeight || 900;
-          const ctx = cvs.getContext('2d');
-          ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
-          lastShotUrl = cvs.toDataURL('image/jpeg', 0.9);
-          const a = document.createElement('a');
-          a.href = lastShotUrl;
-          a.download = 'sight_foto.jpg';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        }});
-
-        btnFab.addEventListener('click', () => {{
-          const parentInputs = window.parent.document.querySelectorAll('input[type="file"]');
-          if (parentInputs && parentInputs.length > 0) {{
-            parentInputs[parentInputs.length - 1].click();
-          }}
-        }});
-
-        startCamera(facingMode);
-      </script>
-    </body>
-    </html>
-    """
-    components.html(html, height=505, scrolling=False)
-
 def analisis_dengan_gemini(img):
     """Mengirim foto ke Gemini Vision API beserta estimasi lama terurai dan poin pengolahan dinamis."""
     try:
@@ -2395,23 +2209,52 @@ def fitur_smart_vision():
 
     metode = st.radio(
         "Pilih Sumber Gambar Sampah:",
-        ["🖼️ Unggah Gambar dari Galeri", "📷 Ambil Foto Kamera"],
+        ["📷 Ambil Foto Kamera", "🖼️ Unggah Gambar dari Galeri"],
         horizontal=True
     )
-    gambar_input = None
-    if "Galeri" in metode:
-        gambar_input = st.file_uploader("Unggah foto sampah (JPG/PNG)", type=["jpg", "jpeg", "png"])
-    else:
-        cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=42, pad=2, cache_ver="v20")
-        render_kamera_belakang_kustom(cam_frame_b64)
-        st.markdown('<div class="cam-uploader-anchor"></div>', unsafe_allow_html=True)
-        gambar_input = st.file_uploader("Foto kamera", type=["jpg", "jpeg", "png"], key="cam_upload_fallback")
 
-    if gambar_input is not None:
-        img = Image.open(gambar_input).convert("RGB")
+    if "Kamera" in metode:
+        jepretan = st.camera_input(
+            "Ambil foto sampah (langsung muncul & siap dianalisis tanpa download)",
+            key="cam_vision_input"
+        )
+        if jepretan is not None:
+            st.session_state["vision_img_bytes"] = jepretan.getvalue()
+            st.session_state["vision_img_caption"] = "Foto dari Kamera"
+
+        with st.expander("🔍 Opsional: unggah gambar dari galeri"):
+            upload_opt = st.file_uploader(
+                "Unggah foto sampah (JPG/PNG)",
+                type=["jpg", "jpeg", "png"],
+                key="upload_vision_optional"
+            )
+            if upload_opt is not None:
+                st.session_state["vision_img_bytes"] = upload_opt.getvalue()
+                st.session_state["vision_img_caption"] = upload_opt.name
+    else:
+        upload_galeri = st.file_uploader(
+            "Unggah foto sampah (JPG/PNG)",
+            type=["jpg", "jpeg", "png"],
+            key="upload_vision_main"
+        )
+        if upload_galeri is not None:
+            st.session_state["vision_img_bytes"] = upload_galeri.getvalue()
+            st.session_state["vision_img_caption"] = upload_galeri.name
+
+    img_bytes = st.session_state.get("vision_img_bytes")
+    if img_bytes is not None:
+        img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
         col_img, col_act = st.columns([1, 1.25])
         with col_img:
-            st.image(img, caption="Sampah yang Dipindai", use_container_width=True)
+            st.image(
+                img,
+                caption=st.session_state.get("vision_img_caption", "Sampah yang Dipindai"),
+                use_container_width=True
+            )
+            if st.button("🔄 Ganti / Hapus Foto", key="btn_reset_vision_img"):
+                st.session_state.pop("vision_img_bytes", None)
+                st.session_state.pop("vision_img_caption", None)
+                st.rerun()
 
         with col_act:
             gif_gambar_1 = render_chibi_gif(role="ready", height_px=190)

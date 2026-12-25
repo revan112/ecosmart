@@ -46,6 +46,10 @@ BG_CAMERA_NAMES = [
     "BG camera.jpg", "BG camera", "bg camera.jpg", "bg camera", "bg_camera.jpg", "bg_camera.png", "bg_camera"
 ]
 
+INTRO_VIDEO_NAMES = [
+    "To SIGHT TEAM.mp4", "To SIGHT TEAM", "to sight team.mp4", "to_sight_team.mp4"
+]
+
 CAM_FRAME_NAMES = [
     "24.png", "24.jpg", "24.jpeg", "24.webp", "24"
 ]
@@ -110,7 +114,7 @@ def generate_qr_png_bytes(url):
 def find_asset_path(base_names):
     """Mencari path file aset di root repo maupun subfolder."""
     search_dirs = ["", "assets/", "images/", "gif/", "media/"]
-    extensions = ["", ".gif", ".png", ".jpg", ".jpeg", ".webp"]
+    extensions = ["", ".mp4", ".webm", ".gif", ".png", ".jpg", ".jpeg", ".webp"]
 
     for folder in search_dirs:
         for base in base_names:
@@ -479,6 +483,42 @@ def apply_global_css(mode="app"):
                     overflow: hidden !important;
                     font-family: 'Plus Jakarta Sans', sans-serif !important;
                     background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #dcfce7 100%) !important;
+                }}
+            </style>
+        """, unsafe_allow_html=True)
+    elif mode == "video":
+        st.markdown(f"""
+            <style>
+                {font_import}
+                header[data-testid="stHeader"],
+                footer,
+                #MainMenu,
+                div[data-testid="stStatusWidget"],
+                .stDeployButton,
+                div[class*="viewerBadge"] {{
+                    display: none !important;
+                    visibility: hidden !important;
+                }}
+                html, body, .stApp, [data-testid="stAppViewContainer"] {{
+                    font-family: 'Plus Jakarta Sans', sans-serif !important;
+                    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dcfce7 100%) !important;
+                }}
+                .main .block-container {{
+                    max-width: 960px !important;
+                    margin: 0 auto !important;
+                    padding-top: 1.2rem !important;
+                    padding-bottom: 1.5rem !important;
+                }}
+                div.stButton > button {{
+                    font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif !important;
+                    background: linear-gradient(90deg, #10b981, #0284c7) !important;
+                    color: #ffffff !important;
+                    font-weight: 800 !important;
+                    font-size: 15px !important;
+                    border-radius: 12px !important;
+                    border: none !important;
+                    padding: 0.6rem 1.2rem !important;
+                    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
                 }}
             </style>
         """, unsafe_allow_html=True)
@@ -1151,7 +1191,7 @@ def apply_global_css(mode="app"):
         """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. LOADING SCREEN DENGAN LOGO TIM
+# 2. LOADING SCREEN & VIDEO INTRO
 # ==========================================
 def tampilkan_loading_screen():
     logo_path = find_asset_path(LOGO_TIM_NAMES)
@@ -1255,6 +1295,56 @@ def tampilkan_loading_screen():
     time.sleep(2.8)
     st.session_state["loading_selesai"] = True
     st.rerun()
+
+def tampilkan_intro_video():
+    video_path = find_asset_path(INTRO_VIDEO_NAMES)
+    if not video_path:
+        st.session_state["video_selesai"] = True
+        st.rerun()
+        return
+
+    c_left, c_skip = st.columns([3.6, 1.4])
+    with c_left:
+        st.markdown(
+            "<h3 style='margin:0;color:#0369a1;font-family:Fredoka,Nunito,sans-serif;'>🎬 Welcome to SIGHT</h3>",
+            unsafe_allow_html=True
+        )
+    with c_skip:
+        if st.button("⏭️ Lewati Video", key="btn_skip_intro_video", use_container_width=True):
+            st.session_state["video_selesai"] = True
+            st.rerun()
+
+    with open(video_path, "rb") as f:
+        b64_vid = base64.b64encode(f.read()).decode()
+
+    ext = video_path.split(".")[-1].lower()
+    mime = "video/webm" if ext == "webm" else "video/mp4"
+
+    components.html(
+        f"""
+        <div style="display:flex;justify-content:center;align-items:center;width:100%;height:100%;">
+            <video id="sightIntroVid" src="data:{mime};base64,{b64_vid}"
+                   autoplay playsinline controls
+                   style="width:min(900px,96vw);max-height:74vh;border-radius:18px;box-shadow:0 12px 28px rgba(15,23,42,0.28);background:#0f172a;">
+            </video>
+        </div>
+        <script>
+            const v = document.getElementById('sightIntroVid');
+            if (v) {{
+                v.play().catch(() => {{
+                    v.muted = true;
+                    v.play().catch(() => {{}});
+                }});
+            }}
+        </script>
+        """,
+        height=520,
+        scrolling=False,
+    )
+
+    if st.button("▶️ Lanjut ke Game Pilah / Menu", key="btn_after_intro_video", use_container_width=True):
+        st.session_state["video_selesai"] = True
+        st.rerun()
 
 # ==========================================
 # 3. INISIALISASI & MIGRASI DATABASE SQLITE
@@ -3203,6 +3293,7 @@ def main():
     query_warga = st.query_params.get("warga", None)
     if query_warga:
         st.session_state["loading_selesai"] = True
+        st.session_state["video_selesai"] = True
         st.session_state["intro_selesai"] = True
         st.session_state["tampil_menu_tengah"] = False
         st.session_state["halaman_aktif"] = "monitor"
@@ -3212,6 +3303,8 @@ def main():
 
     if "loading_selesai" not in st.session_state:
         st.session_state["loading_selesai"] = False
+    if "video_selesai" not in st.session_state:
+        st.session_state["video_selesai"] = False
     if "intro_selesai" not in st.session_state:
         st.session_state["intro_selesai"] = False
     if "tampil_menu_tengah" not in st.session_state:
@@ -3222,6 +3315,11 @@ def main():
     if not st.session_state["loading_selesai"]:
         apply_global_css(mode="loading")
         tampilkan_loading_screen()
+        st.stop()
+
+    if not st.session_state["video_selesai"]:
+        apply_global_css(mode="video")
+        tampilkan_intro_video()
         st.stop()
 
     if st.session_state["tampil_menu_tengah"]:

@@ -133,7 +133,7 @@ def get_base64_asset(base_names):
     return None
 
 @st.cache_data(show_spinner=False)
-def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v31"):
+def get_transparent_asset_b64(base_names, tol=42, pad=2, crop_right_pill=False, cache_ver="v32"):
     """Menghapus latar putih/abu-abu terang yang terhubung ke tepi aset (flood-fill) dan memotong ruang kosong."""
     _ = cache_ver
     path = find_asset_path(base_names)
@@ -261,6 +261,45 @@ def generate_suara_bytes(teks):
     tts.write_to_fp(buf)
     buf.seek(0)
     return buf.read()
+
+def putar_panduan_suara_browser(teks, key_id="cam_guide"):
+    """Membacakan panduan singkat via Web Speech API (prioritas) dengan fallback gTTS."""
+    if not st.session_state.get("suara_aktif", True):
+        return
+    teks_clean = re.sub(r"\s+", " ", (teks or "")).strip()
+    if not teks_clean:
+        return
+    teks_js = json.dumps(teks_clean)
+    try:
+        audio_bytes = generate_suara_bytes(teks_clean)
+        b64_mp3 = base64.b64encode(audio_bytes).decode()
+    except Exception:
+        b64_mp3 = ""
+
+    components.html(
+        f"""
+        <audio id="fb_{key_id}" preload="none">
+            {"<source src='data:audio/mp3;base64," + b64_mp3 + "' type='audio/mp3'>" if b64_mp3 else ""}
+        </audio>
+        <script>
+            (function() {{
+                const msg = {teks_js};
+                if ('speechSynthesis' in window) {{
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(msg);
+                    u.lang = 'id-ID';
+                    u.rate = 1.0;
+                    window.speechSynthesis.speak(u);
+                }} else {{
+                    const a = document.getElementById('fb_{key_id}');
+                    if (a && a.querySelector('source')) {{ a.play().catch(() => {{}}); }}
+                }}
+            }})();
+        </script>
+        """,
+        height=0,
+        scrolling=False,
+    )
 
 def putar_suara_hasil(teks, fallback_mp3=None):
     """Memutar suara hasil analisis jika aktif, lengkap dengan tombol hentikan/putar ulang suara."""
@@ -679,9 +718,9 @@ def apply_global_css(mode="app"):
             </style>
         """, unsafe_allow_html=True)
     else:
-        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v31")
+        nav_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v32")
         game_nav_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v31"
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v32"
         ) or nav_b64
         bg_camera_b64 = get_base64_asset(BG_CAMERA_NAMES)
         app_bg_css = (
@@ -2057,7 +2096,7 @@ def tampilkan_intro_fullscreen():
     components.html(html_fullscreen, height=900, scrolling=False)
 
 def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
-    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v31")
+    b64 = get_transparent_asset_b64(asset_names, tol=32, pad=4, cache_ver="v32")
     if b64:
         st.markdown(
             f'<div class="pill-img-holder"><img src="{b64}" alt="{label}"></div>',
@@ -2090,10 +2129,10 @@ def render_pill_menu_item(asset_names, label, key, on_click_fn, fallback_bg):
 def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_variant="nav"):
     if asset_variant == "game":
         asset_b64 = get_transparent_asset_b64(
-            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v31"
-        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v31")
+            GAME_NAV_ASSET_NAMES, tol=32, pad=4, crop_right_pill=True, cache_ver="v32"
+        ) or get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v32")
     else:
-        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v31")
+        asset_b64 = get_transparent_asset_b64(NAV_ASSET_NAMES, tol=32, pad=4, cache_ver="v32")
 
     if asset_b64:
         active_cls = " nav-pill-active" if is_active else ""
@@ -2114,7 +2153,7 @@ def render_nav_asset_button(label, key, on_click_fn, is_active=False, asset_vari
             on_click_fn()
 
 def tampilkan_menu_tengah():
-    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v31") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
+    banner_b64 = get_transparent_asset_b64(MENU_BANNER_NAMES, cache_ver="v32") or get_cropped_logo_b64(find_asset_path(LOGO_TIM_NAMES))
     if banner_b64:
         st.markdown(
             f'<div class="menu-banner-wrap"><img src="{banner_b64}" class="menu-banner-img" alt="SIGHT Menu"></div>',
@@ -2266,7 +2305,7 @@ def get_logo_tim_html(height_px=54):
 
 def fitur_smart_vision():
     logo_html = get_logo_tim_html(height_px=54)
-    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v31")
+    cam_frame_b64 = get_transparent_asset_b64(CAM_FRAME_NAMES, tol=28, pad=2, cache_ver="v32")
 
     st.markdown(f"""
         <div class="eco-banner">
@@ -2278,7 +2317,11 @@ def fitur_smart_vision():
         </div>
     """, unsafe_allow_html=True)
 
-    st.toggle("🔊 Aktifkan Suara Hasil Analisis", value=True, key="suara_aktif")
+    c_tog1, c_tog2 = st.columns(2)
+    with c_tog1:
+        st.toggle("🔊 Aktifkan Suara Hasil Analisis", value=True, key="suara_aktif")
+    with c_tog2:
+        st.toggle("🎙️ Panduan Suara Arah Kamera", value=True, key="voice_guidance_aktif")
 
     metode = st.radio(
         "Pilih Sumber Gambar Sampah:",
@@ -2294,6 +2337,85 @@ def fitur_smart_vision():
             f'<div class="cam-stage-wrap"><div class="{alas_cls}" {alas_style}></div></div>',
             unsafe_allow_html=True
         )
+
+        if st.session_state.get("voice_guidance_aktif", True) and st.session_state.get("suara_aktif", True):
+            components.html(
+                """
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;
+                            background:rgba(240,249,255,0.95);border:1.5px solid #0284c7;
+                            border-radius:12px;padding:8px 12px;font-family:'Plus Jakarta Sans',sans-serif;">
+                    <span id="vgStatus" style="font-size:13px;font-weight:700;color:#0f172a;">
+                        🎙️ Panduan kamera aktif: tunggu deteksi cahaya...
+                    </span>
+                    <button id="vgRepeat" type="button" style="
+                        background:#0284c7;color:#fff;border:none;border-radius:8px;
+                        padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">
+                        🔁 Ulangi
+                    </button>
+                </div>
+                <script>
+                    (function() {
+                        const statusEl = document.getElementById('vgStatus');
+                        const btnEl = document.getElementById('vgRepeat');
+                        let lastSpoken = '';
+                        let lastTime = 0;
+
+                        function speak(text) {
+                            statusEl.textContent = '🎙️ ' + text;
+                            const now = Date.now();
+                            if (text === lastSpoken && now - lastTime < 6000) return;
+                            if (now - lastTime < 3500) return;
+                            lastSpoken = text;
+                            lastTime = now;
+                            if ('speechSynthesis' in window) {
+                                window.speechSynthesis.cancel();
+                                const u = new SpeechSynthesisUtterance(text);
+                                u.lang = 'id-ID';
+                                window.speechSynthesis.speak(u);
+                            }
+                        }
+
+                        btnEl.onclick = () => {
+                            lastTime = 0;
+                            speak(lastSpoken || 'Arahkan sampah ke tengah kamera lalu tekan tombol ambil foto.');
+                        };
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 64;
+                        canvas.height = 48;
+                        const ctx = canvas.getContext('2d');
+
+                        setInterval(() => {
+                            try {
+                                const parentDoc = window.parent.document;
+                                const video = parentDoc.querySelector('[data-testid="stCameraInput"] video');
+                                if (!video || video.readyState < 2) return;
+                                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                                const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                                let sum = 0, count = 0;
+                                for (let i = 0; i < data.length; i += 4) {
+                                    sum += 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+                                    count++;
+                                }
+                                const avgLuma = sum / Math.max(count, 1);
+                                if (avgLuma < 45) {
+                                    speak('Terlalu gelap, nyalakan lampu atau pindah ke tempat terang.');
+                                } else if (avgLuma > 235) {
+                                    speak('Terlalu terang, kurangi silau pada kamera.');
+                                } else {
+                                    speak('Cahaya pas. Arahkan sampah ke tengah frame lalu ambil foto.');
+                                }
+                            } catch (e) {
+                                speak('Arahkan sampah ke tengah kamera lalu tekan tombol ambil foto.');
+                            }
+                        }, 2500);
+                    })();
+                </script>
+                """,
+                height=54,
+                scrolling=False,
+            )
+
         jepretan = st.camera_input(
             "Kamera Sampah",
             label_visibility="collapsed",
@@ -2301,6 +2423,9 @@ def fitur_smart_vision():
         )
 
         if jepretan is not None:
+            if st.session_state.get("last_cam_capture_id") != jepretan.file_id:
+                st.session_state["last_cam_capture_id"] = jepretan.file_id
+                putar_panduan_suara_browser("Foto tertangkap, sedang dianalisis.", key_id="captured")
             st.session_state["vision_img_bytes"] = jepretan.getvalue()
             st.session_state["vision_img_caption"] = "Foto dari Kamera"
 
@@ -2813,7 +2938,6 @@ def fitur_monitoring_warga():
                     if stored_hash:
                         valid = (pw_hash_input == stored_hash)
                     else:
-                        # Kompatibilitas akun lama sebelum kolom password_hash ada
                         if p_warga.strip() == "1234":
                             valid = True
                             c.execute(
